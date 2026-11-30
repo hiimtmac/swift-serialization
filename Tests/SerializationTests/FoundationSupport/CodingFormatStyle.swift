@@ -10,7 +10,15 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#elseif FOUNDATION_FRAMEWORK
+import Foundation
+#endif
 import NewCodable
+
+// NOTE: Copied from swift-foundation's FoundationEssentials/NewCodable. These Foundation conformances for
+// NewCodable will live in swift-foundation once the dependency is reversed; until then the tests carry their own copy.
 
 // NOTE: This is a provisional proof-of-concept. It will be up to Foundation how exactly they want to expose .format() and FormatStyles in @CodableBy() macros.
 

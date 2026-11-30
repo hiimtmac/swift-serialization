@@ -10,7 +10,15 @@
 //
 //===----------------------------------------------------------------------===//
 
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#elseif FOUNDATION_FRAMEWORK
+import Foundation
+#endif
 import NewCodable
+
+// NOTE: Copied from swift-foundation's FoundationEssentials/NewCodable. These Foundation conformances for
+// NewCodable will live in swift-foundation once the dependency is reversed; until then the tests carry their own copy.
 
 // MARK: - StringFormattedCodingStrategy
 
@@ -30,6 +38,8 @@ import NewCodable
 ///
 // TODO: Can we eventually reimplement decoding using a visitor? Or encode to an OutputStream?
 public struct StringFormattedCodingStrategy<F: CodingParseableFormatStyle>: CommonCodingStrategy, JSONCodingStrategy where F.FormatOutput == String {
+    public typealias Value = F.FormatInput
+
     private let formatStyle: F
 
     public init(_ formatStyle: F) {
