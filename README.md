@@ -14,7 +14,7 @@ Add Swift Serialization as a dependency of your package:
 dependencies: [
     .package(
         url: "https://github.com/swiftlang/swift-serialization.git",
-        .upToNextMinor(from: "0.1.0")
+        .upToNextMinor(from: "0.0.1")
     )
 ]
 ```
@@ -34,7 +34,7 @@ Then add the library to the target that needs it:
 
 | Swift Serialization | Minimum Swift |
 | ------------------- | ------------- |
-| `0.1.x`             | 6.4           |
+| `0.0.x`             | 6.4           |
 
 ## Compared to Codable
 
