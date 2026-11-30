@@ -1,0 +1,15 @@
+.gitignore
+.licenseignore
+.spi.yml
+.swift-format
+.editorconfig
+.unacceptablelanguageignore
+Package.resolved
+LICENSE.txt
+README.md
+CONTRIBUTING.md
+CODE_OF_CONDUCT.md
+Toolsets/*.json
+Tests/**/Resources/**
+Package.swift
+Benchmarks/Package.swift
