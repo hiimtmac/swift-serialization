@@ -112,7 +112,7 @@ extension RGBColor: CommonSerializable {
 }
 
 extension RGBColor: CommonDeserializable {
-    static func deserialize(from deserializer: inout some (CommonDeserializer & ~Escapable)) throws(DeserializationError) -> RGBColor {
+    static func deserialize(from deserializer: consuming some (CommonDeserializer & ~Copyable & ~Escapable)) throws(DeserializationError) -> RGBColor {
         let string = try deserializer.deserialize(String.self)
         guard string.utf8.count == 7, string.first == "#", let value = UInt32(string.dropFirst(), radix: 16) else {
             throw DeserializationError.dataCorrupted(debugDescription: "Expected a color in #RRGGBB format, found \(string)")
@@ -135,7 +135,7 @@ struct SecondsStrategy: CommonSerializationStrategy, CommonDeserializationStrate
         try serializer.serialize(Double(parts.seconds) + Double(parts.attoseconds) / 1e18)
     }
 
-    func deserialize(from deserializer: inout some (CommonDeserializer & ~Escapable)) throws(DeserializationError) -> Duration {
+    func deserialize(from deserializer: consuming some (CommonDeserializer & ~Copyable & ~Escapable)) throws(DeserializationError) -> Duration {
         .seconds(try deserializer.deserialize(Double.self))
     }
 }

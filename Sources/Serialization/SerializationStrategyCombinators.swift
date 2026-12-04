@@ -36,7 +36,7 @@ extension PassthroughSerializationStrategy: CommonSerializationStrategy where Va
 }
 
 extension PassthroughSerializationStrategy: CommonDeserializationStrategy where Value: CommonDeserializable & ~Copyable {
-    public func deserialize(from deserializer: inout some (CommonDeserializer & ~Escapable)) throws(DeserializationError) -> Value {
+    public func deserialize(from deserializer: consuming some (CommonDeserializer & ~Copyable & ~Escapable)) throws(DeserializationError) -> Value {
         try deserializer.deserialize(Value.self)
     }
 }
@@ -71,19 +71,17 @@ extension ArrayElementSerializationStrategy: CommonSerializationStrategy where E
 }
 
 extension ArrayElementSerializationStrategy: CommonDeserializationStrategy where Element: CommonDeserializationStrategy, Element.Value: Copyable {
-    public func deserialize(from deserializer: inout some (CommonDeserializer & ~Escapable)) throws(DeserializationError) -> [Element.Value] {
-        try deserializer.deserializeArray { arrayDeserializer throws(DeserializationError) in
-            var result = [Element.Value]()
-            if let hint = arrayDeserializer.capacityHint {
-                result.reserveCapacity(hint)
-            }
-            while let element = try arrayDeserializer.deserializeNext({ elementDeserializer throws(DeserializationError) in
-                try elementDeserializer.deserialize(using: elementStrategy)
-            }) {
-                result.append(element)
-            }
-            return result
+    public func deserialize(from deserializer: consuming some (CommonDeserializer & ~Copyable & ~Escapable)) throws(DeserializationError) -> [Element.Value] {
+        var arrayDeserializer = try deserializer.beginArray()
+        var result = [Element.Value]()
+        if let hint = arrayDeserializer.capacityHint {
+            result.reserveCapacity(hint)
         }
+        while let elementDeserializer = try arrayDeserializer.nextElement() {
+            result.append(try elementDeserializer.deserialize(using: elementStrategy))
+        }
+        try arrayDeserializer.finish()
+        return result
     }
 }
 
@@ -123,23 +121,19 @@ extension DictionaryPairsSerializationStrategy: CommonSerializationStrategy wher
 }
 
 extension DictionaryPairsSerializationStrategy: CommonDeserializationStrategy where KeyStrategy: CommonDeserializationStrategy, ValueStrategy: CommonDeserializationStrategy, KeyStrategy.Value: Hashable & Copyable, ValueStrategy.Value: Copyable {
-    public func deserialize(from deserializer: inout some (CommonDeserializer & ~Escapable)) throws(DeserializationError) -> [(KeyStrategy.Value, ValueStrategy.Value)] {
-        try deserializer.deserializeDictionary { dictDeserializer throws(DeserializationError) in
-            var result = [(KeyStrategy.Value, ValueStrategy.Value)]()
-            if let hint = dictDeserializer.capacityHint {
-                result.reserveCapacity(hint)
-            }
-
-            var key: KeyStrategy.Value? = nil
-            try dictDeserializer.deserializeEachKey { keyDeserializer throws(DeserializationError) in
-                key = try keyDeserializer.deserialize(using: keyStrategy)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                let value = try valueDeserializer.deserialize(using: valueStrategy)
-                result.append((key!, value))
-            }
-
-            return result
+    public func deserialize(from deserializer: consuming some (CommonDeserializer & ~Copyable & ~Escapable)) throws(DeserializationError) -> [(KeyStrategy.Value, ValueStrategy.Value)] {
+        var dictDeserializer = try deserializer.beginDictionary()
+        var result = [(KeyStrategy.Value, ValueStrategy.Value)]()
+        if let hint = dictDeserializer.capacityHint {
+            result.reserveCapacity(hint)
         }
+        while let keyDeserializer = try dictDeserializer.nextKeyDeserializer() {
+            let key = try keyDeserializer.deserialize(using: keyStrategy)
+            let value = try dictDeserializer.nextValue().deserialize(using: valueStrategy)
+            result.append((key, value))
+        }
+        try dictDeserializer.finish()
+        return result
     }
 }
 
@@ -187,23 +181,18 @@ extension DictionarySerializationStrategy: CommonSerializationStrategy where Key
 }
 
 extension DictionarySerializationStrategy: CommonDeserializationStrategy where KeyStrategy: CommonDeserializationStrategy, ValueStrategy: CommonDeserializationStrategy, KeyStrategy.Value: Hashable & Copyable, ValueStrategy.Value: Copyable {
-    public func deserialize(from deserializer: inout some (CommonDeserializer & ~Escapable)) throws(DeserializationError) -> [KeyStrategy.Value: ValueStrategy.Value] {
-        try deserializer.deserializeDictionary { dictDeserializer throws(DeserializationError) in
-            var result = [KeyStrategy.Value: ValueStrategy.Value]()
-            if let hint = dictDeserializer.capacityHint {
-                result.reserveCapacity(hint)
-            }
-
-            var key: KeyStrategy.Value? = nil
-            try dictDeserializer.deserializeEachKey { keyDeserializer throws(DeserializationError) in
-                key = try keyDeserializer.deserialize(using: keyStrategy)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                let value = try valueDeserializer.deserialize(using: valueStrategy)
-                result[key!] = value
-            }
-
-            return result
+    public func deserialize(from deserializer: consuming some (CommonDeserializer & ~Copyable & ~Escapable)) throws(DeserializationError) -> [KeyStrategy.Value: ValueStrategy.Value] {
+        var dictDeserializer = try deserializer.beginDictionary()
+        var result = [KeyStrategy.Value: ValueStrategy.Value]()
+        if let hint = dictDeserializer.capacityHint {
+            result.reserveCapacity(hint)
         }
+        while let keyDeserializer = try dictDeserializer.nextKeyDeserializer() {
+            let key = try keyDeserializer.deserialize(using: keyStrategy)
+            result[key] = try dictDeserializer.nextValue().deserialize(using: valueStrategy)
+        }
+        try dictDeserializer.finish()
+        return result
     }
 }
 
@@ -224,7 +213,7 @@ public struct LosslessStringSerializationStrategy<Value: LosslessStringConvertib
         try serializer.serialize(value.description)
     }
 
-    public func deserialize(from deserializer: inout some (CommonDeserializer & ~Escapable)) throws(DeserializationError) -> Value {
+    public func deserialize(from deserializer: consuming some (CommonDeserializer & ~Copyable & ~Escapable)) throws(DeserializationError) -> Value {
         let string = try deserializer.deserialize(String.self)
         guard let value = Value(string) else {
             throw DeserializationError.dataCorrupted(debugDescription: "Failed to convert '\(string)' to \(Value.self) via LosslessStringConvertible")

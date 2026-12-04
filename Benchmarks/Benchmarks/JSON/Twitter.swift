@@ -58,7 +58,7 @@ extension Indices: JSONSerializable {
 }
 
 extension Indices: JSONDeserializable {
-    public static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Self {
+    public static func deserialize(from deserializer: consuming some JSONDeserializerProtocol & ~Copyable & ~Escapable) throws(DeserializationError) -> Self {
         let arr = try deserializer.deserialize(InlineArray<2, UInt8>.self)
         return .init(_0: arr[0], _1: arr[1])
     }
@@ -100,7 +100,7 @@ extension IntString: JSONDeserializable {
 //    @_specialize(where D == JSONParserDeserializer, T == LongId)
 //    @_specialize(where D == JSONPrimitiveDeserializer, T == ShortId)
 //    @_specialize(where D == JSONPrimitiveDeserializer, T == LongId)
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         try deserializer.deserializeString(JSONVisitor())
     }
 }
@@ -147,17 +147,14 @@ extension Twitter: JSONDeserializable {
     
     //    @_specialize(where D == JSONParserDeserializer)
     //    @_specialize(where D == JSONPrimitiveDeserializer)
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Twitter {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Twitter {
         try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
             var statuses: [Status]?
             var search_metadata: SearchMetadata?
-            var field: Field?
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field! {
-                case .statuses: statuses = try valueDeserializer.deserialize([Status].self)
-                case .search_metadata: search_metadata = try valueDeserializer.deserialize(SearchMetadata.self)
+            while let field = try structDeserializer.nextField(Field.self) {
+                switch field {
+                case .statuses: statuses = try structDeserializer.nextValue().deserialize([Status].self)
+                case .search_metadata: search_metadata = try structDeserializer.nextValue().deserialize(SearchMetadata.self)
                 }
             }
             guard let statuses, let search_metadata else {
@@ -314,12 +311,9 @@ extension Status: JSONDeserializable {
         }
     }
     
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Status {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Status {
         if D.self == JSONParserDeserializer.self {
-            var parserDeserializer = deserializer as! JSONParserDeserializer
-            let result = try deserialize(from: &parserDeserializer)
-            deserializer = parserDeserializer as! D
-            return result
+            return try deserialize(from: deserializer._asJSONParserDeserializer())
         }
         
         return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
@@ -345,56 +339,51 @@ extension Status: JSONDeserializable {
             var possibly_sensitive: Bool?
             var lang: LanguageCode?
             
-            var field: Field = .unknown
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
+            while let field = try structDeserializer.nextField(Field.self) {
                 switch field {
                 case .metadata:
-                    metadata = try valueDeserializer.deserialize(Metadata.self)
+                    metadata = try structDeserializer.nextValue().deserialize(Metadata.self)
                 case .created_at:
-                    created_at = try valueDeserializer.deserialize(String.self)
+                    created_at = try structDeserializer.nextValue().deserialize(String.self)
                 case .id:
-                    id = try valueDeserializer.deserialize(LongId.self)
+                    id = try structDeserializer.nextValue().deserialize(LongId.self)
                 case .id_str:
-                    id_str = try valueDeserializer.deserialize(IntString<LongId>.self)
+                    id_str = try structDeserializer.nextValue().deserialize(IntString<LongId>.self)
                 case .text:
-                    text = try valueDeserializer.deserialize(String.self)
+                    text = try structDeserializer.nextValue().deserialize(String.self)
                 case .source:
-                    source = try valueDeserializer.deserialize(String.self)
+                    source = try structDeserializer.nextValue().deserialize(String.self)
                 case .truncated:
-                    truncated = try valueDeserializer.deserialize(Bool.self)
+                    truncated = try structDeserializer.nextValue().deserialize(Bool.self)
                 case .in_reply_to_status_id:
-                    in_reply_to_status_id = try valueDeserializer.deserialize(LongId?.self)
+                    in_reply_to_status_id = try structDeserializer.nextValue().deserialize(LongId?.self)
                 case .in_reply_to_status_id_str:
-                    in_reply_to_status_id_str = try valueDeserializer.deserialize(IntString<LongId>?.self)
+                    in_reply_to_status_id_str = try structDeserializer.nextValue().deserialize(IntString<LongId>?.self)
                 case .in_reply_to_user_id:
-                    in_reply_to_user_id = try valueDeserializer.deserialize(ShortId?.self)
+                    in_reply_to_user_id = try structDeserializer.nextValue().deserialize(ShortId?.self)
                 case .in_reply_to_user_id_str:
-                    in_reply_to_user_id_str = try valueDeserializer.deserialize(IntString<ShortId>?.self)
+                    in_reply_to_user_id_str = try structDeserializer.nextValue().deserialize(IntString<ShortId>?.self)
                 case .in_reply_to_screen_name:
-                    in_reply_to_screen_name = try valueDeserializer.deserialize(String?.self)
+                    in_reply_to_screen_name = try structDeserializer.nextValue().deserialize(String?.self)
                 case .user:
-                    user = try valueDeserializer.deserialize(User?.self)
+                    user = try structDeserializer.nextValue().deserialize(User?.self)
                 case .retweeted_status:
-                    retweeted_status = try valueDeserializer.deserialize(Status?.self)
+                    retweeted_status = try structDeserializer.nextValue().deserialize(Status?.self)
                 case .retweet_count:
-                    retweet_count = try valueDeserializer.deserialize(UInt32.self)
+                    retweet_count = try structDeserializer.nextValue().deserialize(UInt32.self)
                 case .favorite_count:
-                    favorite_count = try valueDeserializer.deserialize(UInt32.self)
+                    favorite_count = try structDeserializer.nextValue().deserialize(UInt32.self)
                 case .entities:
-                    entities = try valueDeserializer.deserialize(StatusEntities.self)
+                    entities = try structDeserializer.nextValue().deserialize(StatusEntities.self)
                 case .favorited:
-                    favorited = try valueDeserializer.deserialize(Bool.self)
+                    favorited = try structDeserializer.nextValue().deserialize(Bool.self)
                 case .retweeted:
-                    retweeted = try valueDeserializer.deserialize(Bool.self)
+                    retweeted = try structDeserializer.nextValue().deserialize(Bool.self)
                 case .possibly_sensitive:
-                    possibly_sensitive = try valueDeserializer.deserialize(Bool?.self)
+                    possibly_sensitive = try structDeserializer.nextValue().deserialize(Bool?.self)
                 case .lang:
-                    lang = try valueDeserializer.deserialize(LanguageCode.self)
-                default:
-                    //                        print("Unknown key: \(key)")
-                    break
+                    lang = try structDeserializer.nextValue().deserialize(LanguageCode.self)
+                default: try structDeserializer.nextValue().skip()
                 }
             }
             guard let id, let id_str, let lang, let text, let source, let metadata, let user, let created_at, let retweet_count, let favorite_count, let entities, let truncated, let favorited, let retweeted else {
@@ -429,8 +418,8 @@ extension Status: JSONDeserializable {
         var lang: LanguageCode?
         
         @inline(__always)
-        @_lifetime(copy structDeserializer)
-        init(structDeserializer: JSONParserDeserializer.StructDeserializer) { }
+        @_lifetime(immortal)
+        init() { }
         
         enum ExtraFields: Int, JSONOptimizedDeserializationField {
             case geo
@@ -462,7 +451,7 @@ extension Status: JSONDeserializable {
         }
         
         struct NullMatcher: JSONDeserializable {
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 guard try deserializer.deserializeNil() else {
                     throw DeserializationError.dataCorrupted(debugDescription: "Expected null")
                 }
@@ -472,47 +461,45 @@ extension Status: JSONDeserializable {
         
         @inline(__always)
         @_lifetime(self: copy self)
-        mutating func tryExpectedOrder(using structDeserializer: inout JSONParserDeserializer.StructDeserializer) throws(DeserializationError) {
-            var inOrder = true
-            try structDeserializer.deserializeExpectedOrderField(Field.metadata, inOrder: &inOrder) { vd throws(DeserializationError) in self.metadata = Exclusive(try vd.deserialize(Metadata.self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.created_at, inOrder: &inOrder) { vd throws(DeserializationError) in self.created_at = Exclusive(try vd.deserialize(String.self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.id, inOrder: &inOrder) { vd throws(DeserializationError) in self.id = try vd.deserialize(LongId.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.id_str, inOrder: &inOrder) { vd throws(DeserializationError) in self.id_str = try vd.deserialize(IntString<LongId>.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.text, inOrder: &inOrder) { vd throws(DeserializationError) in self.text = Exclusive(try vd.deserialize(String.self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.source, inOrder: &inOrder) { vd throws(DeserializationError) in self.source = Exclusive(try vd.deserialize(String.self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.truncated, inOrder: &inOrder) { vd throws(DeserializationError) in self.truncated = try vd.deserialize(Bool.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.in_reply_to_status_id, inOrder: &inOrder, required: false) { vd throws(DeserializationError) in self.in_reply_to_status_id = try vd.deserialize(LongId?.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.in_reply_to_status_id_str, inOrder: &inOrder, required: false) { vd throws(DeserializationError) in self.in_reply_to_status_id_str = try vd.deserialize(IntString<LongId>?.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.in_reply_to_user_id, inOrder: &inOrder, required: false) { vd throws(DeserializationError) in self.in_reply_to_user_id = try vd.deserialize(ShortId?.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.in_reply_to_user_id_str, inOrder: &inOrder, required: false) { vd throws(DeserializationError) in self.in_reply_to_user_id_str = try vd.deserialize(IntString<ShortId>?.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.in_reply_to_screen_name, inOrder: &inOrder, required: false) { vd throws(DeserializationError) in self.in_reply_to_screen_name = try vd.deserialize(String?.self).exclusive() }
-            try structDeserializer.deserializeExpectedOrderField(Field.user, inOrder: &inOrder) { vd throws(DeserializationError) in self.user = try vd.deserialize(User?.self).exclusive() }
-            try structDeserializer.deserializeExpectedOrderField(ExtraFields.geo, inOrder: &inOrder) { vd throws(DeserializationError) in _ = try vd.deserialize(NullMatcher.self) }
-            try structDeserializer.deserializeExpectedOrderField(ExtraFields.coordinates, inOrder: &inOrder) { vd throws(DeserializationError) in _ = try vd.deserialize(NullMatcher.self) }
-            try structDeserializer.deserializeExpectedOrderField(ExtraFields.place, inOrder: &inOrder) { vd throws(DeserializationError) in _ = try vd.deserialize(NullMatcher.self) }
-            try structDeserializer.deserializeExpectedOrderField(ExtraFields.contributors, inOrder: &inOrder) { vd throws(DeserializationError) in _ = try vd.deserialize(NullMatcher.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.retweeted_status, inOrder: &inOrder, required: false) { vd throws(DeserializationError) in self.retweeted_status = try vd.deserialize(Status?.self).exclusive() }
-            try structDeserializer.deserializeExpectedOrderField(Field.retweet_count, inOrder: &inOrder) { vd throws(DeserializationError) in self.retweet_count = try vd.deserialize(UInt32.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.favorite_count, inOrder: &inOrder) { vd throws(DeserializationError) in self.favorite_count = try vd.deserialize(UInt32.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.entities, inOrder: &inOrder) { vd throws(DeserializationError) in self.entities = Exclusive(try vd.deserialize(StatusEntities.self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.favorited, inOrder: &inOrder) { vd throws(DeserializationError) in self.favorited = try vd.deserialize(Bool.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.retweeted, inOrder: &inOrder) { vd throws(DeserializationError) in self.retweeted = try vd.deserialize(Bool.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.possibly_sensitive, inOrder: &inOrder, required: false) { vd throws(DeserializationError) in self.possibly_sensitive = try vd.deserialize(Bool?.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.lang, inOrder: &inOrder) { vd throws(DeserializationError) in self.lang = try vd.deserialize(LanguageCode.self) }
+        mutating func tryExpectedOrder(using deserializer: consuming JSONParserDeserializer.StructDeserializer) throws(DeserializationError) {
+            var ordered = deserializer.beginExpectedOrder(Field.self)
+            if let vd = try ordered.expect(.metadata) { self.metadata = Exclusive(try vd.deserialize(Metadata.self)) }
+            if let vd = try ordered.expect(.created_at) { self.created_at = Exclusive(try vd.deserialize(String.self)) }
+            if let vd = try ordered.expect(.id) { self.id = try vd.deserialize(LongId.self) }
+            if let vd = try ordered.expect(.id_str) { self.id_str = try vd.deserialize(IntString<LongId>.self) }
+            if let vd = try ordered.expect(.text) { self.text = Exclusive(try vd.deserialize(String.self)) }
+            if let vd = try ordered.expect(.source) { self.source = Exclusive(try vd.deserialize(String.self)) }
+            if let vd = try ordered.expect(.truncated) { self.truncated = try vd.deserialize(Bool.self) }
+            if let vd = try ordered.expect(.in_reply_to_status_id, required: false) { self.in_reply_to_status_id = try vd.deserialize(LongId?.self) }
+            if let vd = try ordered.expect(.in_reply_to_status_id_str, required: false) { self.in_reply_to_status_id_str = try vd.deserialize(IntString<LongId>?.self) }
+            if let vd = try ordered.expect(.in_reply_to_user_id, required: false) { self.in_reply_to_user_id = try vd.deserialize(ShortId?.self) }
+            if let vd = try ordered.expect(.in_reply_to_user_id_str, required: false) { self.in_reply_to_user_id_str = try vd.deserialize(IntString<ShortId>?.self) }
+            if let vd = try ordered.expect(.in_reply_to_screen_name, required: false) { self.in_reply_to_screen_name = try vd.deserialize(String?.self).exclusive() }
+            if let vd = try ordered.expect(.user) { self.user = try vd.deserialize(User?.self).exclusive() }
+            if let vd = try ordered.expect(ExtraFields.geo) { _ = try vd.deserialize(NullMatcher.self) }
+            if let vd = try ordered.expect(ExtraFields.coordinates) { _ = try vd.deserialize(NullMatcher.self) }
+            if let vd = try ordered.expect(ExtraFields.place) { _ = try vd.deserialize(NullMatcher.self) }
+            if let vd = try ordered.expect(ExtraFields.contributors) { _ = try vd.deserialize(NullMatcher.self) }
+            if let vd = try ordered.expect(.retweeted_status, required: false) { self.retweeted_status = try vd.deserialize(Status?.self).exclusive() }
+            if let vd = try ordered.expect(.retweet_count) { self.retweet_count = try vd.deserialize(UInt32.self) }
+            if let vd = try ordered.expect(.favorite_count) { self.favorite_count = try vd.deserialize(UInt32.self) }
+            if let vd = try ordered.expect(.entities) { self.entities = Exclusive(try vd.deserialize(StatusEntities.self)) }
+            if let vd = try ordered.expect(.favorited) { self.favorited = try vd.deserialize(Bool.self) }
+            if let vd = try ordered.expect(.retweeted) { self.retweeted = try vd.deserialize(Bool.self) }
+            if let vd = try ordered.expect(.possibly_sensitive, required: false) { self.possibly_sensitive = try vd.deserialize(Bool?.self) }
+            if let vd = try ordered.expect(.lang) { self.lang = try vd.deserialize(LanguageCode.self) }
             
-            if !inOrder {
-                var field: Field = .unknown
-                try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                    field = try keyDeserializer.deserialize(Field.self)
-                } andValue: { valueDeserializer throws(DeserializationError) in
-                    _ = try self.accept(field: field, deserializer: &valueDeserializer)
+            if var structDeserializer = try ordered.resumeUnorderedFields() {
+                while let field = try structDeserializer.nextField(Field.self) {
+                    _ = try self.accept(field: field, deserializer: try structDeserializer.nextValue())
                 }
+                try structDeserializer.finish()
             }
         }
         
         @inline(never)
         @_lifetime(self: copy self)
-        mutating func accept(field: Field, deserializer valueDeserializer: inout JSONParserDeserializer) throws(DeserializationError) -> Bool {
+        mutating func accept(field: Field, deserializer valueDeserializer: consuming JSONParserDeserializer) throws(DeserializationError) -> Bool {
             switch field {
             case .metadata:
                 metadata = Exclusive(try valueDeserializer.deserialize(Metadata.self))
@@ -571,21 +558,12 @@ extension Status: JSONDeserializable {
         }
     }
 
-    static func deserialize(from deserializer: inout JSONParserDeserializer) throws(DeserializationError) -> Status {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var builder = JSONBuilder(structDeserializer: structDeserializer)
-//            try withUnsafeMutablePointer(to: &builder) { bptr in
-//                var field: Field = .unknown
-//                try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-//                    field = try keyDeserializer.deserialize(Field.self)
-//                } andValue: { valueDeserializer throws(DeserializationError) in
-//                    _ = try bptr.pointee.accept(field: field, deserializer: &valueDeserializer)
-//                }
-//            }
-//            return try builder.build()
-            try builder.tryExpectedOrder(using: &structDeserializer)
-            return try builder.build()
-        }
+    static func deserialize(from deserializer: consuming JSONParserDeserializer) throws(DeserializationError) -> Status {
+        let structDeserializer = try deserializer.beginStruct()
+        var builder = JSONBuilder()
+        try builder.tryExpectedOrder(using: structDeserializer)
+        let result = try builder.build()
+        return result
     }
 }
 
@@ -659,19 +637,16 @@ extension Metadata: JSONDeserializable {
     
     //    @_specialize(where D == JSONParserDeserializer)
     //    @_specialize(where D == JSONPrimitiveDeserializer)
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
             var result_type: ResultType?
             var iso_language_code: LanguageCode?
             
-            var field: Field = .unknown
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
+            while let field = try structDeserializer.nextField(Field.self) {
                 switch field {
-                case .result_type: result_type = try valueDeserializer.deserialize(ResultType.self)
-                case .iso_language_code: iso_language_code = try valueDeserializer.deserialize(LanguageCode.self)
-                default: break
+                case .result_type: result_type = try structDeserializer.nextValue().deserialize(ResultType.self)
+                case .iso_language_code: iso_language_code = try structDeserializer.nextValue().deserialize(LanguageCode.self)
+                default: try structDeserializer.nextValue().skip()
                 }
             }
             guard let result_type, let iso_language_code else {
@@ -916,12 +891,9 @@ extension User: JSONDeserializable {
         }
     }
     
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         if D.self == JSONParserDeserializer.self {
-            var parserDeserializer = deserializer as! JSONParserDeserializer
-            let result = try deserialize(from: &parserDeserializer)
-            deserializer = parserDeserializer as! D
-            return result
+            return try deserialize(from: deserializer._asJSONParserDeserializer())
         }
         
         return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
@@ -966,54 +938,49 @@ extension User: JSONDeserializable {
             var follow_request_sent: Bool?
             var notifications: Bool?
 
-            var field: Field = .unknown
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
+            while let field = try structDeserializer.nextField(Field.self) {
                 switch field {
-                case .id: id = try valueDeserializer.deserialize(ShortId.self)
-                case .id_str: id_str = try valueDeserializer.deserialize(IntString<ShortId>.self)
-                case .name: name = try valueDeserializer.deserialize(String.self)
-                case .screen_name: screen_name = try valueDeserializer.deserialize(String.self)
-                case .location: location = try valueDeserializer.deserialize(String.self)
-                case .description: description = try valueDeserializer.deserialize(String.self)
-                case .url: url = try valueDeserializer.deserialize(String?.self)
-                case .entities: entities = try valueDeserializer.deserialize(UserEntities.self)
-                case .protected: protected = try valueDeserializer.deserialize(Bool.self)
-                case .followers_count: followers_count = try valueDeserializer.deserialize(UInt32.self)
-                case .friends_count: friends_count = try valueDeserializer.deserialize(UInt32.self)
-                case .listed_count: listed_count = try valueDeserializer.deserialize(UInt32.self)
-                case .created_at: created_at = try valueDeserializer.deserialize(String.self)
-                case .favourites_count: favourites_count = try valueDeserializer.deserialize(UInt32.self)
-                case .utc_offset: utc_offset = try valueDeserializer.deserialize(Int32?.self)
-                case .time_zone: time_zone = try valueDeserializer.deserialize(String?.self)
-                case .geo_enabled: geo_enabled = try valueDeserializer.deserialize(Bool.self)
-                case .verified: verified = try valueDeserializer.deserialize(Bool.self)
-                case .statuses_count: statuses_count = try valueDeserializer.deserialize(UInt32.self)
-                case .lang: lang = try valueDeserializer.deserialize(LanguageCode.self)
-                case .contributors_enabled: contributors_enabled = try valueDeserializer.deserialize(Bool.self)
-                case .is_translator: is_translator = try valueDeserializer.deserialize(Bool.self)
-                case .is_translation_enabled: is_translation_enabled = try valueDeserializer.deserialize(Bool.self)
-                case .profile_background_color: profile_background_color = try valueDeserializer.deserialize(String.self)
-                case .profile_background_image_url: profile_background_image_url = try valueDeserializer.deserialize(String.self)
-                case .profile_background_image_url_https: profile_background_image_url_https = try valueDeserializer.deserialize(String.self)
-                case .profile_background_tile: profile_background_tile = try valueDeserializer.deserialize(Bool.self)
-                case .profile_image_url: profile_image_url = try valueDeserializer.deserialize(String?.self)
-                case .profile_image_url_https: profile_image_url_https = try valueDeserializer.deserialize(String?.self)
-                case .profile_banner_url: profile_banner_url = try valueDeserializer.deserialize(String?.self)
-                case .profile_link_color: profile_link_color = try valueDeserializer.deserialize(String.self)
-                case .profile_sidebar_border_color: profile_sidebar_border_color = try valueDeserializer.deserialize(String.self)
-                case .profile_sidebar_fill_color: profile_sidebar_fill_color = try valueDeserializer.deserialize(String.self)
-                case .profile_text_color: profile_text_color = try valueDeserializer.deserialize(String.self)
-                case .profile_use_background_image: profile_use_background_image = try valueDeserializer.deserialize(Bool.self)
-                case .default_profile: default_profile = try valueDeserializer.deserialize(Bool.self)
-                case .default_profile_image: default_profile_image = try valueDeserializer.deserialize(Bool.self)
-                case .following: following = try valueDeserializer.deserialize(Bool.self)
-                case .follow_request_sent: follow_request_sent = try valueDeserializer.deserialize(Bool.self)
-                case .notifications: notifications = try valueDeserializer.deserialize(Bool.self)
-                default:
-                    //                        print("Unknown key: \(key)")
-                    break
+                case .id: id = try structDeserializer.nextValue().deserialize(ShortId.self)
+                case .id_str: id_str = try structDeserializer.nextValue().deserialize(IntString<ShortId>.self)
+                case .name: name = try structDeserializer.nextValue().deserialize(String.self)
+                case .screen_name: screen_name = try structDeserializer.nextValue().deserialize(String.self)
+                case .location: location = try structDeserializer.nextValue().deserialize(String.self)
+                case .description: description = try structDeserializer.nextValue().deserialize(String.self)
+                case .url: url = try structDeserializer.nextValue().deserialize(String?.self)
+                case .entities: entities = try structDeserializer.nextValue().deserialize(UserEntities.self)
+                case .protected: protected = try structDeserializer.nextValue().deserialize(Bool.self)
+                case .followers_count: followers_count = try structDeserializer.nextValue().deserialize(UInt32.self)
+                case .friends_count: friends_count = try structDeserializer.nextValue().deserialize(UInt32.self)
+                case .listed_count: listed_count = try structDeserializer.nextValue().deserialize(UInt32.self)
+                case .created_at: created_at = try structDeserializer.nextValue().deserialize(String.self)
+                case .favourites_count: favourites_count = try structDeserializer.nextValue().deserialize(UInt32.self)
+                case .utc_offset: utc_offset = try structDeserializer.nextValue().deserialize(Int32?.self)
+                case .time_zone: time_zone = try structDeserializer.nextValue().deserialize(String?.self)
+                case .geo_enabled: geo_enabled = try structDeserializer.nextValue().deserialize(Bool.self)
+                case .verified: verified = try structDeserializer.nextValue().deserialize(Bool.self)
+                case .statuses_count: statuses_count = try structDeserializer.nextValue().deserialize(UInt32.self)
+                case .lang: lang = try structDeserializer.nextValue().deserialize(LanguageCode.self)
+                case .contributors_enabled: contributors_enabled = try structDeserializer.nextValue().deserialize(Bool.self)
+                case .is_translator: is_translator = try structDeserializer.nextValue().deserialize(Bool.self)
+                case .is_translation_enabled: is_translation_enabled = try structDeserializer.nextValue().deserialize(Bool.self)
+                case .profile_background_color: profile_background_color = try structDeserializer.nextValue().deserialize(String.self)
+                case .profile_background_image_url: profile_background_image_url = try structDeserializer.nextValue().deserialize(String.self)
+                case .profile_background_image_url_https: profile_background_image_url_https = try structDeserializer.nextValue().deserialize(String.self)
+                case .profile_background_tile: profile_background_tile = try structDeserializer.nextValue().deserialize(Bool.self)
+                case .profile_image_url: profile_image_url = try structDeserializer.nextValue().deserialize(String?.self)
+                case .profile_image_url_https: profile_image_url_https = try structDeserializer.nextValue().deserialize(String?.self)
+                case .profile_banner_url: profile_banner_url = try structDeserializer.nextValue().deserialize(String?.self)
+                case .profile_link_color: profile_link_color = try structDeserializer.nextValue().deserialize(String.self)
+                case .profile_sidebar_border_color: profile_sidebar_border_color = try structDeserializer.nextValue().deserialize(String.self)
+                case .profile_sidebar_fill_color: profile_sidebar_fill_color = try structDeserializer.nextValue().deserialize(String.self)
+                case .profile_text_color: profile_text_color = try structDeserializer.nextValue().deserialize(String.self)
+                case .profile_use_background_image: profile_use_background_image = try structDeserializer.nextValue().deserialize(Bool.self)
+                case .default_profile: default_profile = try structDeserializer.nextValue().deserialize(Bool.self)
+                case .default_profile_image: default_profile_image = try structDeserializer.nextValue().deserialize(Bool.self)
+                case .following: following = try structDeserializer.nextValue().deserialize(Bool.self)
+                case .follow_request_sent: follow_request_sent = try structDeserializer.nextValue().deserialize(Bool.self)
+                case .notifications: notifications = try structDeserializer.nextValue().deserialize(Bool.self)
+                default: try structDeserializer.nextValue().skip()
                 }
 
             }
@@ -1069,67 +1036,65 @@ extension User: JSONDeserializable {
 
 //        @inline(__always)
         @inline(never)
-        @_lifetime(copy structDeserializer)
-        init(structDeserializer: JSONParserDeserializer.StructDeserializer) { }
+        @_lifetime(immortal)
+        init() { }
         
         @inline(never)
         @_lifetime(self: copy self)
-        mutating func tryExpectedOrder(using structDeserializer: inout JSONParserDeserializer.StructDeserializer) throws(DeserializationError) {
-            var inOrder = true
-            try structDeserializer.deserializeExpectedOrderField(Field.id, inOrder: &inOrder) { vd throws(DeserializationError) in self.id = try vd.deserialize(ShortId.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.id_str, inOrder: &inOrder) { vd throws(DeserializationError) in self.id_str = try vd.deserialize(IntString<ShortId>.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.name, inOrder: &inOrder) { vd throws(DeserializationError) in self.name = Exclusive(try vd.deserialize(String.self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.screen_name, inOrder: &inOrder) { vd throws(DeserializationError) in self.screen_name = Exclusive(try vd.deserialize(String.self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.location, inOrder: &inOrder) { vd throws(DeserializationError) in self.location = Exclusive(try vd.deserialize(String.self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.description, inOrder: &inOrder) { vd throws(DeserializationError) in self.description = Exclusive(try vd.deserialize(String.self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.url, inOrder: &inOrder) { vd throws(DeserializationError) in self.url = try vd.deserialize(String?.self).exclusive() }
-            try structDeserializer.deserializeExpectedOrderField(Field.entities, inOrder: &inOrder) { vd throws(DeserializationError) in self.entities = Exclusive(try vd.deserialize(UserEntities.self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.protected, inOrder: &inOrder) { vd throws(DeserializationError) in self.protected = try vd.deserialize(Bool.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.followers_count, inOrder: &inOrder) { vd throws(DeserializationError) in self.followers_count = try vd.deserialize(UInt32.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.friends_count, inOrder: &inOrder) { vd throws(DeserializationError) in self.friends_count = try vd.deserialize(UInt32.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.listed_count, inOrder: &inOrder) { vd throws(DeserializationError) in self.listed_count = try vd.deserialize(UInt32.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.created_at, inOrder: &inOrder) { vd throws(DeserializationError) in self.created_at = Exclusive(try vd.deserialize(String.self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.favourites_count, inOrder: &inOrder) { vd throws(DeserializationError) in self.favourites_count = try vd.deserialize(UInt32.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.utc_offset, inOrder: &inOrder) { vd throws(DeserializationError) in self.utc_offset = try vd.deserialize(Int32?.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.time_zone, inOrder: &inOrder) { vd throws(DeserializationError) in self.time_zone = try vd.deserialize(String?.self).exclusive() }
-            try structDeserializer.deserializeExpectedOrderField(Field.geo_enabled, inOrder: &inOrder) { vd throws(DeserializationError) in self.geo_enabled = try vd.deserialize(Bool.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.verified, inOrder: &inOrder) { vd throws(DeserializationError) in self.verified = try vd.deserialize(Bool.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.statuses_count, inOrder: &inOrder) { vd throws(DeserializationError) in self.statuses_count = try vd.deserialize(UInt32.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.lang, inOrder: &inOrder) { vd throws(DeserializationError) in self.lang = try vd.deserialize(LanguageCode.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.contributors_enabled, inOrder: &inOrder) { vd throws(DeserializationError) in self.contributors_enabled = try vd.deserialize(Bool.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.is_translator, inOrder: &inOrder) { vd throws(DeserializationError) in self.is_translator = try vd.deserialize(Bool.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.is_translation_enabled, inOrder: &inOrder) { vd throws(DeserializationError) in self.is_translation_enabled = try vd.deserialize(Bool.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.profile_background_color, inOrder: &inOrder) { vd throws(DeserializationError) in self.profile_background_color = Exclusive(try vd.deserialize(String.self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.profile_background_image_url, inOrder: &inOrder) { vd throws(DeserializationError) in self.profile_background_image_url = Exclusive(try vd.deserialize(String.self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.profile_background_image_url_https, inOrder: &inOrder) { vd throws(DeserializationError) in self.profile_background_image_url_https = Exclusive(try vd.deserialize(String.self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.profile_background_tile, inOrder: &inOrder) { vd throws(DeserializationError) in self.profile_background_tile = try vd.deserialize(Bool.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.profile_image_url, inOrder: &inOrder) { vd throws(DeserializationError) in self.profile_image_url = try vd.deserialize(String?.self).exclusive() }
-            try structDeserializer.deserializeExpectedOrderField(Field.profile_image_url_https, inOrder: &inOrder) { vd throws(DeserializationError) in self.profile_image_url_https = try vd.deserialize(String?.self).exclusive() }
-            try structDeserializer.deserializeExpectedOrderField(Field.profile_banner_url, inOrder: &inOrder, required: false) { vd throws(DeserializationError) in self.profile_banner_url = try vd.deserialize(String?.self).exclusive() }
-            try structDeserializer.deserializeExpectedOrderField(Field.profile_link_color, inOrder: &inOrder) { vd throws(DeserializationError) in self.profile_link_color = Exclusive(try vd.deserialize(String.self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.profile_sidebar_border_color, inOrder: &inOrder) { vd throws(DeserializationError) in self.profile_sidebar_border_color = Exclusive(try vd.deserialize(String.self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.profile_sidebar_fill_color, inOrder: &inOrder) { vd throws(DeserializationError) in self.profile_sidebar_fill_color = Exclusive(try vd.deserialize(String.self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.profile_text_color, inOrder: &inOrder) { vd throws(DeserializationError) in self.profile_text_color = Exclusive(try vd.deserialize(String.self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.profile_use_background_image, inOrder: &inOrder) { vd throws(DeserializationError) in self.profile_use_background_image = try vd.deserialize(Bool.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.default_profile, inOrder: &inOrder) { vd throws(DeserializationError) in self.default_profile = try vd.deserialize(Bool.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.default_profile_image, inOrder: &inOrder) { vd throws(DeserializationError) in self.default_profile_image = try vd.deserialize(Bool.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.following, inOrder: &inOrder) { vd throws(DeserializationError) in self.following = try vd.deserialize(Bool.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.follow_request_sent, inOrder: &inOrder) { vd throws(DeserializationError) in self.follow_request_sent = try vd.deserialize(Bool.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.notifications, inOrder: &inOrder) { vd throws(DeserializationError) in self.notifications = try vd.deserialize(Bool.self) }
+        mutating func tryExpectedOrder(using deserializer: consuming JSONParserDeserializer.StructDeserializer) throws(DeserializationError) {
+            var ordered = deserializer.beginExpectedOrder(Field.self)
+            if let vd = try ordered.expect(.id) { self.id = try vd.deserialize(ShortId.self) }
+            if let vd = try ordered.expect(.id_str) { self.id_str = try vd.deserialize(IntString<ShortId>.self) }
+            if let vd = try ordered.expect(.name) { self.name = Exclusive(try vd.deserialize(String.self)) }
+            if let vd = try ordered.expect(.screen_name) { self.screen_name = Exclusive(try vd.deserialize(String.self)) }
+            if let vd = try ordered.expect(.location) { self.location = Exclusive(try vd.deserialize(String.self)) }
+            if let vd = try ordered.expect(.description) { self.description = Exclusive(try vd.deserialize(String.self)) }
+            if let vd = try ordered.expect(.url) { self.url = try vd.deserialize(String?.self).exclusive() }
+            if let vd = try ordered.expect(.entities) { self.entities = Exclusive(try vd.deserialize(UserEntities.self)) }
+            if let vd = try ordered.expect(.protected) { self.protected = try vd.deserialize(Bool.self) }
+            if let vd = try ordered.expect(.followers_count) { self.followers_count = try vd.deserialize(UInt32.self) }
+            if let vd = try ordered.expect(.friends_count) { self.friends_count = try vd.deserialize(UInt32.self) }
+            if let vd = try ordered.expect(.listed_count) { self.listed_count = try vd.deserialize(UInt32.self) }
+            if let vd = try ordered.expect(.created_at) { self.created_at = Exclusive(try vd.deserialize(String.self)) }
+            if let vd = try ordered.expect(.favourites_count) { self.favourites_count = try vd.deserialize(UInt32.self) }
+            if let vd = try ordered.expect(.utc_offset) { self.utc_offset = try vd.deserialize(Int32?.self) }
+            if let vd = try ordered.expect(.time_zone) { self.time_zone = try vd.deserialize(String?.self).exclusive() }
+            if let vd = try ordered.expect(.geo_enabled) { self.geo_enabled = try vd.deserialize(Bool.self) }
+            if let vd = try ordered.expect(.verified) { self.verified = try vd.deserialize(Bool.self) }
+            if let vd = try ordered.expect(.statuses_count) { self.statuses_count = try vd.deserialize(UInt32.self) }
+            if let vd = try ordered.expect(.lang) { self.lang = try vd.deserialize(LanguageCode.self) }
+            if let vd = try ordered.expect(.contributors_enabled) { self.contributors_enabled = try vd.deserialize(Bool.self) }
+            if let vd = try ordered.expect(.is_translator) { self.is_translator = try vd.deserialize(Bool.self) }
+            if let vd = try ordered.expect(.is_translation_enabled) { self.is_translation_enabled = try vd.deserialize(Bool.self) }
+            if let vd = try ordered.expect(.profile_background_color) { self.profile_background_color = Exclusive(try vd.deserialize(String.self)) }
+            if let vd = try ordered.expect(.profile_background_image_url) { self.profile_background_image_url = Exclusive(try vd.deserialize(String.self)) }
+            if let vd = try ordered.expect(.profile_background_image_url_https) { self.profile_background_image_url_https = Exclusive(try vd.deserialize(String.self)) }
+            if let vd = try ordered.expect(.profile_background_tile) { self.profile_background_tile = try vd.deserialize(Bool.self) }
+            if let vd = try ordered.expect(.profile_image_url) { self.profile_image_url = try vd.deserialize(String?.self).exclusive() }
+            if let vd = try ordered.expect(.profile_image_url_https) { self.profile_image_url_https = try vd.deserialize(String?.self).exclusive() }
+            if let vd = try ordered.expect(.profile_banner_url, required: false) { self.profile_banner_url = try vd.deserialize(String?.self).exclusive() }
+            if let vd = try ordered.expect(.profile_link_color) { self.profile_link_color = Exclusive(try vd.deserialize(String.self)) }
+            if let vd = try ordered.expect(.profile_sidebar_border_color) { self.profile_sidebar_border_color = Exclusive(try vd.deserialize(String.self)) }
+            if let vd = try ordered.expect(.profile_sidebar_fill_color) { self.profile_sidebar_fill_color = Exclusive(try vd.deserialize(String.self)) }
+            if let vd = try ordered.expect(.profile_text_color) { self.profile_text_color = Exclusive(try vd.deserialize(String.self)) }
+            if let vd = try ordered.expect(.profile_use_background_image) { self.profile_use_background_image = try vd.deserialize(Bool.self) }
+            if let vd = try ordered.expect(.default_profile) { self.default_profile = try vd.deserialize(Bool.self) }
+            if let vd = try ordered.expect(.default_profile_image) { self.default_profile_image = try vd.deserialize(Bool.self) }
+            if let vd = try ordered.expect(.following) { self.following = try vd.deserialize(Bool.self) }
+            if let vd = try ordered.expect(.follow_request_sent) { self.follow_request_sent = try vd.deserialize(Bool.self) }
+            if let vd = try ordered.expect(.notifications) { self.notifications = try vd.deserialize(Bool.self) }
             
-            if !inOrder {
-                var field: Field = .unknown
-                try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                    field = try keyDeserializer.deserialize(Field.self)
-                } andValue: { valueDeserializer throws(DeserializationError) in
-                    _ = try self.accept(field: field, deserializer: &valueDeserializer)
+            if var structDeserializer = try ordered.resumeUnorderedFields() {
+                while let field = try structDeserializer.nextField(Field.self) {
+                    _ = try self.accept(field: field, deserializer: try structDeserializer.nextValue())
                 }
+                try structDeserializer.finish()
             }
         }
         
         @inline(never)
         @_lifetime(self: copy self)
-        mutating func accept(field: Field, deserializer valueDeserializer: inout JSONParserDeserializer) throws(DeserializationError) -> Bool {
+        mutating func accept(field: Field, deserializer valueDeserializer: consuming JSONParserDeserializer) throws(DeserializationError) -> Bool {
             switch field {
             case .id: id = try valueDeserializer.deserialize(ShortId.self)
             case .id_str: id_str = try valueDeserializer.deserialize(IntString<ShortId>.self)
@@ -1189,12 +1154,12 @@ extension User: JSONDeserializable {
     }
     
     @inline(never)
-    static func deserialize(from deserializer: inout JSONParserDeserializer) throws(DeserializationError) -> Self {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var builder = JSONBuilder(structDeserializer: structDeserializer)
-            try builder.tryExpectedOrder(using: &structDeserializer)
-            return try builder.build()
-        }
+    static func deserialize(from deserializer: consuming JSONParserDeserializer) throws(DeserializationError) -> Self {
+        let structDeserializer = try deserializer.beginStruct()
+        var builder = JSONBuilder()
+        try builder.tryExpectedOrder(using: structDeserializer)
+        let result = try builder.build()
+        return result
     }
 }
 
@@ -1281,18 +1246,15 @@ extension UserEntities: JSONDeserializable {
     
     //    @_specialize(where D == JSONParserDeserializer)
     //    @_specialize(where D == JSONPrimitiveDeserializer)
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
             var urls: UserUrl?
             var description: UserEntitiesDescription?
 
-            var field: Field?
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field! {
-                case .url: urls = try valueDeserializer.deserialize(UserUrl?.self)
-                case .description: description = try valueDeserializer.deserialize(UserEntitiesDescription.self)
+            while let field = try structDeserializer.nextField(Field.self) {
+                switch field {
+                case .url: urls = try structDeserializer.nextValue().deserialize(UserUrl?.self)
+                case .description: description = try structDeserializer.nextValue().deserialize(UserEntitiesDescription.self)
                 }
             }
             guard let description else {
@@ -1345,18 +1307,14 @@ extension UserUrl: JSONDeserializable {
     
     //    @_specialize(where D == JSONParserDeserializer)
     //    @_specialize(where D == JSONPrimitiveDeserializer)
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
             var urls: [Url]?
             
-            var field: Field = .unknown
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
+            while let field = try structDeserializer.nextField(Field.self) {
                 switch field {
-                case .urls: urls = try valueDeserializer.deserialize([Url].self)
-                default:
-                    break
+                case .urls: urls = try structDeserializer.nextValue().deserialize([Url].self)
+                default: try structDeserializer.nextValue().skip()
                 }
             }
             guard let urls else {
@@ -1421,24 +1379,20 @@ extension Url: JSONDeserializable {
     
     //    @_specialize(where D == JSONParserDeserializer)
     //    @_specialize(where D == JSONPrimitiveDeserializer)
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
             var url: String?
             var expanded_url: String?
             var display_url: String?
             var indices: Indices?
             
-            var field: Field = .unknown
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
+            while let field = try structDeserializer.nextField(Field.self) {
                 switch field {
-                case .url: url = try valueDeserializer.deserialize(String.self)
-                case .expanded_url: expanded_url = try valueDeserializer.deserialize(String.self)
-                case .display_url: display_url = try valueDeserializer.deserialize(String.self)
-                case .indices: indices = try valueDeserializer.deserialize(Indices.self)
-                default:
-                    break
+                case .url: url = try structDeserializer.nextValue().deserialize(String.self)
+                case .expanded_url: expanded_url = try structDeserializer.nextValue().deserialize(String.self)
+                case .display_url: display_url = try structDeserializer.nextValue().deserialize(String.self)
+                case .indices: indices = try structDeserializer.nextValue().deserialize(Indices.self)
+                default: try structDeserializer.nextValue().skip()
                 }
             }
             guard let url, let expanded_url, let display_url, let indices else {
@@ -1491,18 +1445,14 @@ extension UserEntitiesDescription: JSONDeserializable {
     
     //    @_specialize(where D == JSONParserDeserializer)
     //    @_specialize(where D == JSONPrimitiveDeserializer)
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
             var urls: [Url]?
             
-            var field: Field = .unknown
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
+            while let field = try structDeserializer.nextField(Field.self) {
                 switch field {
-                case .urls: urls = try valueDeserializer.deserialize([Url].self)
-                default:
-                    break
+                case .urls: urls = try structDeserializer.nextValue().deserialize([Url].self)
+                default: try structDeserializer.nextValue().skip()
                 }
             }
             guard let urls else {
@@ -1579,32 +1529,30 @@ extension StatusEntities: JSONDeserializable {
         var media: Exclusive<[Media]>?
 
         @inline(__always)
-        @_lifetime(copy structDeserializer)
-        init(structDeserializer: JSONParserDeserializer.StructDeserializer) { }
+        @_lifetime(immortal)
+        init() { }
         
         @inline(__always)
         @_lifetime(self: copy self)
-        mutating func tryExpectedOrder(using structDeserializer: inout JSONParserDeserializer.StructDeserializer) throws(DeserializationError) {
-            var inOrder = true
-            try structDeserializer.deserializeExpectedOrderField(Field.hashtags, inOrder: &inOrder) { vd throws(DeserializationError) in self.hashtags = Exclusive(try vd.deserialize([Hashtag].self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.symbols, inOrder: &inOrder) { vd throws(DeserializationError) in self.symbols = Exclusive(try vd.deserialize([String].self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.urls, inOrder: &inOrder) { vd throws(DeserializationError) in self.urls = Exclusive(try vd.deserialize([Url].self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.user_mentions, inOrder: &inOrder) { vd throws(DeserializationError) in self.user_mentions = Exclusive(try vd.deserialize([UserMention].self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.media, inOrder: &inOrder, required: false) { vd throws(DeserializationError) in self.media = try vd.deserialize([Media]?.self).exclusive() }
+        mutating func tryExpectedOrder(using deserializer: consuming JSONParserDeserializer.StructDeserializer) throws(DeserializationError) {
+            var ordered = deserializer.beginExpectedOrder(Field.self)
+            if let vd = try ordered.expect(.hashtags) { self.hashtags = Exclusive(try vd.deserialize([Hashtag].self)) }
+            if let vd = try ordered.expect(.symbols) { self.symbols = Exclusive(try vd.deserialize([String].self)) }
+            if let vd = try ordered.expect(.urls) { self.urls = Exclusive(try vd.deserialize([Url].self)) }
+            if let vd = try ordered.expect(.user_mentions) { self.user_mentions = Exclusive(try vd.deserialize([UserMention].self)) }
+            if let vd = try ordered.expect(.media, required: false) { self.media = try vd.deserialize([Media]?.self).exclusive() }
             
-            if !inOrder {
-                var field: Field = .unknown
-                try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                    field = try keyDeserializer.deserialize(Field.self)
-                } andValue: { valueDeserializer throws(DeserializationError) in
-                    _ = try self.accept(field: field, deserializer: &valueDeserializer)
+            if var structDeserializer = try ordered.resumeUnorderedFields() {
+                while let field = try structDeserializer.nextField(Field.self) {
+                    _ = try self.accept(field: field, deserializer: try structDeserializer.nextValue())
                 }
+                try structDeserializer.finish()
             }
         }
         
         @inline(never)
         @_lifetime(self: copy self)
-        mutating func accept(field: Field, deserializer valueDeserializer: inout JSONParserDeserializer) throws(DeserializationError) -> Bool {
+        mutating func accept(field: Field, deserializer valueDeserializer: consuming JSONParserDeserializer) throws(DeserializationError) -> Bool {
             switch field {
             case .hashtags: hashtags = Exclusive(try valueDeserializer.deserialize([Hashtag].self))
             case .symbols: symbols = Exclusive(try valueDeserializer.deserialize([String].self))
@@ -1628,12 +1576,9 @@ extension StatusEntities: JSONDeserializable {
 
     //    @_specialize(where D == JSONParserDeserializer)
     //    @_specialize(where D == JSONPrimitiveDeserializer)
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         if D.self == JSONParserDeserializer.self {
-            var parserDeserializer = deserializer as! JSONParserDeserializer
-            let result = try deserialize(from: &parserDeserializer)
-            deserializer = parserDeserializer as! D
-            return result
+            return try deserialize(from: deserializer._asJSONParserDeserializer())
         }
         
         return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
@@ -1643,18 +1588,14 @@ extension StatusEntities: JSONDeserializable {
             var user_mentions: [UserMention]?
             var media: [Media]?
             
-            var field: Field = .unknown
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
+            while let field = try structDeserializer.nextField(Field.self) {
                 switch field {
-                case .hashtags: hashtags = try valueDeserializer.deserialize([Hashtag].self)
-                case .symbols: symbols = try valueDeserializer.deserialize([String].self)
-                case .urls: urls = try valueDeserializer.deserialize([Url].self)
-                case .user_mentions: user_mentions = try valueDeserializer.deserialize([UserMention].self)
-                case .media: media = try valueDeserializer.deserialize([Media]?.self)
-                default:
-                    break
+                case .hashtags: hashtags = try structDeserializer.nextValue().deserialize([Hashtag].self)
+                case .symbols: symbols = try structDeserializer.nextValue().deserialize([String].self)
+                case .urls: urls = try structDeserializer.nextValue().deserialize([Url].self)
+                case .user_mentions: user_mentions = try structDeserializer.nextValue().deserialize([UserMention].self)
+                case .media: media = try structDeserializer.nextValue().deserialize([Media]?.self)
+                default: try structDeserializer.nextValue().skip()
                 }
             }
             guard let hashtags, let symbols, let urls, let user_mentions else {
@@ -1664,12 +1605,12 @@ extension StatusEntities: JSONDeserializable {
         }
     }
     
-    static func deserialize(from deserializer: inout JSONParserDeserializer) throws(DeserializationError) -> Self {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var builder = JSONBuilder(structDeserializer: structDeserializer)
-            try builder.tryExpectedOrder(using: &structDeserializer)
-            return try builder.build()
-        }
+    static func deserialize(from deserializer: consuming JSONParserDeserializer) throws(DeserializationError) -> Self {
+        let structDeserializer = try deserializer.beginStruct()
+        var builder = JSONBuilder()
+        try builder.tryExpectedOrder(using: structDeserializer)
+        let result = try builder.build()
+        return result
     }
 }
 
@@ -1722,19 +1663,16 @@ extension Hashtag: JSONDeserializable {
     
     //    @_specialize(where D == JSONParserDeserializer)
     //    @_specialize(where D == JSONPrimitiveDeserializer)
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
             var text: String?
             var indices: Indices?
 
-            var field: Field = .unknown
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
+            while let field = try structDeserializer.nextField(Field.self) {
                 switch field {
-                case .text: text = try valueDeserializer.deserialize(String.self)
-                case .indices: indices = try valueDeserializer.deserialize(Indices.self)
-                default: break
+                case .text: text = try structDeserializer.nextValue().deserialize(String.self)
+                case .indices: indices = try structDeserializer.nextValue().deserialize(Indices.self)
+                default: try structDeserializer.nextValue().skip()
                 }
             }
             guard let text, let indices else {
@@ -1805,7 +1743,7 @@ extension UserMention: JSONDeserializable {
     
 //    @_specialize(where D == JSONParserDeserializer)
 //    @_specialize(where D == JSONPrimitiveDeserializer)
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
             var screen_name: String?
             var name: String?
@@ -1813,17 +1751,14 @@ extension UserMention: JSONDeserializable {
             var id_str: IntString<ShortId>?
             var indices: Indices?
 
-            var field: Field = .unknown
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
+            while let field = try structDeserializer.nextField(Field.self) {
                 switch field {
-                case .screen_name: screen_name = try valueDeserializer.deserialize(String.self)
-                case .name: name = try valueDeserializer.deserialize(String.self)
-                case .id: id = try valueDeserializer.deserialize(ShortId.self)
-                case .id_str: id_str = try valueDeserializer.deserialize(IntString<ShortId>.self)
-                case .indices: indices = try valueDeserializer.deserialize(Indices.self)
-                default: break
+                case .screen_name: screen_name = try structDeserializer.nextValue().deserialize(String.self)
+                case .name: name = try structDeserializer.nextValue().deserialize(String.self)
+                case .id: id = try structDeserializer.nextValue().deserialize(ShortId.self)
+                case .id_str: id_str = try structDeserializer.nextValue().deserialize(IntString<ShortId>.self)
+                case .indices: indices = try structDeserializer.nextValue().deserialize(Indices.self)
+                default: try structDeserializer.nextValue().skip()
                 }
             }
             guard let screen_name, let name, let id, let id_str, let indices else {
@@ -1946,39 +1881,37 @@ extension Media: JSONDeserializable {
         var source_status_id_str: IntString<LongId>?
 
         @inline(__always)
-        @_lifetime(copy structDeserializer)
-        init(structDeserializer: JSONParserDeserializer.StructDeserializer) { }
+        @_lifetime(immortal)
+        init() { }
         
         @inline(__always)
         @_lifetime(self: copy self)
-        mutating func tryExpectedOrder(using structDeserializer: inout JSONParserDeserializer.StructDeserializer) throws(DeserializationError) {
-            var inOrder = true
-            try structDeserializer.deserializeExpectedOrderField(Field.id, inOrder: &inOrder) { vd throws(DeserializationError) in self.id = try vd.deserialize(LongId.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.id_str, inOrder: &inOrder) { vd throws(DeserializationError) in self.id_str = try vd.deserialize(IntString<LongId>.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.indices, inOrder: &inOrder) { vd throws(DeserializationError) in self.indices = try vd.deserialize(Indices.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.media_url, inOrder: &inOrder) { vd throws(DeserializationError) in self.media_url = Exclusive(try vd.deserialize(String.self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.media_url_https, inOrder: &inOrder) { vd throws(DeserializationError) in self.media_url_https = Exclusive(try vd.deserialize(String.self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.url, inOrder: &inOrder) { vd throws(DeserializationError) in self.url = Exclusive(try vd.deserialize(String.self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.display_url, inOrder: &inOrder) { vd throws(DeserializationError) in self.display_url = Exclusive(try vd.deserialize(String.self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.expanded_url, inOrder: &inOrder) { vd throws(DeserializationError) in self.expanded_url = Exclusive(try vd.deserialize(String.self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.type, inOrder: &inOrder) { vd throws(DeserializationError) in self.type = Exclusive(try vd.deserialize(String.self)) }
-            try structDeserializer.deserializeExpectedOrderField(Field.sizes, inOrder: &inOrder) { vd throws(DeserializationError) in self.sizes = try vd.deserialize(Sizes.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.source_status_id, inOrder: &inOrder, required: false) { vd throws(DeserializationError) in self.source_status_id = try vd.deserialize(LongId?.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.source_status_id_str, inOrder: &inOrder, required: false) { vd throws(DeserializationError) in self.source_status_id_str = try vd.deserialize(IntString<LongId>?.self) }
+        mutating func tryExpectedOrder(using deserializer: consuming JSONParserDeserializer.StructDeserializer) throws(DeserializationError) {
+            var ordered = deserializer.beginExpectedOrder(Field.self)
+            if let vd = try ordered.expect(.id) { self.id = try vd.deserialize(LongId.self) }
+            if let vd = try ordered.expect(.id_str) { self.id_str = try vd.deserialize(IntString<LongId>.self) }
+            if let vd = try ordered.expect(.indices) { self.indices = try vd.deserialize(Indices.self) }
+            if let vd = try ordered.expect(.media_url) { self.media_url = Exclusive(try vd.deserialize(String.self)) }
+            if let vd = try ordered.expect(.media_url_https) { self.media_url_https = Exclusive(try vd.deserialize(String.self)) }
+            if let vd = try ordered.expect(.url) { self.url = Exclusive(try vd.deserialize(String.self)) }
+            if let vd = try ordered.expect(.display_url) { self.display_url = Exclusive(try vd.deserialize(String.self)) }
+            if let vd = try ordered.expect(.expanded_url) { self.expanded_url = Exclusive(try vd.deserialize(String.self)) }
+            if let vd = try ordered.expect(.type) { self.type = Exclusive(try vd.deserialize(String.self)) }
+            if let vd = try ordered.expect(.sizes) { self.sizes = try vd.deserialize(Sizes.self) }
+            if let vd = try ordered.expect(.source_status_id, required: false) { self.source_status_id = try vd.deserialize(LongId?.self) }
+            if let vd = try ordered.expect(.source_status_id_str, required: false) { self.source_status_id_str = try vd.deserialize(IntString<LongId>?.self) }
             
-            if !inOrder {
-                var field: Field = .unknown
-                try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                    field = try keyDeserializer.deserialize(Field.self)
-                } andValue: { valueDeserializer throws(DeserializationError) in
-                    _ = try self.accept(field: field, deserializer: &valueDeserializer)
+            if var structDeserializer = try ordered.resumeUnorderedFields() {
+                while let field = try structDeserializer.nextField(Field.self) {
+                    _ = try self.accept(field: field, deserializer: try structDeserializer.nextValue())
                 }
+                try structDeserializer.finish()
             }
         }
         
         @inline(never)
         @_lifetime(self: copy self)
-        mutating func accept(field: Field, deserializer valueDeserializer: inout JSONParserDeserializer) throws(DeserializationError) -> Bool {
+        mutating func accept(field: Field, deserializer valueDeserializer: consuming JSONParserDeserializer) throws(DeserializationError) -> Bool {
             switch field {
             case .id: id = try valueDeserializer.deserialize(LongId.self)
             case .id_str: id_str = try valueDeserializer.deserialize(IntString<LongId>.self)
@@ -2010,12 +1943,9 @@ extension Media: JSONDeserializable {
 
     //    @_specialize(where D == JSONParserDeserializer)
     //    @_specialize(where D == JSONPrimitiveDeserializer)
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         if D.self == JSONParserDeserializer.self {
-            var parserDeserializer = deserializer as! JSONParserDeserializer
-            let result = try deserialize(from: &parserDeserializer)
-            deserializer = parserDeserializer as! D
-            return result
+            return try deserialize(from: deserializer._asJSONParserDeserializer())
         }
         
         return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
@@ -2032,24 +1962,21 @@ extension Media: JSONDeserializable {
             var source_status_id: LongId?
             var source_status_id_str: IntString<LongId>?
             
-            var field: Field = .unknown
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
+            while let field = try structDeserializer.nextField(Field.self) {
                 switch field {
-                case .id: id = try valueDeserializer.deserialize(LongId.self)
-                case .id_str: id_str = try valueDeserializer.deserialize(IntString<LongId>.self)
-                case .indices: indices = try valueDeserializer.deserialize(Indices.self)
-                case .media_url: media_url = try valueDeserializer.deserialize(String.self)
-                case .media_url_https: media_url_https = try valueDeserializer.deserialize(String.self)
-                case .url: url = try valueDeserializer.deserialize(String.self)
-                case .display_url: display_url = try valueDeserializer.deserialize(String.self)
-                case .expanded_url: expanded_url = try valueDeserializer.deserialize(String.self)
-                case .type: type = try valueDeserializer.deserialize(String.self)
-                case .sizes: sizes = try valueDeserializer.deserialize(Sizes.self)
-                case .source_status_id: source_status_id = try valueDeserializer.deserialize(LongId?.self)
-                case .source_status_id_str: source_status_id_str = try valueDeserializer.deserialize(IntString<LongId>?.self)
-                default: break
+                case .id: id = try structDeserializer.nextValue().deserialize(LongId.self)
+                case .id_str: id_str = try structDeserializer.nextValue().deserialize(IntString<LongId>.self)
+                case .indices: indices = try structDeserializer.nextValue().deserialize(Indices.self)
+                case .media_url: media_url = try structDeserializer.nextValue().deserialize(String.self)
+                case .media_url_https: media_url_https = try structDeserializer.nextValue().deserialize(String.self)
+                case .url: url = try structDeserializer.nextValue().deserialize(String.self)
+                case .display_url: display_url = try structDeserializer.nextValue().deserialize(String.self)
+                case .expanded_url: expanded_url = try structDeserializer.nextValue().deserialize(String.self)
+                case .type: type = try structDeserializer.nextValue().deserialize(String.self)
+                case .sizes: sizes = try structDeserializer.nextValue().deserialize(Sizes.self)
+                case .source_status_id: source_status_id = try structDeserializer.nextValue().deserialize(LongId?.self)
+                case .source_status_id_str: source_status_id_str = try structDeserializer.nextValue().deserialize(IntString<LongId>?.self)
+                default: try structDeserializer.nextValue().skip()
                 }
             }
             
@@ -2060,12 +1987,12 @@ extension Media: JSONDeserializable {
         }
     }
     
-    static func deserialize(from deserializer: inout JSONParserDeserializer) throws(DeserializationError) -> Self {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var builder = JSONBuilder(structDeserializer: structDeserializer)
-            try builder.tryExpectedOrder(using: &structDeserializer)
-            return try builder.build()
-        }
+    static func deserialize(from deserializer: consuming JSONParserDeserializer) throws(DeserializationError) -> Self {
+        let structDeserializer = try deserializer.beginStruct()
+        var builder = JSONBuilder()
+        try builder.tryExpectedOrder(using: structDeserializer)
+        let result = try builder.build()
+        return result
     }
 }
 
@@ -2132,22 +2059,19 @@ extension Sizes: JSONDeserializable {
     
     //    @_specialize(where D == JSONParserDeserializer)
     //    @_specialize(where D == JSONPrimitiveDeserializer)
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
             var medium: Size?
             var small: Size?
             var thumb: Size?
             var large: Size?
 
-            var field: Field?
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field! {
-                case .medium: medium = try valueDeserializer.deserialize(Size.self)
-                case .small: small = try valueDeserializer.deserialize(Size.self)
-                case .thumb: thumb = try valueDeserializer.deserialize(Size.self)
-                case .large: large = try valueDeserializer.deserialize(Size.self)
+            while let field = try structDeserializer.nextField(Field.self) {
+                switch field {
+                case .medium: medium = try structDeserializer.nextValue().deserialize(Size.self)
+                case .small: small = try structDeserializer.nextValue().deserialize(Size.self)
+                case .thumb: thumb = try structDeserializer.nextValue().deserialize(Size.self)
+                case .large: large = try structDeserializer.nextValue().deserialize(Size.self)
                 }
             }
             guard let medium, let small, let thumb, let large else {
@@ -2213,23 +2137,20 @@ extension Size: JSONDeserializable {
         var resize: Resize?
 
         @inline(__always)
-        @_lifetime(copy structDeserializer)
-        init(structDeserializer: JSONParserDeserializer.StructDeserializer) { }
+        @_lifetime(immortal)
+        init() { }
         
         @inline(__always)
         @_lifetime(self: copy self)
         mutating func buildTryingExpectedOrder(using structDeserializer: inout JSONParserDeserializer.StructDeserializer) throws(DeserializationError) -> Size {
             var inOrder = true
-            try structDeserializer.deserializeExpectedOrderField(Field.w, inOrder: &inOrder) { vd throws(DeserializationError) in self.w = try vd.deserialize(UInt64.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.h, inOrder: &inOrder) { vd throws(DeserializationError) in self.h = try vd.deserialize(UInt64.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.resize, inOrder: &inOrder) { vd throws(DeserializationError) in self.resize = try vd.deserialize(Resize.self) }
+            if let vd = try structDeserializer.expectField(Field.w, inOrder: &inOrder) { self.w = try vd.deserialize(UInt64.self) }
+            if let vd = try structDeserializer.expectField(Field.h, inOrder: &inOrder) { self.h = try vd.deserialize(UInt64.self) }
+            if let vd = try structDeserializer.expectField(Field.resize, inOrder: &inOrder) { self.resize = try vd.deserialize(Resize.self) }
             
             if !inOrder {
-                var field: Field?
-                try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                    field = try keyDeserializer.deserialize(Field.self)
-                } andValue: { valueDeserializer throws(DeserializationError) in
-                    _ = try self.accept(field: field!, deserializer: &valueDeserializer)
+                while let field = try structDeserializer.nextField(Field.self) {
+                    _ = try self.accept(field: field, deserializer: try structDeserializer.nextValue())
                 }
             }
             
@@ -2238,7 +2159,7 @@ extension Size: JSONDeserializable {
         
         @inline(__always)
         @_lifetime(self: copy self)
-        mutating func accept(field: Field, deserializer valueDeserializer: inout JSONParserDeserializer) throws(DeserializationError) -> Bool {
+        mutating func accept(field: Field, deserializer valueDeserializer: consuming JSONParserDeserializer) throws(DeserializationError) -> Bool {
             switch field {
             case .h: h = try valueDeserializer.deserialize(UInt64.self)
             case .w: w = try valueDeserializer.deserialize(UInt64.self)
@@ -2258,12 +2179,9 @@ extension Size: JSONDeserializable {
 
     //    @_specialize(where D == JSONParserDeserializer)
     //    @_specialize(where D == JSONPrimitiveDeserializer)
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         if D.self == JSONParserDeserializer.self {
-            var parserDeserializer = deserializer as! JSONParserDeserializer
-            let result = try deserialize(from: &parserDeserializer)
-            deserializer = parserDeserializer as! D
-            return result
+            return try deserialize(from: deserializer._asJSONParserDeserializer())
         }
         
         return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
@@ -2271,14 +2189,11 @@ extension Size: JSONDeserializable {
             var w: UInt64?
             var resize: Resize?
 
-            var field: Field?
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field! {
-                case .h: h = try valueDeserializer.deserialize(UInt64.self)
-                case .w: w = try valueDeserializer.deserialize(UInt64.self)
-                case .resize: resize = try valueDeserializer.deserialize(Resize.self)
+            while let field = try structDeserializer.nextField(Field.self) {
+                switch field {
+                case .h: h = try structDeserializer.nextValue().deserialize(UInt64.self)
+                case .w: w = try structDeserializer.nextValue().deserialize(UInt64.self)
+                case .resize: resize = try structDeserializer.nextValue().deserialize(Resize.self)
                 }
             }
             guard let h, let w, let resize else {
@@ -2288,11 +2203,12 @@ extension Size: JSONDeserializable {
         }
     }
     
-    static func deserialize(from deserializer: inout JSONParserDeserializer) throws(DeserializationError) -> Self {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var builder = JSONBuilder(structDeserializer: structDeserializer)
-            return try builder.buildTryingExpectedOrder(using: &structDeserializer)
-        }
+    static func deserialize(from deserializer: consuming JSONParserDeserializer) throws(DeserializationError) -> Self {
+        var structDeserializer = try deserializer.beginStruct()
+        var builder = JSONBuilder()
+        let result = try builder.buildTryingExpectedOrder(using: &structDeserializer)
+        try structDeserializer.finish()
+        return result
     }
 }
 
@@ -2346,7 +2262,7 @@ extension Resize: JSONDeserializable {
     }
     //    @_specialize(where D == JSONParserDeserializer)
     //    @_specialize(where D == JSONPrimitiveDeserializer)
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         try deserializer.deserializeString(JSONVisitor())
     }
 }
@@ -2429,7 +2345,7 @@ extension SearchMetadata: JSONDeserializable {
     
     //    @_specialize(where D == JSONParserDeserializer)
     //    @_specialize(where D == JSONPrimitiveDeserializer)
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
             var completed_in: Float?
             var max_id: LongId?
@@ -2441,20 +2357,17 @@ extension SearchMetadata: JSONDeserializable {
             var since_id: LongId?
             var since_id_str: IntString<LongId>?
             
-            var field: Field?
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field! {
-                case .completed_in: completed_in = try valueDeserializer.deserialize(Float.self)
-                case .max_id: max_id = try valueDeserializer.deserialize(LongId.self)
-                case .max_id_str: max_id_str = try valueDeserializer.deserialize(IntString<LongId>.self)
-                case .next_results: next_results = try valueDeserializer.deserialize(String.self)
-                case .query: query = try valueDeserializer.deserialize(String.self)
-                case .refresh_url: refresh_url = try valueDeserializer.deserialize(String.self)
-                case .count: count = try valueDeserializer.deserialize(UInt8.self)
-                case .since_id: since_id = try valueDeserializer.deserialize(LongId.self)
-                case .since_id_str: since_id_str = try valueDeserializer.deserialize(IntString<LongId>.self)
+            while let field = try structDeserializer.nextField(Field.self) {
+                switch field {
+                case .completed_in: completed_in = try structDeserializer.nextValue().deserialize(Float.self)
+                case .max_id: max_id = try structDeserializer.nextValue().deserialize(LongId.self)
+                case .max_id_str: max_id_str = try structDeserializer.nextValue().deserialize(IntString<LongId>.self)
+                case .next_results: next_results = try structDeserializer.nextValue().deserialize(String.self)
+                case .query: query = try structDeserializer.nextValue().deserialize(String.self)
+                case .refresh_url: refresh_url = try structDeserializer.nextValue().deserialize(String.self)
+                case .count: count = try structDeserializer.nextValue().deserialize(UInt8.self)
+                case .since_id: since_id = try structDeserializer.nextValue().deserialize(LongId.self)
+                case .since_id_str: since_id_str = try structDeserializer.nextValue().deserialize(IntString<LongId>.self)
                 }
             }
             guard let completed_in, let max_id, let max_id_str, let next_results, let query, let refresh_url, let count, let since_id, let since_id_str else {
@@ -2539,7 +2452,7 @@ extension LanguageCode: JSONDeserializable {
     
     //    @_specialize(where D == JSONParserDeserializer)
     //    @_specialize(where D == JSONPrimitiveDeserializer)
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         try deserializer.deserializeString(JSONVisitor())
     }
 }
@@ -2593,7 +2506,7 @@ extension ResultType: JSONDeserializable {
     
 //    @_specialize(where D == JSONParserDeserializer)
 //    @_specialize(where D == JSONPrimitiveDeserializer)
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         try deserializer.deserializeString(JSONVisitor())
     }
 }

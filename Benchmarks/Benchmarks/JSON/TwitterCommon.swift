@@ -29,7 +29,7 @@ import Serialization
 import SerializationJSON
 
 extension LanguageCode: CommonDeserializable {
-    static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> LanguageCode {
+    static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> LanguageCode {
         try deserializer.deserializeString(JSONVisitor())
     }
 }
@@ -46,7 +46,7 @@ extension IntString: CommonDeserializable {
         }
     }
     
-    static func deserialize<D: CommonDeserializer & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: CommonDeserializer & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         try deserializer.deserializeString(CommonVisitor())
     }
 }
@@ -60,24 +60,21 @@ extension IntString: CommonSerializable {
 }
 
 extension Twitter: CommonDeserializable {
-    static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Twitter {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var statuses: [Status]?
-            var search_metadata: SearchMetadata?
-            var field: Field?
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field! {
-                case .statuses: statuses = try valueDeserializer.deserialize([Status].self)
-                case .search_metadata: search_metadata = try valueDeserializer.deserialize(SearchMetadata.self)
-                }
+    static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Twitter {
+        var structDeserializer = try deserializer.beginStruct()
+        var statuses: [Status]?
+        var search_metadata: SearchMetadata?
+        while let field = try structDeserializer.nextField(Field.self) {
+            switch field {
+            case .statuses: statuses = try structDeserializer.nextValue().deserialize([Status].self)
+            case .search_metadata: search_metadata = try structDeserializer.nextValue().deserialize(SearchMetadata.self)
             }
-            guard let statuses, let search_metadata else {
-                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
-            }
-            return Twitter(statuses: statuses, search_metadata: search_metadata)
         }
+        try structDeserializer.finish()
+        guard let statuses, let search_metadata else {
+            throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
+        }
+        return Twitter(statuses: statuses, search_metadata: search_metadata)
     }
 }
 
@@ -94,87 +91,82 @@ extension Twitter.Field: SerializationField {
 }
 
 extension Status: CommonDeserializable {
-    static func deserialize(from deserializer: inout some Serialization.CommonDeserializer & ~Escapable) throws(DeserializationError) -> Status {
-        return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var metadata: Metadata?
-            var created_at: String?
-            var id: UInt64?
-            var id_str: IntString<LongId>?
-            var text: String?
-            var source: String?
-            var truncated: Bool?
-            var in_reply_to_status_id: LongId?
-            var in_reply_to_status_id_str: IntString<LongId>?
-            var in_reply_to_user_id: ShortId?
-            var in_reply_to_user_id_str: IntString<ShortId>?
-            var in_reply_to_screen_name: String?
-            var user: User?
-            var retweeted_status: Status?
-            var retweet_count: UInt32?
-            var favorite_count: UInt32?
-            var entities: StatusEntities?
-            var favorited: Bool?
-            var retweeted: Bool?
-            var possibly_sensitive: Bool?
-            var lang: LanguageCode?
-            
-            var field: Field = .unknown
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field {
-                case .metadata:
-                    metadata = try valueDeserializer.deserialize(Metadata.self)
-                case .created_at:
-                    created_at = try valueDeserializer.deserialize(String.self)
-                case .id:
-                    id = try valueDeserializer.deserialize(UInt64.self)
-                case .id_str:
-                    id_str = try valueDeserializer.deserialize(IntString<LongId>.self)
-                case .text:
-                    text = try valueDeserializer.deserialize(String.self)
-                case .source:
-                    source = try valueDeserializer.deserialize(String.self)
-                case .truncated:
-                    truncated = try valueDeserializer.deserialize(Bool.self)
-                case .in_reply_to_status_id:
-                    in_reply_to_status_id = try valueDeserializer.deserialize(LongId?.self)
-                case .in_reply_to_status_id_str:
-                    in_reply_to_status_id_str = try valueDeserializer.deserialize(IntString<LongId>?.self)
-                case .in_reply_to_user_id:
-                    in_reply_to_user_id = try valueDeserializer.deserialize(ShortId?.self)
-                case .in_reply_to_user_id_str:
-                    in_reply_to_user_id_str = try valueDeserializer.deserialize(IntString<ShortId>?.self)
-                case .in_reply_to_screen_name:
-                    in_reply_to_screen_name = try valueDeserializer.deserialize(String?.self)
-                case .user:
-                    user = try valueDeserializer.deserialize(User?.self)
-                case .retweeted_status:
-                    retweeted_status = try valueDeserializer.deserialize(Status?.self)
-                case .retweet_count:
-                    retweet_count = try valueDeserializer.deserialize(UInt32.self)
-                case .favorite_count:
-                    favorite_count = try valueDeserializer.deserialize(UInt32.self)
-                case .entities:
-                    entities = try valueDeserializer.deserialize(StatusEntities.self)
-                case .favorited:
-                    favorited = try valueDeserializer.deserialize(Bool.self)
-                case .retweeted:
-                    retweeted = try valueDeserializer.deserialize(Bool.self)
-                case .possibly_sensitive:
-                    possibly_sensitive = try valueDeserializer.deserialize(Bool?.self)
-                case .lang:
-                    lang = try valueDeserializer.deserialize(LanguageCode.self)
-                default:
-                    //                        print("Unknown key: \(key)")
-                    break
-                }
+    static func deserialize(from deserializer: consuming some Serialization.CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Status {
+        var structDeserializer = try deserializer.beginStruct()
+        var metadata: Metadata?
+        var created_at: String?
+        var id: UInt64?
+        var id_str: IntString<LongId>?
+        var text: String?
+        var source: String?
+        var truncated: Bool?
+        var in_reply_to_status_id: LongId?
+        var in_reply_to_status_id_str: IntString<LongId>?
+        var in_reply_to_user_id: ShortId?
+        var in_reply_to_user_id_str: IntString<ShortId>?
+        var in_reply_to_screen_name: String?
+        var user: User?
+        var retweeted_status: Status?
+        var retweet_count: UInt32?
+        var favorite_count: UInt32?
+        var entities: StatusEntities?
+        var favorited: Bool?
+        var retweeted: Bool?
+        var possibly_sensitive: Bool?
+        var lang: LanguageCode?
+        
+        while let field = try structDeserializer.nextField(Field.self) {
+            switch field {
+            case .metadata:
+                metadata = try structDeserializer.nextValue().deserialize(Metadata.self)
+            case .created_at:
+                created_at = try structDeserializer.nextValue().deserialize(String.self)
+            case .id:
+                id = try structDeserializer.nextValue().deserialize(UInt64.self)
+            case .id_str:
+                id_str = try structDeserializer.nextValue().deserialize(IntString<LongId>.self)
+            case .text:
+                text = try structDeserializer.nextValue().deserialize(String.self)
+            case .source:
+                source = try structDeserializer.nextValue().deserialize(String.self)
+            case .truncated:
+                truncated = try structDeserializer.nextValue().deserialize(Bool.self)
+            case .in_reply_to_status_id:
+                in_reply_to_status_id = try structDeserializer.nextValue().deserialize(LongId?.self)
+            case .in_reply_to_status_id_str:
+                in_reply_to_status_id_str = try structDeserializer.nextValue().deserialize(IntString<LongId>?.self)
+            case .in_reply_to_user_id:
+                in_reply_to_user_id = try structDeserializer.nextValue().deserialize(ShortId?.self)
+            case .in_reply_to_user_id_str:
+                in_reply_to_user_id_str = try structDeserializer.nextValue().deserialize(IntString<ShortId>?.self)
+            case .in_reply_to_screen_name:
+                in_reply_to_screen_name = try structDeserializer.nextValue().deserialize(String?.self)
+            case .user:
+                user = try structDeserializer.nextValue().deserialize(User?.self)
+            case .retweeted_status:
+                retweeted_status = try structDeserializer.nextValue().deserialize(Status?.self)
+            case .retweet_count:
+                retweet_count = try structDeserializer.nextValue().deserialize(UInt32.self)
+            case .favorite_count:
+                favorite_count = try structDeserializer.nextValue().deserialize(UInt32.self)
+            case .entities:
+                entities = try structDeserializer.nextValue().deserialize(StatusEntities.self)
+            case .favorited:
+                favorited = try structDeserializer.nextValue().deserialize(Bool.self)
+            case .retweeted:
+                retweeted = try structDeserializer.nextValue().deserialize(Bool.self)
+            case .possibly_sensitive:
+                possibly_sensitive = try structDeserializer.nextValue().deserialize(Bool?.self)
+            case .lang:
+                lang = try structDeserializer.nextValue().deserialize(LanguageCode.self)
+            default: try structDeserializer.nextValue().skip()
             }
-            guard let id, let id_str, let lang, let text, let source, let metadata, let user, let created_at, let retweet_count, let favorite_count, let entities, let truncated, let favorited, let retweeted else {
-                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
-            }
-            return Status(metadata: metadata, created_at: created_at, id: id, id_str: id_str, text: text, source: source, truncated: truncated, in_reply_to_status_id: in_reply_to_status_id, in_reply_to_status_id_str: in_reply_to_status_id_str, in_reply_to_user_id: in_reply_to_user_id, in_reply_to_user_id_str: in_reply_to_user_id_str, in_reply_to_screen_name: in_reply_to_screen_name, user: user, retweeted_status: retweeted_status, retweet_count: retweet_count, favorite_count: favorite_count, entities: entities, favorited: favorited, retweeted: retweeted, possibly_sensitive: possibly_sensitive, lang: lang)
         }
+        try structDeserializer.finish()
+        guard let id, let id_str, let lang, let text, let source, let metadata, let user, let created_at, let retweet_count, let favorite_count, let entities, let truncated, let favorited, let retweeted else {
+            throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
+        }
+        return Status(metadata: metadata, created_at: created_at, id: id, id_str: id_str, text: text, source: source, truncated: truncated, in_reply_to_status_id: in_reply_to_status_id, in_reply_to_status_id_str: in_reply_to_status_id_str, in_reply_to_user_id: in_reply_to_user_id, in_reply_to_user_id_str: in_reply_to_user_id_str, in_reply_to_screen_name: in_reply_to_screen_name, user: user, retweeted_status: retweeted_status, retweet_count: retweet_count, favorite_count: favorite_count, entities: entities, favorited: favorited, retweeted: retweeted, possibly_sensitive: possibly_sensitive, lang: lang)
     }
 }
 
@@ -210,26 +202,23 @@ extension Status: CommonSerializable {
 }
 
 extension Metadata: CommonDeserializable {
-    static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Self {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var result_type: ResultType?
-            var iso_language_code: LanguageCode?
-            
-            var field: Field = .unknown
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field {
-                case .result_type: result_type = try valueDeserializer.deserialize(ResultType.self)
-                case .iso_language_code: iso_language_code = try valueDeserializer.deserialize(LanguageCode.self)
-                default: break
-                }
+    static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Self {
+        var structDeserializer = try deserializer.beginStruct()
+        var result_type: ResultType?
+        var iso_language_code: LanguageCode?
+        
+        while let field = try structDeserializer.nextField(Field.self) {
+            switch field {
+            case .result_type: result_type = try structDeserializer.nextValue().deserialize(ResultType.self)
+            case .iso_language_code: iso_language_code = try structDeserializer.nextValue().deserialize(LanguageCode.self)
+            default: try structDeserializer.nextValue().skip()
             }
-            guard let result_type, let iso_language_code else {
-                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
-            }
-            return Metadata(result_type: result_type, iso_language_code: iso_language_code)
         }
+        try structDeserializer.finish()
+        guard let result_type, let iso_language_code else {
+            throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
+        }
+        return Metadata(result_type: result_type, iso_language_code: iso_language_code)
     }
 }
 
@@ -246,105 +235,100 @@ extension Metadata: CommonSerializable {
 }
 
 extension User: CommonDeserializable {
-    static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Self {
-        return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var id: ShortId?
-            var id_str: IntString<ShortId>?
-            var name: String?
-            var screen_name: String?
-            var location: String?
-            var description: String?
-            var url: String?
-            var entities: UserEntities?
-            var protected: Bool?
-            var followers_count: UInt32?
-            var friends_count: UInt32?
-            var listed_count: UInt32?
-            var created_at: String?
-            var favourites_count: UInt32?
-            var utc_offset: Int32?
-            var time_zone: String?
-            var geo_enabled: Bool?
-            var verified: Bool?
-            var statuses_count: UInt32?
-            var lang: LanguageCode?
-            var contributors_enabled: Bool?
-            var is_translator: Bool?
-            var is_translation_enabled: Bool?
-            var profile_background_color: Color?
-            var profile_background_image_url: String?
-            var profile_background_image_url_https: String?
-            var profile_background_tile: Bool?
-            var profile_image_url: String?
-            var profile_image_url_https: String?
-            var profile_banner_url: String?
-            var profile_link_color: Color?
-            var profile_sidebar_border_color: Color?
-            var profile_sidebar_fill_color: Color?
-            var profile_text_color: Color?
-            var profile_use_background_image: Bool?
-            var default_profile: Bool?
-            var default_profile_image: Bool?
-            var following: Bool?
-            var follow_request_sent: Bool?
-            var notifications: Bool?
+    static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Self {
+        var structDeserializer = try deserializer.beginStruct()
+        var id: ShortId?
+        var id_str: IntString<ShortId>?
+        var name: String?
+        var screen_name: String?
+        var location: String?
+        var description: String?
+        var url: String?
+        var entities: UserEntities?
+        var protected: Bool?
+        var followers_count: UInt32?
+        var friends_count: UInt32?
+        var listed_count: UInt32?
+        var created_at: String?
+        var favourites_count: UInt32?
+        var utc_offset: Int32?
+        var time_zone: String?
+        var geo_enabled: Bool?
+        var verified: Bool?
+        var statuses_count: UInt32?
+        var lang: LanguageCode?
+        var contributors_enabled: Bool?
+        var is_translator: Bool?
+        var is_translation_enabled: Bool?
+        var profile_background_color: Color?
+        var profile_background_image_url: String?
+        var profile_background_image_url_https: String?
+        var profile_background_tile: Bool?
+        var profile_image_url: String?
+        var profile_image_url_https: String?
+        var profile_banner_url: String?
+        var profile_link_color: Color?
+        var profile_sidebar_border_color: Color?
+        var profile_sidebar_fill_color: Color?
+        var profile_text_color: Color?
+        var profile_use_background_image: Bool?
+        var default_profile: Bool?
+        var default_profile_image: Bool?
+        var following: Bool?
+        var follow_request_sent: Bool?
+        var notifications: Bool?
+        
+        while let field = try structDeserializer.nextField(Field.self) {
+            switch field {
+            case .id: id = try structDeserializer.nextValue().deserialize(ShortId.self)
+            case .id_str: id_str = try structDeserializer.nextValue().deserialize(IntString<ShortId>.self)
+            case .name: name = try structDeserializer.nextValue().deserialize(String.self)
+            case .screen_name: screen_name = try structDeserializer.nextValue().deserialize(String.self)
+            case .location: location = try structDeserializer.nextValue().deserialize(String.self)
+            case .description: description = try structDeserializer.nextValue().deserialize(String.self)
+            case .url: url = try structDeserializer.nextValue().deserialize(String?.self)
+            case .entities: entities = try structDeserializer.nextValue().deserialize(UserEntities.self)
+            case .protected: protected = try structDeserializer.nextValue().deserialize(Bool.self)
+            case .followers_count: followers_count = try structDeserializer.nextValue().deserialize(UInt32.self)
+            case .friends_count: friends_count = try structDeserializer.nextValue().deserialize(UInt32.self)
+            case .listed_count: listed_count = try structDeserializer.nextValue().deserialize(UInt32.self)
+            case .created_at: created_at = try structDeserializer.nextValue().deserialize(String.self)
+            case .favourites_count: favourites_count = try structDeserializer.nextValue().deserialize(UInt32.self)
+            case .utc_offset: utc_offset = try structDeserializer.nextValue().deserialize(Int32?.self)
+            case .time_zone: time_zone = try structDeserializer.nextValue().deserialize(String?.self)
+            case .geo_enabled: geo_enabled = try structDeserializer.nextValue().deserialize(Bool.self)
+            case .verified: verified = try structDeserializer.nextValue().deserialize(Bool.self)
+            case .statuses_count: statuses_count = try structDeserializer.nextValue().deserialize(UInt32.self)
+            case .lang: lang = try structDeserializer.nextValue().deserialize(LanguageCode.self)
+            case .contributors_enabled: contributors_enabled = try structDeserializer.nextValue().deserialize(Bool.self)
+            case .is_translator: is_translator = try structDeserializer.nextValue().deserialize(Bool.self)
+            case .is_translation_enabled: is_translation_enabled = try structDeserializer.nextValue().deserialize(Bool.self)
+            case .profile_background_color: profile_background_color = try structDeserializer.nextValue().deserialize(String.self)
+            case .profile_background_image_url: profile_background_image_url = try structDeserializer.nextValue().deserialize(String.self)
+            case .profile_background_image_url_https: profile_background_image_url_https = try structDeserializer.nextValue().deserialize(String.self)
+            case .profile_background_tile: profile_background_tile = try structDeserializer.nextValue().deserialize(Bool.self)
+            case .profile_image_url: profile_image_url = try structDeserializer.nextValue().deserialize(String?.self)
+            case .profile_image_url_https: profile_image_url_https = try structDeserializer.nextValue().deserialize(String?.self)
+            case .profile_banner_url: profile_banner_url = try structDeserializer.nextValue().deserialize(String?.self)
+            case .profile_link_color: profile_link_color = try structDeserializer.nextValue().deserialize(String.self)
+            case .profile_sidebar_border_color: profile_sidebar_border_color = try structDeserializer.nextValue().deserialize(String.self)
+            case .profile_sidebar_fill_color: profile_sidebar_fill_color = try structDeserializer.nextValue().deserialize(String.self)
+            case .profile_text_color: profile_text_color = try structDeserializer.nextValue().deserialize(String.self)
+            case .profile_use_background_image: profile_use_background_image = try structDeserializer.nextValue().deserialize(Bool.self)
+            case .default_profile: default_profile = try structDeserializer.nextValue().deserialize(Bool.self)
+            case .default_profile_image: default_profile_image = try structDeserializer.nextValue().deserialize(Bool.self)
+            case .following: following = try structDeserializer.nextValue().deserialize(Bool.self)
+            case .follow_request_sent: follow_request_sent = try structDeserializer.nextValue().deserialize(Bool.self)
+            case .notifications: notifications = try structDeserializer.nextValue().deserialize(Bool.self)
+            default: try structDeserializer.nextValue().skip()
+            }
             
-            var field: Field = .unknown
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field {
-                case .id: id = try valueDeserializer.deserialize(ShortId.self)
-                case .id_str: id_str = try valueDeserializer.deserialize(IntString<ShortId>.self)
-                case .name: name = try valueDeserializer.deserialize(String.self)
-                case .screen_name: screen_name = try valueDeserializer.deserialize(String.self)
-                case .location: location = try valueDeserializer.deserialize(String.self)
-                case .description: description = try valueDeserializer.deserialize(String.self)
-                case .url: url = try valueDeserializer.deserialize(String?.self)
-                case .entities: entities = try valueDeserializer.deserialize(UserEntities.self)
-                case .protected: protected = try valueDeserializer.deserialize(Bool.self)
-                case .followers_count: followers_count = try valueDeserializer.deserialize(UInt32.self)
-                case .friends_count: friends_count = try valueDeserializer.deserialize(UInt32.self)
-                case .listed_count: listed_count = try valueDeserializer.deserialize(UInt32.self)
-                case .created_at: created_at = try valueDeserializer.deserialize(String.self)
-                case .favourites_count: favourites_count = try valueDeserializer.deserialize(UInt32.self)
-                case .utc_offset: utc_offset = try valueDeserializer.deserialize(Int32?.self)
-                case .time_zone: time_zone = try valueDeserializer.deserialize(String?.self)
-                case .geo_enabled: geo_enabled = try valueDeserializer.deserialize(Bool.self)
-                case .verified: verified = try valueDeserializer.deserialize(Bool.self)
-                case .statuses_count: statuses_count = try valueDeserializer.deserialize(UInt32.self)
-                case .lang: lang = try valueDeserializer.deserialize(LanguageCode.self)
-                case .contributors_enabled: contributors_enabled = try valueDeserializer.deserialize(Bool.self)
-                case .is_translator: is_translator = try valueDeserializer.deserialize(Bool.self)
-                case .is_translation_enabled: is_translation_enabled = try valueDeserializer.deserialize(Bool.self)
-                case .profile_background_color: profile_background_color = try valueDeserializer.deserialize(String.self)
-                case .profile_background_image_url: profile_background_image_url = try valueDeserializer.deserialize(String.self)
-                case .profile_background_image_url_https: profile_background_image_url_https = try valueDeserializer.deserialize(String.self)
-                case .profile_background_tile: profile_background_tile = try valueDeserializer.deserialize(Bool.self)
-                case .profile_image_url: profile_image_url = try valueDeserializer.deserialize(String?.self)
-                case .profile_image_url_https: profile_image_url_https = try valueDeserializer.deserialize(String?.self)
-                case .profile_banner_url: profile_banner_url = try valueDeserializer.deserialize(String?.self)
-                case .profile_link_color: profile_link_color = try valueDeserializer.deserialize(String.self)
-                case .profile_sidebar_border_color: profile_sidebar_border_color = try valueDeserializer.deserialize(String.self)
-                case .profile_sidebar_fill_color: profile_sidebar_fill_color = try valueDeserializer.deserialize(String.self)
-                case .profile_text_color: profile_text_color = try valueDeserializer.deserialize(String.self)
-                case .profile_use_background_image: profile_use_background_image = try valueDeserializer.deserialize(Bool.self)
-                case .default_profile: default_profile = try valueDeserializer.deserialize(Bool.self)
-                case .default_profile_image: default_profile_image = try valueDeserializer.deserialize(Bool.self)
-                case .following: following = try valueDeserializer.deserialize(Bool.self)
-                case .follow_request_sent: follow_request_sent = try valueDeserializer.deserialize(Bool.self)
-                case .notifications: notifications = try valueDeserializer.deserialize(Bool.self)
-                default:
-                    //                        print("Unknown key: \(key)")
-                    break
-                }
-                
-            }
-            guard let created_at, let default_profile, let description, let favourites_count, let followers_count, let friends_count, let id, let id_str, let lang, let name, let profile_background_color, let profile_background_image_url, let profile_use_background_image, let screen_name, let statuses_count, let verified, let entities, let protected, let listed_count, let contributors_enabled, let profile_link_color, let profile_background_image_url_https, let default_profile_image, let follow_request_sent, let notifications, let following, let profile_text_color, let profile_sidebar_fill_color, let profile_sidebar_border_color, let profile_image_url_https, let profile_background_tile, let profile_image_url, let is_translation_enabled, let is_translator, let geo_enabled, let location else {
-                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
-            }
-            return User(id: id, id_str: id_str, name: name, screen_name: screen_name, location: location, description: description, url: url, entities: entities, protected: protected, followers_count: followers_count, friends_count: friends_count, listed_count: listed_count, created_at: created_at, favourites_count: favourites_count, utc_offset: utc_offset, time_zone: time_zone, geo_enabled: geo_enabled, verified: verified, statuses_count: statuses_count, lang: lang, contributors_enabled: contributors_enabled, is_translator: is_translator, is_translation_enabled: is_translation_enabled, profile_background_color: profile_background_color, profile_background_image_url: profile_background_image_url, profile_background_image_url_https: profile_background_image_url_https, profile_background_tile: profile_background_tile, profile_image_url: profile_image_url, profile_image_url_https: profile_image_url_https, profile_banner_url: profile_banner_url, profile_link_color: profile_link_color, profile_sidebar_border_color: profile_sidebar_border_color, profile_sidebar_fill_color: profile_sidebar_fill_color, profile_text_color: profile_text_color, profile_use_background_image: profile_use_background_image, default_profile: default_profile, default_profile_image: default_profile_image, following: following, follow_request_sent: follow_request_sent, notifications: notifications)
         }
+        try structDeserializer.finish()
+        guard let created_at, let default_profile, let description, let favourites_count, let followers_count, let friends_count, let id, let id_str, let lang, let name, let profile_background_color, let profile_background_image_url, let profile_use_background_image, let screen_name, let statuses_count, let verified, let entities, let protected, let listed_count, let contributors_enabled, let profile_link_color, let profile_background_image_url_https, let default_profile_image, let follow_request_sent, let notifications, let following, let profile_text_color, let profile_sidebar_fill_color, let profile_sidebar_border_color, let profile_image_url_https, let profile_background_tile, let profile_image_url, let is_translation_enabled, let is_translator, let geo_enabled, let location else {
+            throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
+        }
+        return User(id: id, id_str: id_str, name: name, screen_name: screen_name, location: location, description: description, url: url, entities: entities, protected: protected, followers_count: followers_count, friends_count: friends_count, listed_count: listed_count, created_at: created_at, favourites_count: favourites_count, utc_offset: utc_offset, time_zone: time_zone, geo_enabled: geo_enabled, verified: verified, statuses_count: statuses_count, lang: lang, contributors_enabled: contributors_enabled, is_translator: is_translator, is_translation_enabled: is_translation_enabled, profile_background_color: profile_background_color, profile_background_image_url: profile_background_image_url, profile_background_image_url_https: profile_background_image_url_https, profile_background_tile: profile_background_tile, profile_image_url: profile_image_url, profile_image_url_https: profile_image_url_https, profile_banner_url: profile_banner_url, profile_link_color: profile_link_color, profile_sidebar_border_color: profile_sidebar_border_color, profile_sidebar_fill_color: profile_sidebar_fill_color, profile_text_color: profile_text_color, profile_use_background_image: profile_use_background_image, default_profile: default_profile, default_profile_image: default_profile_image, following: following, follow_request_sent: follow_request_sent, notifications: notifications)
         
     }
 }
@@ -400,25 +384,22 @@ extension User: CommonSerializable {
 }
 
 extension UserEntities: CommonDeserializable {
-    static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Self {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var urls: UserUrl?
-            var description: UserEntitiesDescription?
+    static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Self {
+        var structDeserializer = try deserializer.beginStruct()
+        var urls: UserUrl?
+        var description: UserEntitiesDescription?
 
-            var field: Field?
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field! {
-                case .url: urls = try valueDeserializer.deserialize(UserUrl?.self)
-                case .description: description = try valueDeserializer.deserialize(UserEntitiesDescription.self)
-                }
+        while let field = try structDeserializer.nextField(Field.self) {
+            switch field {
+            case .url: urls = try structDeserializer.nextValue().deserialize(UserUrl?.self)
+            case .description: description = try structDeserializer.nextValue().deserialize(UserEntitiesDescription.self)
             }
-            guard let description else {
-                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
-            }
-            return UserEntities(url: urls, description: description)
         }
+        try structDeserializer.finish()
+        guard let description else {
+            throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
+        }
+        return UserEntities(url: urls, description: description)
     }
 
 }
@@ -436,25 +417,21 @@ extension UserEntities: CommonSerializable {
 }
 
 extension UserUrl: CommonDeserializable {
-    static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Self {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var urls: [Url]?
-            
-            var field: Field = .unknown
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field {
-                case .urls: urls = try valueDeserializer.deserialize([Url].self)
-                default:
-                    break
-                }
+    static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Self {
+        var structDeserializer = try deserializer.beginStruct()
+        var urls: [Url]?
+        
+        while let field = try structDeserializer.nextField(Field.self) {
+            switch field {
+            case .urls: urls = try structDeserializer.nextValue().deserialize([Url].self)
+            default: try structDeserializer.nextValue().skip()
             }
-            guard let urls else {
-                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
-            }
-            return UserUrl(urls: urls)
         }
+        try structDeserializer.finish()
+        guard let urls else {
+            throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
+        }
+        return UserUrl(urls: urls)
     }
 }
 
@@ -470,31 +447,27 @@ extension UserUrl: CommonSerializable {
 }
 
 extension Url: CommonDeserializable {
-    static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Self {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var url: String?
-            var expanded_url: String?
-            var display_url: String?
-            var indices: Indices?
-            
-            var field: Field = .unknown
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field {
-                case .url: url = try valueDeserializer.deserialize(String.self)
-                case .expanded_url: expanded_url = try valueDeserializer.deserialize(String.self)
-                case .display_url: display_url = try valueDeserializer.deserialize(String.self)
-                case .indices: indices = try valueDeserializer.deserialize(Indices.self)
-                default:
-                    break
-                }
+    static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Self {
+        var structDeserializer = try deserializer.beginStruct()
+        var url: String?
+        var expanded_url: String?
+        var display_url: String?
+        var indices: Indices?
+        
+        while let field = try structDeserializer.nextField(Field.self) {
+            switch field {
+            case .url: url = try structDeserializer.nextValue().deserialize(String.self)
+            case .expanded_url: expanded_url = try structDeserializer.nextValue().deserialize(String.self)
+            case .display_url: display_url = try structDeserializer.nextValue().deserialize(String.self)
+            case .indices: indices = try structDeserializer.nextValue().deserialize(Indices.self)
+            default: try structDeserializer.nextValue().skip()
             }
-            guard let url, let expanded_url, let display_url, let indices else {
-                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
-            }
-            return Url(url: url, expanded_url: expanded_url, display_url: display_url, indices: indices)
         }
+        try structDeserializer.finish()
+        guard let url, let expanded_url, let display_url, let indices else {
+            throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
+        }
+        return Url(url: url, expanded_url: expanded_url, display_url: display_url, indices: indices)
     }
 }
 
@@ -513,25 +486,21 @@ extension Url: CommonSerializable {
 }
 
 extension UserEntitiesDescription: CommonDeserializable {
-    static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Self {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var urls: [Url]?
-            
-            var field: Field = .unknown
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field {
-                case .urls: urls = try valueDeserializer.deserialize([Url].self)
-                default:
-                    break
-                }
+    static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Self {
+        var structDeserializer = try deserializer.beginStruct()
+        var urls: [Url]?
+        
+        while let field = try structDeserializer.nextField(Field.self) {
+            switch field {
+            case .urls: urls = try structDeserializer.nextValue().deserialize([Url].self)
+            default: try structDeserializer.nextValue().skip()
             }
-            guard let urls else {
-                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
-            }
-            return UserEntitiesDescription(urls: urls)
         }
+        try structDeserializer.finish()
+        guard let urls else {
+            throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
+        }
+        return UserEntitiesDescription(urls: urls)
     }
 }
 
@@ -547,33 +516,29 @@ extension UserEntitiesDescription: CommonSerializable {
 }
 
 extension StatusEntities: CommonDeserializable {
-    static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Self {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var hashtags: [Hashtag]?
-            var symbols: [String]?
-            var urls: [Url]?
-            var user_mentions: [UserMention]?
-            var media: [Media]?
-            
-            var field: Field = .unknown
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field {
-                case .hashtags: hashtags = try valueDeserializer.deserialize([Hashtag].self)
-                case .symbols: symbols = try valueDeserializer.deserialize([String].self)
-                case .urls: urls = try valueDeserializer.deserialize([Url].self)
-                case .user_mentions: user_mentions = try valueDeserializer.deserialize([UserMention].self)
-                case .media: media = try valueDeserializer.deserialize([Media]?.self)
-                default:
-                    break
-                }
+    static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Self {
+        var structDeserializer = try deserializer.beginStruct()
+        var hashtags: [Hashtag]?
+        var symbols: [String]?
+        var urls: [Url]?
+        var user_mentions: [UserMention]?
+        var media: [Media]?
+        
+        while let field = try structDeserializer.nextField(Field.self) {
+            switch field {
+            case .hashtags: hashtags = try structDeserializer.nextValue().deserialize([Hashtag].self)
+            case .symbols: symbols = try structDeserializer.nextValue().deserialize([String].self)
+            case .urls: urls = try structDeserializer.nextValue().deserialize([Url].self)
+            case .user_mentions: user_mentions = try structDeserializer.nextValue().deserialize([UserMention].self)
+            case .media: media = try structDeserializer.nextValue().deserialize([Media]?.self)
+            default: try structDeserializer.nextValue().skip()
             }
-            guard let hashtags, let symbols, let urls, let user_mentions else {
-                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
-            }
-            return StatusEntities(hashtags: hashtags, symbols: symbols, urls: urls, user_mentions: user_mentions, media: media)
         }
+        try structDeserializer.finish()
+        guard let hashtags, let symbols, let urls, let user_mentions else {
+            throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
+        }
+        return StatusEntities(hashtags: hashtags, symbols: symbols, urls: urls, user_mentions: user_mentions, media: media)
     }
 }
 
@@ -593,26 +558,23 @@ extension StatusEntities: CommonSerializable {
 }
 
 extension Hashtag: CommonDeserializable {
-    static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Self {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var text: String?
-            var indices: Indices?
+    static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Self {
+        var structDeserializer = try deserializer.beginStruct()
+        var text: String?
+        var indices: Indices?
 
-            var field: Field = .unknown
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field {
-                case .text: text = try valueDeserializer.deserialize(String.self)
-                case .indices: indices = try valueDeserializer.deserialize(Indices.self)
-                default: break
-                }
+        while let field = try structDeserializer.nextField(Field.self) {
+            switch field {
+            case .text: text = try structDeserializer.nextValue().deserialize(String.self)
+            case .indices: indices = try structDeserializer.nextValue().deserialize(Indices.self)
+            default: try structDeserializer.nextValue().skip()
             }
-            guard let text, let indices else {
-                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
-            }
-            return Hashtag(text: text, indices: indices)
         }
+        try structDeserializer.finish()
+        guard let text, let indices else {
+            throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
+        }
+        return Hashtag(text: text, indices: indices)
     }
 }
 
@@ -629,32 +591,29 @@ extension Hashtag: CommonSerializable {
 }
 
 extension UserMention: CommonDeserializable {
-    static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Self {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var screen_name: String?
-            var name: String?
-            var id: ShortId?
-            var id_str: IntString<ShortId>?
-            var indices: Indices?
+    static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Self {
+        var structDeserializer = try deserializer.beginStruct()
+        var screen_name: String?
+        var name: String?
+        var id: ShortId?
+        var id_str: IntString<ShortId>?
+        var indices: Indices?
 
-            var field: Field = .unknown
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field {
-                case .screen_name: screen_name = try valueDeserializer.deserialize(String.self)
-                case .name: name = try valueDeserializer.deserialize(String.self)
-                case .id: id = try valueDeserializer.deserialize(ShortId.self)
-                case .id_str: id_str = try valueDeserializer.deserialize(IntString<ShortId>.self)
-                case .indices: indices = try valueDeserializer.deserialize(Indices.self)
-                default: break
-                }
+        while let field = try structDeserializer.nextField(Field.self) {
+            switch field {
+            case .screen_name: screen_name = try structDeserializer.nextValue().deserialize(String.self)
+            case .name: name = try structDeserializer.nextValue().deserialize(String.self)
+            case .id: id = try structDeserializer.nextValue().deserialize(ShortId.self)
+            case .id_str: id_str = try structDeserializer.nextValue().deserialize(IntString<ShortId>.self)
+            case .indices: indices = try structDeserializer.nextValue().deserialize(Indices.self)
+            default: try structDeserializer.nextValue().skip()
             }
-            guard let screen_name, let name, let id, let id_str, let indices else {
-                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
-            }
-            return UserMention(screen_name: screen_name, name: name, id: id, id_str: id_str, indices: indices)
         }
+        try structDeserializer.finish()
+        guard let screen_name, let name, let id, let id_str, let indices else {
+            throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
+        }
+        return UserMention(screen_name: screen_name, name: name, id: id, id_str: id_str, indices: indices)
     }
 }
 
@@ -674,46 +633,43 @@ extension UserMention: CommonSerializable {
 }
 
 extension Media: CommonDeserializable {
-    static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Self {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var id: LongId?
-            var id_str: IntString<LongId>?
-            var indices: Indices?
-            var media_url: String?
-            var media_url_https: String?
-            var url: String?
-            var display_url: String?
-            var expanded_url: String?
-            var type: String?
-            var sizes: Sizes?
-            var source_status_id: LongId?
-            var source_status_id_str: IntString<LongId>?
+    static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Self {
+        var structDeserializer = try deserializer.beginStruct()
+        var id: LongId?
+        var id_str: IntString<LongId>?
+        var indices: Indices?
+        var media_url: String?
+        var media_url_https: String?
+        var url: String?
+        var display_url: String?
+        var expanded_url: String?
+        var type: String?
+        var sizes: Sizes?
+        var source_status_id: LongId?
+        var source_status_id_str: IntString<LongId>?
 
-            var field: Field = .unknown
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field {
-                case .id: id = try valueDeserializer.deserialize(LongId.self)
-                case .id_str: id_str = try valueDeserializer.deserialize(IntString<LongId>.self)
-                case .indices: indices = try valueDeserializer.deserialize(Indices.self)
-                case .media_url: media_url = try valueDeserializer.deserialize(String.self)
-                case .media_url_https: media_url_https = try valueDeserializer.deserialize(String.self)
-                case .url: url = try valueDeserializer.deserialize(String.self)
-                case .display_url: display_url = try valueDeserializer.deserialize(String.self)
-                case .expanded_url: expanded_url = try valueDeserializer.deserialize(String.self)
-                case .type: type = try valueDeserializer.deserialize(String.self)
-                case .sizes: sizes = try valueDeserializer.deserialize(Sizes.self)
-                case .source_status_id: source_status_id = try valueDeserializer.deserialize(LongId?.self)
-                case .source_status_id_str: source_status_id_str = try valueDeserializer.deserialize(IntString<LongId>?.self)
-                default: break
-                }
+        while let field = try structDeserializer.nextField(Field.self) {
+            switch field {
+            case .id: id = try structDeserializer.nextValue().deserialize(LongId.self)
+            case .id_str: id_str = try structDeserializer.nextValue().deserialize(IntString<LongId>.self)
+            case .indices: indices = try structDeserializer.nextValue().deserialize(Indices.self)
+            case .media_url: media_url = try structDeserializer.nextValue().deserialize(String.self)
+            case .media_url_https: media_url_https = try structDeserializer.nextValue().deserialize(String.self)
+            case .url: url = try structDeserializer.nextValue().deserialize(String.self)
+            case .display_url: display_url = try structDeserializer.nextValue().deserialize(String.self)
+            case .expanded_url: expanded_url = try structDeserializer.nextValue().deserialize(String.self)
+            case .type: type = try structDeserializer.nextValue().deserialize(String.self)
+            case .sizes: sizes = try structDeserializer.nextValue().deserialize(Sizes.self)
+            case .source_status_id: source_status_id = try structDeserializer.nextValue().deserialize(LongId?.self)
+            case .source_status_id_str: source_status_id_str = try structDeserializer.nextValue().deserialize(IntString<LongId>?.self)
+            default: try structDeserializer.nextValue().skip()
             }
-            guard let id, let id_str, let indices, let media_url, let media_url_https, let url, let display_url, let expanded_url, let type, let sizes else {
-                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
-            }
-            return Media(id: id, id_str: id_str, indices: indices, media_url: media_url, media_url_https: media_url_https, url: url, display_url: display_url, expanded_url: expanded_url, type: type, sizes: sizes, source_status_id: source_status_id, source_status_id_str: source_status_id_str)
         }
+        try structDeserializer.finish()
+        guard let id, let id_str, let indices, let media_url, let media_url_https, let url, let display_url, let expanded_url, let type, let sizes else {
+            throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
+        }
+        return Media(id: id, id_str: id_str, indices: indices, media_url: media_url, media_url_https: media_url_https, url: url, display_url: display_url, expanded_url: expanded_url, type: type, sizes: sizes, source_status_id: source_status_id, source_status_id_str: source_status_id_str)
     }
 }
 
@@ -740,39 +696,36 @@ extension Media: CommonSerializable {
 }
 
 extension SearchMetadata: CommonDeserializable {
-    static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Self {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var completed_in: Float?
-            var max_id: LongId?
-            var max_id_str: IntString<LongId>?
-            var next_results: String?
-            var query: String?
-            var refresh_url: String?
-            var count: UInt8?
-            var since_id: LongId?
-            var since_id_str: IntString<LongId>?
-            
-            var field: Field?
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field! {
-                case .completed_in: completed_in = try valueDeserializer.deserialize(Float.self)
-                case .max_id: max_id = try valueDeserializer.deserialize(LongId.self)
-                case .max_id_str: max_id_str = try valueDeserializer.deserialize(IntString<LongId>.self)
-                case .next_results: next_results = try valueDeserializer.deserialize(String.self)
-                case .query: query = try valueDeserializer.deserialize(String.self)
-                case .refresh_url: refresh_url = try valueDeserializer.deserialize(String.self)
-                case .count: count = try valueDeserializer.deserialize(UInt8.self)
-                case .since_id: since_id = try valueDeserializer.deserialize(LongId.self)
-                case .since_id_str: since_id_str = try valueDeserializer.deserialize(IntString<LongId>.self)
-                }
+    static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Self {
+        var structDeserializer = try deserializer.beginStruct()
+        var completed_in: Float?
+        var max_id: LongId?
+        var max_id_str: IntString<LongId>?
+        var next_results: String?
+        var query: String?
+        var refresh_url: String?
+        var count: UInt8?
+        var since_id: LongId?
+        var since_id_str: IntString<LongId>?
+        
+        while let field = try structDeserializer.nextField(Field.self) {
+            switch field {
+            case .completed_in: completed_in = try structDeserializer.nextValue().deserialize(Float.self)
+            case .max_id: max_id = try structDeserializer.nextValue().deserialize(LongId.self)
+            case .max_id_str: max_id_str = try structDeserializer.nextValue().deserialize(IntString<LongId>.self)
+            case .next_results: next_results = try structDeserializer.nextValue().deserialize(String.self)
+            case .query: query = try structDeserializer.nextValue().deserialize(String.self)
+            case .refresh_url: refresh_url = try structDeserializer.nextValue().deserialize(String.self)
+            case .count: count = try structDeserializer.nextValue().deserialize(UInt8.self)
+            case .since_id: since_id = try structDeserializer.nextValue().deserialize(LongId.self)
+            case .since_id_str: since_id_str = try structDeserializer.nextValue().deserialize(IntString<LongId>.self)
             }
-            guard let completed_in, let max_id, let max_id_str, let next_results, let query, let refresh_url, let count, let since_id, let since_id_str else {
-                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
-            }
-            return SearchMetadata(completed_in: completed_in, max_id: max_id, max_id_str: max_id_str, next_results: next_results, query: query, refresh_url: refresh_url, count: count, since_id: since_id, since_id_str: since_id_str)
         }
+        try structDeserializer.finish()
+        guard let completed_in, let max_id, let max_id_str, let next_results, let query, let refresh_url, let count, let since_id, let since_id_str else {
+            throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
+        }
+        return SearchMetadata(completed_in: completed_in, max_id: max_id, max_id_str: max_id_str, next_results: next_results, query: query, refresh_url: refresh_url, count: count, since_id: since_id, since_id_str: since_id_str)
     }
 }
 
@@ -807,7 +760,7 @@ extension ResultType: CommonDeserializable {
         }
     }
     
-    static func deserialize<D: CommonDeserializer & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: CommonDeserializer & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         try deserializer.deserializeString(CommonVisitor())
     }
 }
@@ -828,36 +781,33 @@ extension Indices: CommonSerializable {
 }
 
 extension Indices: CommonDeserializable {
-    public static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Self {
+    public static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Self {
         let arr = try deserializer.deserialize([UInt8].self)
         return .init(_0: arr[0], _1: arr[1])
     }
 }
 
 extension Sizes: CommonDeserializable {
-    static func deserialize<D: CommonDeserializer & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
-        return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var medium: Size?
-            var small: Size?
-            var thumb: Size?
-            var large: Size?
+    static func deserialize<D: CommonDeserializer & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
+        var structDeserializer = try deserializer.beginStruct()
+        var medium: Size?
+        var small: Size?
+        var thumb: Size?
+        var large: Size?
 
-            var field: Field?
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field! {
-                case .medium: medium = try valueDeserializer.deserialize(Size.self)
-                case .small: small = try valueDeserializer.deserialize(Size.self)
-                case .thumb: thumb = try valueDeserializer.deserialize(Size.self)
-                case .large: large = try valueDeserializer.deserialize(Size.self)
-                }
+        while let field = try structDeserializer.nextField(Field.self) {
+            switch field {
+            case .medium: medium = try structDeserializer.nextValue().deserialize(Size.self)
+            case .small: small = try structDeserializer.nextValue().deserialize(Size.self)
+            case .thumb: thumb = try structDeserializer.nextValue().deserialize(Size.self)
+            case .large: large = try structDeserializer.nextValue().deserialize(Size.self)
             }
-            guard let medium, let small, let thumb, let large else {
-                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
-            }
-            return Sizes(medium: medium, small: small, thumb: thumb, large: large)
         }
+        try structDeserializer.finish()
+        guard let medium, let small, let thumb, let large else {
+            throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
+        }
+        return Sizes(medium: medium, small: small, thumb: thumb, large: large)
     }
 }
 
@@ -873,27 +823,24 @@ extension Sizes: CommonSerializable {
 }
 
 extension Size: CommonDeserializable {
-    static func deserialize<D: CommonDeserializer & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var h: UInt64?
-            var w: UInt64?
-            var resize: Resize?
+    static func deserialize<D: CommonDeserializer & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
+        var structDeserializer = try deserializer.beginStruct()
+        var h: UInt64?
+        var w: UInt64?
+        var resize: Resize?
 
-            var field: Field?
-            try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                field = try keyDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field! {
-                case .h: h = try valueDeserializer.deserialize(UInt64.self)
-                case .w: w = try valueDeserializer.deserialize(UInt64.self)
-                case .resize: resize = try valueDeserializer.deserialize(Resize.self)
-                }
+        while let field = try structDeserializer.nextField(Field.self) {
+            switch field {
+            case .h: h = try structDeserializer.nextValue().deserialize(UInt64.self)
+            case .w: w = try structDeserializer.nextValue().deserialize(UInt64.self)
+            case .resize: resize = try structDeserializer.nextValue().deserialize(Resize.self)
             }
-            guard let h, let w, let resize else {
-                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
-            }
-            return Size(h: h, w: w, resize: resize)
         }
+        try structDeserializer.finish()
+        guard let h, let w, let resize else {
+            throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
+        }
+        return Size(h: h, w: w, resize: resize)
     }
 }
 
@@ -919,7 +866,7 @@ extension Resize: CommonDeserializable {
             }
         }
     }
-    static func deserialize<D: CommonDeserializer & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: CommonDeserializer & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         try deserializer.deserializeString(CommonVisitor())
     }
 }

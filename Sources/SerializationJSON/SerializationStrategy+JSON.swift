@@ -25,7 +25,7 @@ import Serialization
 /// implementation here only when you need JSON-specific behavior.
 public protocol JSONDeserializationStrategy {
     associatedtype Value: ~Copyable
-    func deserialize(from deserializer: inout some (JSONDeserializerProtocol & ~Escapable)) throws(DeserializationError) -> Value
+    func deserialize(from deserializer: consuming some (JSONDeserializerProtocol & ~Copyable & ~Escapable)) throws(DeserializationError) -> Value
 }
 
 /// A JSON-specialized serialization strategy.
@@ -49,19 +49,17 @@ public protocol JSONSerializationStrategy {
 // When it doesn't, the CommonDeserializer/CommonSerializer overloads above match
 // (since JSONDeserializerProtocol refines CommonDeserializer).
 
-extension JSONDeserializerProtocol where Self: ~Escapable {
+extension JSONDeserializerProtocol where Self: ~Copyable & ~Escapable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    @_lifetime(self: copy self)
-    public mutating func deserialize<S: JSONDeserializationStrategy>(using strategy: S) throws(DeserializationError) -> S.Value {
-        try strategy.deserialize(from: &self)
+    public consuming func deserialize<S: JSONDeserializationStrategy>(using strategy: S) throws(DeserializationError) -> S.Value {
+        try strategy.deserialize(from: self)
     }
 
     @_alwaysEmitIntoClient
     @inline(__always)
-    @_lifetime(self: copy self)
-    public mutating func deserialize<S: JSONDeserializationStrategy>(_: S.Value.Type, using strategy: S) throws(DeserializationError) -> S.Value {
-        try strategy.deserialize(from: &self)
+    public consuming func deserialize<S: JSONDeserializationStrategy>(_: S.Value.Type, using strategy: S) throws(DeserializationError) -> S.Value {
+        try strategy.deserialize(from: self)
     }
 }
 

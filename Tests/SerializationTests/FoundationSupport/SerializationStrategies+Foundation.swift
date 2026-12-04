@@ -52,7 +52,7 @@ public struct StringFormattedSerializationStrategy<F: SerializationParseableForm
         try serializer.serialize(string)
     }
     
-    public func deserialize(from deserializer: inout some (CommonDeserializer & ~Escapable)) throws(DeserializationError) -> F.FormatInput {
+    public func deserialize(from deserializer: consuming some (CommonDeserializer & ~Copyable & ~Escapable)) throws(DeserializationError) -> F.FormatInput {
         let string = try deserializer.deserialize(String.self)
         do {
             return try formatStyle.parseStrategy.parse(string)
@@ -247,7 +247,7 @@ public struct StringBase64DataSerializationStrategy: CommonSerializationStrategy
         try serializer.serialize(string)
     }
     
-    public func deserialize(from deserializer: inout some (CommonDeserializer & ~Escapable)) throws(DeserializationError) -> Value {
+    public func deserialize(from deserializer: consuming some (CommonDeserializer & ~Copyable & ~Escapable)) throws(DeserializationError) -> Value {
         let string = try deserializer.deserialize(String.self)
         guard let data = Data(base64Encoded: string, options: decodingOptions) else {
             throw DeserializationError.dataCorrupted(debugDescription: "Expected base64-serialized string")

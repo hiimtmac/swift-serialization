@@ -168,43 +168,40 @@ extension Catalog: JSONDeserializable {
         }
     }
     
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var areaNames : [String:String]?
-            var audienceSubCategoryNames : [String:String]?
-            var blockNames : [String:String]?
-            var events : [String:Event]?
-            var performances : [Performance]?
-            var seatCategoryNames : [String:String]?
-            var subTopicNames : [String:String]?
-            var subjectNames : [String:String]?
-            var topicNames : [String:String]?
-            var topicSubTopics : [String:[UInt64]]?
-            var venueNames : [String:String]?
-            
-            var field: Field?
-            try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                field = try fieldDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field! {
-                case .areaNames: areaNames = try valueDeserializer.deserialize([String:String].self)
-                case .audienceSubCategoryNames: audienceSubCategoryNames = try valueDeserializer.deserialize([String:String].self)
-                case .blockNames: blockNames = try valueDeserializer.deserialize([String:String].self)
-                case .events: events = try valueDeserializer.deserialize([String:Event].self)
-                case .performances: performances = try valueDeserializer.deserialize([Performance].self)
-                case .seatCategoryNames: seatCategoryNames = try valueDeserializer.deserialize([String:String].self)
-                case .subTopicNames: subTopicNames = try valueDeserializer.deserialize([String:String].self)
-                case .subjectNames: subjectNames = try valueDeserializer.deserialize([String:String].self)
-                case .topicNames: topicNames = try valueDeserializer.deserialize([String:String].self)
-                case .topicSubTopics: topicSubTopics = try valueDeserializer.deserialize([String:[UInt64]].self)
-                case .venueNames: venueNames = try valueDeserializer.deserialize([String:String].self)
-                }
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
+        var structDeserializer = try deserializer.beginStruct()
+        var areaNames : [String:String]?
+        var audienceSubCategoryNames : [String:String]?
+        var blockNames : [String:String]?
+        var events : [String:Event]?
+        var performances : [Performance]?
+        var seatCategoryNames : [String:String]?
+        var subTopicNames : [String:String]?
+        var subjectNames : [String:String]?
+        var topicNames : [String:String]?
+        var topicSubTopics : [String:[UInt64]]?
+        var venueNames : [String:String]?
+        
+        while let field = try structDeserializer.nextField(Field.self) {
+            switch field {
+            case .areaNames: areaNames = try structDeserializer.nextValue().deserialize([String:String].self)
+            case .audienceSubCategoryNames: audienceSubCategoryNames = try structDeserializer.nextValue().deserialize([String:String].self)
+            case .blockNames: blockNames = try structDeserializer.nextValue().deserialize([String:String].self)
+            case .events: events = try structDeserializer.nextValue().deserialize([String:Event].self)
+            case .performances: performances = try structDeserializer.nextValue().deserialize([Performance].self)
+            case .seatCategoryNames: seatCategoryNames = try structDeserializer.nextValue().deserialize([String:String].self)
+            case .subTopicNames: subTopicNames = try structDeserializer.nextValue().deserialize([String:String].self)
+            case .subjectNames: subjectNames = try structDeserializer.nextValue().deserialize([String:String].self)
+            case .topicNames: topicNames = try structDeserializer.nextValue().deserialize([String:String].self)
+            case .topicSubTopics: topicSubTopics = try structDeserializer.nextValue().deserialize([String:[UInt64]].self)
+            case .venueNames: venueNames = try structDeserializer.nextValue().deserialize([String:String].self)
             }
-            guard let areaNames, let audienceSubCategoryNames, let blockNames, let events, let performances, let seatCategoryNames, let subTopicNames, let subjectNames, let topicNames, let topicSubTopics, let venueNames else {
-                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
-            }
-            return .init(areaNames: areaNames, audienceSubCategoryNames: audienceSubCategoryNames, blockNames: blockNames, events: events, performances: performances, seatCategoryNames: seatCategoryNames, subTopicNames: subTopicNames, subjectNames: subjectNames, topicNames: topicNames, topicSubTopics: topicSubTopics, venueNames: venueNames)
         }
+        try structDeserializer.finish()
+        guard let areaNames, let audienceSubCategoryNames, let blockNames, let events, let performances, let seatCategoryNames, let subTopicNames, let subjectNames, let topicNames, let topicSubTopics, let venueNames else {
+            throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
+        }
+        return .init(areaNames: areaNames, audienceSubCategoryNames: audienceSubCategoryNames, blockNames: blockNames, events: events, performances: performances, seatCategoryNames: seatCategoryNames, subTopicNames: subTopicNames, subjectNames: subjectNames, topicNames: topicNames, topicSubTopics: topicSubTopics, venueNames: venueNames)
     }
 }
 
@@ -277,28 +274,26 @@ extension Catalog.Event: JSONDeserializable {
         var topicIds : [UInt64]?
 
         @inline(__always)
-        @_lifetime(copy structDeserializer)
-        init(structDeserializer: JSONParserDeserializer.StructDeserializer) { }
+        @_lifetime(immortal)
+        init() { }
         
         @inline(__always)
         @_lifetime(self: copy self)
-        mutating func buildTryingExpectedOrder(using structDeserializer: inout JSONParserDeserializer.StructDeserializer) throws(DeserializationError) -> Catalog.Event {
-            var inOrder = true
-            try structDeserializer.deserializeExpectedOrderField(Field.description, inOrder: &inOrder) { vd throws(DeserializationError) in self.description = try vd.deserialize(String?.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.id, inOrder: &inOrder) { vd throws(DeserializationError) in self.id = try vd.deserialize(UInt64.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.logo, inOrder: &inOrder) { vd throws(DeserializationError) in self.logo = try vd.deserialize(String?.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.name, inOrder: &inOrder) { vd throws(DeserializationError) in self.name = try vd.deserialize(String?.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.subTopicIds, inOrder: &inOrder) { vd throws(DeserializationError) in self.subTopicIds = try vd.deserialize([UInt64].self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.subjectCode, inOrder: &inOrder) { vd throws(DeserializationError) in self.subjectCode = try vd.deserialize(String?.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.subtitle, inOrder: &inOrder) { vd throws(DeserializationError) in self.subtitle = try vd.deserialize(String?.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.topicIds, inOrder: &inOrder) { vd throws(DeserializationError) in self.topicIds = try vd.deserialize([UInt64]?.self) }
-            if !inOrder {
-                var field: Field? = nil
-                try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                    field = try keyDeserializer.deserialize(Field.self)
-                } andValue: { valueDeserializer throws(DeserializationError) in
-                    _ = try self.accept(field: field!, deserializer: &valueDeserializer)
+        mutating func buildTryingExpectedOrder(using deserializer: consuming JSONParserDeserializer.StructDeserializer) throws(DeserializationError) -> Catalog.Event {
+            var ordered = deserializer.beginExpectedOrder(Field.self)
+            if let vd = try ordered.expect(.description) { self.description = try vd.deserialize(String?.self) }
+            if let vd = try ordered.expect(.id) { self.id = try vd.deserialize(UInt64.self) }
+            if let vd = try ordered.expect(.logo) { self.logo = try vd.deserialize(String?.self) }
+            if let vd = try ordered.expect(.name) { self.name = try vd.deserialize(String?.self) }
+            if let vd = try ordered.expect(.subTopicIds) { self.subTopicIds = try vd.deserialize([UInt64].self) }
+            if let vd = try ordered.expect(.subjectCode) { self.subjectCode = try vd.deserialize(String?.self) }
+            if let vd = try ordered.expect(.subtitle) { self.subtitle = try vd.deserialize(String?.self) }
+            if let vd = try ordered.expect(.topicIds) { self.topicIds = try vd.deserialize([UInt64]?.self) }
+            if var structDeserializer = try ordered.resumeUnorderedFields() {
+                while let field = try structDeserializer.nextField(Field.self) {
+                    _ = try self.accept(field: field, deserializer: try structDeserializer.nextValue())
                 }
+                try structDeserializer.finish()
             }
             
             return try self.build()
@@ -306,7 +301,7 @@ extension Catalog.Event: JSONDeserializable {
         
         @inline(__always)
         @_lifetime(self: copy self)
-        mutating func accept(field: Field, deserializer valueDeserializer: inout JSONParserDeserializer) throws(DeserializationError) -> Bool {
+        mutating func accept(field: Field, deserializer valueDeserializer: consuming JSONParserDeserializer) throws(DeserializationError) -> Bool {
             switch field {
             case .description: description = try valueDeserializer.deserialize(String?.self)
             case .id: id = try valueDeserializer.deserialize(UInt64.self)
@@ -331,51 +326,44 @@ extension Catalog.Event: JSONDeserializable {
 
 //    @_specialize(where D == JSONParserDeserializer)
 //    @_specialize(where D == JSONPrimitiveDeserializer)
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         if D.self == JSONParserDeserializer.self {
-            var parserDeserializer = deserializer as! JSONParserDeserializer
-            let result = try deserialize(from: &parserDeserializer)
-            deserializer = parserDeserializer as! D
-            return result
+            return try deserialize(from: deserializer._asJSONParserDeserializer())
         }
         
-        return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var description : String?
-            var id : UInt64?
-            var logo : String?
-            var name : String?
-            var subTopicIds : [UInt64]?
-            var subjectCode : String?
-            var subtitle: String?
-            var topicIds : [UInt64]?
-            
-            var field: Field?
-            try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                field = try fieldDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field! {
-                case .description: description = try valueDeserializer.deserialize(String?.self)
-                case .id: id = try valueDeserializer.deserialize(UInt64.self)
-                case .logo: logo = try valueDeserializer.deserialize(String?.self)
-                case .name: name = try valueDeserializer.deserialize(String?.self)
-                case .subTopicIds: subTopicIds = try valueDeserializer.deserialize([UInt64].self)
-                case .subjectCode: subjectCode = try valueDeserializer.deserialize(String?.self)
-                case .subtitle: subtitle = try valueDeserializer.deserialize(String?.self)
-                case .topicIds: topicIds = try valueDeserializer.deserialize([UInt64]?.self)
-                }
+        var structDeserializer = try deserializer.beginStruct()
+        var description : String?
+        var id : UInt64?
+        var logo : String?
+        var name : String?
+        var subTopicIds : [UInt64]?
+        var subjectCode : String?
+        var subtitle: String?
+        var topicIds : [UInt64]?
+        
+        while let field = try structDeserializer.nextField(Field.self) {
+            switch field {
+            case .description: description = try structDeserializer.nextValue().deserialize(String?.self)
+            case .id: id = try structDeserializer.nextValue().deserialize(UInt64.self)
+            case .logo: logo = try structDeserializer.nextValue().deserialize(String?.self)
+            case .name: name = try structDeserializer.nextValue().deserialize(String?.self)
+            case .subTopicIds: subTopicIds = try structDeserializer.nextValue().deserialize([UInt64].self)
+            case .subjectCode: subjectCode = try structDeserializer.nextValue().deserialize(String?.self)
+            case .subtitle: subtitle = try structDeserializer.nextValue().deserialize(String?.self)
+            case .topicIds: topicIds = try structDeserializer.nextValue().deserialize([UInt64]?.self)
             }
-            guard let id, let subTopicIds else {
-                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
-            }
-            return .init(description: description, id: id, logo: logo, name: name, subTopicIds: subTopicIds, subjectCode: subjectCode, subtitle: subtitle, topicIDs: topicIds)
         }
+        try structDeserializer.finish()
+        guard let id, let subTopicIds else {
+            throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
+        }
+        return .init(description: description, id: id, logo: logo, name: name, subTopicIds: subTopicIds, subjectCode: subjectCode, subtitle: subtitle, topicIDs: topicIds)
     }
     
-    static func deserialize(from deserializer: inout JSONParserDeserializer) throws(DeserializationError) -> Self {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var builder = JSONBuilder(structDeserializer: structDeserializer)
-            return try builder.buildTryingExpectedOrder(using: &structDeserializer)
-        }
+    static func deserialize(from deserializer: consuming JSONParserDeserializer) throws(DeserializationError) -> Self {
+        let structDeserializer = try deserializer.beginStruct()
+        var builder = JSONBuilder()
+        return try builder.buildTryingExpectedOrder(using: structDeserializer)
     }
 }
 
@@ -449,29 +437,27 @@ extension Catalog.Performance: JSONDeserializable {
         var venueCode : String?
 
         @inline(__always)
-        @_lifetime(copy structDeserializer)
-        init(structDeserializer: JSONParserDeserializer.StructDeserializer) { }
+        @_lifetime(immortal)
+        init() { }
         
         @inline(__always)
         @_lifetime(self: copy self)
-        mutating func buildTryingExpectedOrder(using structDeserializer: inout JSONParserDeserializer.StructDeserializer) throws(DeserializationError) -> Catalog.Performance {
-            var inOrder = true
-            try structDeserializer.deserializeExpectedOrderField(Field.eventId, inOrder: &inOrder) { vd throws(DeserializationError) in self.eventId = try vd.deserialize(UInt64.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.id, inOrder: &inOrder) { vd throws(DeserializationError) in self.id = try vd.deserialize(UInt64.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.logo, inOrder: &inOrder) { vd throws(DeserializationError) in self.logo = try vd.deserialize(String?.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.name, inOrder: &inOrder) { vd throws(DeserializationError) in self.name = try vd.deserialize(String?.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.prices, inOrder: &inOrder) { vd throws(DeserializationError) in self.prices = try vd.deserialize([Price].self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.seatCategories, inOrder: &inOrder) { vd throws(DeserializationError) in self.seatCategories = try vd.deserialize([SeatCategory].self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.seatMapImage, inOrder: &inOrder) { vd throws(DeserializationError) in self.seatMapImage = try vd.deserialize(String?.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.start, inOrder: &inOrder) { vd throws(DeserializationError) in self.start = try vd.deserialize(UInt64.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.venueCode, inOrder: &inOrder) { vd throws(DeserializationError) in self.venueCode = try vd.deserialize(String.self) }
-            if !inOrder {
-                var field: Field?
-                try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                    field = try keyDeserializer.deserialize(Field.self)
-                } andValue: { valueDeserializer throws(DeserializationError) in
-                    _ = try self.accept(field: field!, deserializer: &valueDeserializer)
+        mutating func buildTryingExpectedOrder(using deserializer: consuming JSONParserDeserializer.StructDeserializer) throws(DeserializationError) -> Catalog.Performance {
+            var ordered = deserializer.beginExpectedOrder(Field.self)
+            if let vd = try ordered.expect(.eventId) { self.eventId = try vd.deserialize(UInt64.self) }
+            if let vd = try ordered.expect(.id) { self.id = try vd.deserialize(UInt64.self) }
+            if let vd = try ordered.expect(.logo) { self.logo = try vd.deserialize(String?.self) }
+            if let vd = try ordered.expect(.name) { self.name = try vd.deserialize(String?.self) }
+            if let vd = try ordered.expect(.prices) { self.prices = try vd.deserialize([Price].self) }
+            if let vd = try ordered.expect(.seatCategories) { self.seatCategories = try vd.deserialize([SeatCategory].self) }
+            if let vd = try ordered.expect(.seatMapImage) { self.seatMapImage = try vd.deserialize(String?.self) }
+            if let vd = try ordered.expect(.start) { self.start = try vd.deserialize(UInt64.self) }
+            if let vd = try ordered.expect(.venueCode) { self.venueCode = try vd.deserialize(String.self) }
+            if var structDeserializer = try ordered.resumeUnorderedFields() {
+                while let field = try structDeserializer.nextField(Field.self) {
+                    _ = try self.accept(field: field, deserializer: try structDeserializer.nextValue())
                 }
+                try structDeserializer.finish()
             }
             
             return try self.build()
@@ -479,7 +465,7 @@ extension Catalog.Performance: JSONDeserializable {
         
         @inline(__always)
         @_lifetime(self: copy self)
-        mutating func accept(field: Field, deserializer valueDeserializer: inout JSONParserDeserializer) throws(DeserializationError) -> Bool {
+        mutating func accept(field: Field, deserializer valueDeserializer: consuming JSONParserDeserializer) throws(DeserializationError) -> Bool {
             switch field {
             case .eventId: eventId = try valueDeserializer.deserialize(UInt64.self)
             case .id: id = try valueDeserializer.deserialize(UInt64.self)
@@ -505,53 +491,46 @@ extension Catalog.Performance: JSONDeserializable {
 
 //    @_specialize(where D == JSONParserDeserializer)
 //    @_specialize(where D == JSONPrimitiveDeserializer)
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         if D.self == JSONParserDeserializer.self {
-            var parserDeserializer = deserializer as! JSONParserDeserializer
-            let result = try deserialize(from: &parserDeserializer)
-            deserializer = parserDeserializer as! D
-            return result
+            return try deserialize(from: deserializer._asJSONParserDeserializer())
         }
         
-        return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var eventId : UInt64?
-            var id : UInt64?
-            var logo : String?
-            var name : String?
-            var prices : [Price]?
-            var seatCategories : [SeatCategory]?
-            var seatMapImage : String?
-            var start : UInt64?
-            var venueCode : String?
-            
-            var field: Field?
-            try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                field = try fieldDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field! {
-                case .eventId: eventId = try valueDeserializer.deserialize(UInt64.self)
-                case .id: id = try valueDeserializer.deserialize(UInt64.self)
-                case .logo: logo = try valueDeserializer.deserialize(String?.self)
-                case .name: name = try valueDeserializer.deserialize(String?.self)
-                case .prices: prices = try valueDeserializer.deserialize([Price].self)
-                case .seatCategories: seatCategories = try valueDeserializer.deserialize([SeatCategory].self)
-                case .seatMapImage: seatMapImage = try valueDeserializer.deserialize(String?.self)
-                case .start: start = try valueDeserializer.deserialize(UInt64.self)
-                case .venueCode: venueCode = try valueDeserializer.deserialize(String.self)
-                }
+        var structDeserializer = try deserializer.beginStruct()
+        var eventId : UInt64?
+        var id : UInt64?
+        var logo : String?
+        var name : String?
+        var prices : [Price]?
+        var seatCategories : [SeatCategory]?
+        var seatMapImage : String?
+        var start : UInt64?
+        var venueCode : String?
+        
+        while let field = try structDeserializer.nextField(Field.self) {
+            switch field {
+            case .eventId: eventId = try structDeserializer.nextValue().deserialize(UInt64.self)
+            case .id: id = try structDeserializer.nextValue().deserialize(UInt64.self)
+            case .logo: logo = try structDeserializer.nextValue().deserialize(String?.self)
+            case .name: name = try structDeserializer.nextValue().deserialize(String?.self)
+            case .prices: prices = try structDeserializer.nextValue().deserialize([Price].self)
+            case .seatCategories: seatCategories = try structDeserializer.nextValue().deserialize([SeatCategory].self)
+            case .seatMapImage: seatMapImage = try structDeserializer.nextValue().deserialize(String?.self)
+            case .start: start = try structDeserializer.nextValue().deserialize(UInt64.self)
+            case .venueCode: venueCode = try structDeserializer.nextValue().deserialize(String.self)
             }
-            guard let eventId, let id, let prices, let seatCategories, let start, let venueCode else {
-                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
-            }
-            return .init(eventId: eventId, id: id, logo: logo, name: name, prices: prices, seatCategories: seatCategories, seatMapImage: seatMapImage, start: start, venueCode: venueCode)
         }
+        try structDeserializer.finish()
+        guard let eventId, let id, let prices, let seatCategories, let start, let venueCode else {
+            throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
+        }
+        return .init(eventId: eventId, id: id, logo: logo, name: name, prices: prices, seatCategories: seatCategories, seatMapImage: seatMapImage, start: start, venueCode: venueCode)
     }
     
-    static func deserialize(from deserializer: inout JSONParserDeserializer) throws(DeserializationError) -> Self {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var builder = JSONBuilder(structDeserializer: structDeserializer)
-            return try builder.buildTryingExpectedOrder(using: &structDeserializer)
-        }
+    static func deserialize(from deserializer: consuming JSONParserDeserializer) throws(DeserializationError) -> Self {
+        let structDeserializer = try deserializer.beginStruct()
+        var builder = JSONBuilder()
+        return try builder.buildTryingExpectedOrder(using: structDeserializer)
     }
 }
 
@@ -592,25 +571,22 @@ extension Catalog.Performance.SeatCategory: JSONDeserializable {
         }
     }
     
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var seatCategoryId : UInt64?
-            var areas : [Catalog.Performance.SeatArea]?
-            
-            var field: Field?
-            try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                field = try fieldDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field! {
-                case .seatCategoryId: seatCategoryId = try valueDeserializer.deserialize(UInt64.self)
-                case .areas: areas = try valueDeserializer.deserialize([Catalog.Performance.SeatArea].self)
-                }
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
+        var structDeserializer = try deserializer.beginStruct()
+        var seatCategoryId : UInt64?
+        var areas : [Catalog.Performance.SeatArea]?
+        
+        while let field = try structDeserializer.nextField(Field.self) {
+            switch field {
+            case .seatCategoryId: seatCategoryId = try structDeserializer.nextValue().deserialize(UInt64.self)
+            case .areas: areas = try structDeserializer.nextValue().deserialize([Catalog.Performance.SeatArea].self)
             }
-            guard let seatCategoryId, let areas else {
-                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
-            }
-            return .init(seatCategoryId: seatCategoryId, areas: areas)
         }
+        try structDeserializer.finish()
+        guard let seatCategoryId, let areas else {
+            throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
+        }
+        return .init(seatCategoryId: seatCategoryId, areas: areas)
     }
 }
 
@@ -644,25 +620,22 @@ extension Catalog.Performance.SeatArea: JSONDeserializable {
         }
     }
     
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var areaId : UInt64?
-            var blockIds : [UInt64]?
-            
-            var field: Field?
-            try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                field = try fieldDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field! {
-                case .areaId: areaId = try valueDeserializer.deserialize(UInt64.self)
-                case .blockIds: blockIds = try valueDeserializer.deserialize([UInt64].self)
-                }
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
+        var structDeserializer = try deserializer.beginStruct()
+        var areaId : UInt64?
+        var blockIds : [UInt64]?
+        
+        while let field = try structDeserializer.nextField(Field.self) {
+            switch field {
+            case .areaId: areaId = try structDeserializer.nextValue().deserialize(UInt64.self)
+            case .blockIds: blockIds = try structDeserializer.nextValue().deserialize([UInt64].self)
             }
-            guard let areaId, let blockIds else {
-                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
-            }
-            return .init(areaId: areaId, blockIds: blockIds)
         }
+        try structDeserializer.finish()
+        guard let areaId, let blockIds else {
+            throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
+        }
+        return .init(areaId: areaId, blockIds: blockIds)
     }
 }
 
@@ -706,23 +679,21 @@ extension Catalog.Performance.Price: JSONDeserializable {
         var seatCategoryId: UInt32?
 
         @inline(__always)
-        @_lifetime(copy structDeserializer)
-        init(structDeserializer: JSONParserDeserializer.StructDeserializer) { }
+        @_lifetime(immortal)
+        init() { }
         
         @inline(__always)
         @_lifetime(self: copy self)
-        mutating func buildTryingExpectedOrder(using structDeserializer: inout JSONParserDeserializer.StructDeserializer) throws(DeserializationError) -> Catalog.Performance.Price {
-            var inOrder = true
-            try structDeserializer.deserializeExpectedOrderField(Field.amount, inOrder: &inOrder) { vd throws(DeserializationError) in self.amount = try vd.deserialize(UInt32.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.audienceSubCategoryId, inOrder: &inOrder) { vd throws(DeserializationError) in self.audienceSubCategoryId = try vd.deserialize(UInt32.self) }
-            try structDeserializer.deserializeExpectedOrderField(Field.seatCategoryId, inOrder: &inOrder) { vd throws(DeserializationError) in self.seatCategoryId = try vd.deserialize(UInt32.self) }
-            if !inOrder {
-                var field: Field?
-                try structDeserializer.deserializeEachField { keyDeserializer throws(DeserializationError) in
-                    field = try keyDeserializer.deserialize(Field.self)
-                } andValue: { valueDeserializer throws(DeserializationError) in
-                    _ = try self.accept(field: field!, deserializer: &valueDeserializer)
+        mutating func buildTryingExpectedOrder(using deserializer: consuming JSONParserDeserializer.StructDeserializer) throws(DeserializationError) -> Catalog.Performance.Price {
+            var ordered = deserializer.beginExpectedOrder(Field.self)
+            if let vd = try ordered.expect(.amount) { self.amount = try vd.deserialize(UInt32.self) }
+            if let vd = try ordered.expect(.audienceSubCategoryId) { self.audienceSubCategoryId = try vd.deserialize(UInt32.self) }
+            if let vd = try ordered.expect(.seatCategoryId) { self.seatCategoryId = try vd.deserialize(UInt32.self) }
+            if var structDeserializer = try ordered.resumeUnorderedFields() {
+                while let field = try structDeserializer.nextField(Field.self) {
+                    _ = try self.accept(field: field, deserializer: try structDeserializer.nextValue())
                 }
+                try structDeserializer.finish()
             }
             
             return try self.build()
@@ -730,7 +701,7 @@ extension Catalog.Performance.Price: JSONDeserializable {
         
         @inline(__always)
         @_lifetime(self: copy self)
-        mutating func accept(field: Field, deserializer valueDeserializer: inout JSONParserDeserializer) throws(DeserializationError) -> Bool {
+        mutating func accept(field: Field, deserializer valueDeserializer: consuming JSONParserDeserializer) throws(DeserializationError) -> Bool {
             switch field {
             case .amount: amount = try valueDeserializer.deserialize(UInt32.self)
             case .audienceSubCategoryId: audienceSubCategoryId = try valueDeserializer.deserialize(UInt32.self)
@@ -751,41 +722,34 @@ extension Catalog.Performance.Price: JSONDeserializable {
 
 //    @_specialize(where D == JSONParserDeserializer)
 //    @_specialize(where D == JSONPrimitiveDeserializer)
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         if D.self == JSONParserDeserializer.self {
-            var parserDeserializer = deserializer as! JSONParserDeserializer
-            let result = try deserialize(from: &parserDeserializer)
-            deserializer = parserDeserializer as! D
-            return result
+            return try deserialize(from: deserializer._asJSONParserDeserializer())
         }
         
-        return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var amount: UInt32?
-            var audienceSubCategoryId: UInt32?
-            var seatCategoryId: UInt32?
-            
-            var field: Field?
-            try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                field = try fieldDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field! {
-                case .amount: amount = try valueDeserializer.deserialize(UInt32.self)
-                case .audienceSubCategoryId: audienceSubCategoryId = try valueDeserializer.deserialize(UInt32.self)
-                case .seatCategoryId: seatCategoryId = try valueDeserializer.deserialize(UInt32.self)
-                }
+        var structDeserializer = try deserializer.beginStruct()
+        var amount: UInt32?
+        var audienceSubCategoryId: UInt32?
+        var seatCategoryId: UInt32?
+        
+        while let field = try structDeserializer.nextField(Field.self) {
+            switch field {
+            case .amount: amount = try structDeserializer.nextValue().deserialize(UInt32.self)
+            case .audienceSubCategoryId: audienceSubCategoryId = try structDeserializer.nextValue().deserialize(UInt32.self)
+            case .seatCategoryId: seatCategoryId = try structDeserializer.nextValue().deserialize(UInt32.self)
             }
-            guard let amount, let audienceSubCategoryId, let seatCategoryId else {
-                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
-            }
-            return .init(amount: amount, audienceSubCategoryId: audienceSubCategoryId, seatCategoryId: seatCategoryId)
         }
+        try structDeserializer.finish()
+        guard let amount, let audienceSubCategoryId, let seatCategoryId else {
+            throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
+        }
+        return .init(amount: amount, audienceSubCategoryId: audienceSubCategoryId, seatCategoryId: seatCategoryId)
     }
 
-    static func deserialize(from deserializer: inout JSONParserDeserializer) throws(DeserializationError) -> Self {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var builder = JSONBuilder(structDeserializer: structDeserializer)
-            return try builder.buildTryingExpectedOrder(using: &structDeserializer)
-        }
+    static func deserialize(from deserializer: consuming JSONParserDeserializer) throws(DeserializationError) -> Self {
+        let structDeserializer = try deserializer.beginStruct()
+        var builder = JSONBuilder()
+        return try builder.buildTryingExpectedOrder(using: structDeserializer)
     }
 
 }

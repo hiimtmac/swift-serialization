@@ -48,7 +48,7 @@ struct SerializationTests {
         struct Test: JSONDeserializable {
             let numberStr: String
 
-            static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Test {
+            static func deserialize(from deserializer: consuming some JSONDeserializerProtocol & ~Copyable & ~Escapable) throws(DeserializationError) -> Test {
                 let number = try deserializer.deserializeNumber()
                 return .init(numberStr: number.extendedPrecisionRepresentation)
             }
@@ -104,7 +104,7 @@ struct SerializationTests {
                 let state: String
             }
             
-            static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Person {
+            static func deserialize(from deserializer: consuming some JSONDeserializerProtocol & ~Copyable & ~Escapable) throws(DeserializationError) -> Person {
                 try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var name: String?
                     var address: Address?
@@ -175,7 +175,7 @@ struct SerializationTests {
             let metadata: Metadata
             let comments: [Comment]
             
-            static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> BlogPost {
+            static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> BlogPost {
                 try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var title: String?
                     var author: Author?
@@ -250,7 +250,7 @@ struct SerializationTests {
             let scores: [Double]
             let settings: Settings
             
-            static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Report {
+            static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Report {
                 try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var user: User?
                     var scores: [Double]?
@@ -315,7 +315,7 @@ struct SerializationTests {
                 let city: String
                 let state: String
                 
-                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Address {
+                static func deserialize(from deserializer: consuming some JSONDeserializerProtocol & ~Copyable & ~Escapable) throws(DeserializationError) -> Address {
                     try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var city: String?
                         var state: String?
@@ -333,7 +333,7 @@ struct SerializationTests {
                 }
             }
                         
-            static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Person {
+            static func deserialize(from deserializer: consuming some JSONDeserializerProtocol & ~Copyable & ~Escapable) throws(DeserializationError) -> Person {
                 try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     let requiredFields = 1
                     var requiredFieldsSeen = 0
@@ -356,9 +356,7 @@ struct SerializationTests {
                     
                     let address: Address
                     if requiredFields == requiredFieldsSeen, intermediateStorage.isEmpty {
-                        address = try structDeserializer.withWrappingDeserializer { wrappingDeserializer throws(DeserializationError) in
-                            try wrappingDeserializer.deserialize(Address.self)
-                        }
+                        address = try structDeserializer.remainingFieldsDeserializer().deserialize(Address.self)
                     } else {
                         var deserializer = JSONPrimitiveDeserializer(keysAndValues: intermediateStorage, structurePath: structDeserializer.structurePath)
                         address = try deserializer.deserialize(Address.self)
@@ -510,7 +508,7 @@ struct SerializationTests {
                 }
             }
             
-            static func deserializeAllUntagged(from deserializer: inout some JSONDictionaryDeserializer & ~Escapable) throws(DeserializationError) -> Tests {
+            static func deserializeAllUntagged(from deserializer: inout some JSONDictionaryDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Tests {
                 var _0: Int?
                 var _1: Int?
                 var _2: Int?
@@ -530,7 +528,7 @@ struct SerializationTests {
                 return .allUntagged(_0, _1, _2)
             }
             
-            static func deserializeSomeTagged(from deserializer: inout some JSONDictionaryDeserializer & ~Escapable) throws(DeserializationError) -> Tests {
+            static func deserializeSomeTagged(from deserializer: inout some JSONDictionaryDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Tests {
                 var first: Int?
                 var _1: Int?
                 var _2: Int?
@@ -550,7 +548,7 @@ struct SerializationTests {
                 return .someTagged(first: first, _1, _2)
             }
             
-            static func deserializeAllTagged(from deserializer: inout some JSONDictionaryDeserializer & ~Escapable) throws(DeserializationError) -> Tests {
+            static func deserializeAllTagged(from deserializer: inout some JSONDictionaryDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Tests {
                 var first: Int?
                 var second: Int?
                 var third: Int?
@@ -570,7 +568,7 @@ struct SerializationTests {
                 return .allTagged(first: first, second: second, third: third)
             }
             
-            static func deserializeSingleUntagged(from deserializer: inout some JSONDictionaryDeserializer & ~Escapable) throws(DeserializationError) -> Tests {
+            static func deserializeSingleUntagged(from deserializer: inout some JSONDictionaryDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Tests {
                 var _0: Int?
                 var key: SingleUntaggedFields?
                 try deserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
@@ -586,7 +584,7 @@ struct SerializationTests {
                 return .singleUntagged(_0)
             }
             
-            static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Tests {
+            static func deserialize(from deserializer: consuming some JSONDeserializerProtocol & ~Copyable & ~Escapable) throws(DeserializationError) -> Tests {
                 var _serializationField: Fields?
                 return try deserializer.deserializeEnumCase { fieldDeserializer throws(DeserializationError) in
                     _serializationField = try fieldDeserializer.deserialize(Fields.self)
@@ -648,7 +646,7 @@ struct SerializationTests {
                 }
             }
             
-            static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> NoAssociatedType {
+            static func deserialize(from deserializer: consuming some JSONDeserializerProtocol & ~Copyable & ~Escapable) throws(DeserializationError) -> NoAssociatedType {
                 var _serializationField: Fields?
                 return try deserializer.deserializeEnumCase { fieldDeserializer throws(DeserializationError) in
                     _serializationField = try fieldDeserializer.deserialize(Fields.self)
@@ -695,7 +693,7 @@ struct SerializationTests {
             case foo(label: String)
             case bar(other: String)
             
-            static func deserializeFoo(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> InternallyTagged {
+            static func deserializeFoo(from deserializer: consuming some JSONDeserializerProtocol & ~Copyable & ~Escapable) throws(DeserializationError) -> InternallyTagged {
                 try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var label: String?
                     try structDeserializer.deserializeEachKeyAndValue { key, valueDeserializer throws(DeserializationError) in
@@ -708,7 +706,7 @@ struct SerializationTests {
                 }
             }
             
-            static func deserializeBar(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> InternallyTagged {
+            static func deserializeBar(from deserializer: consuming some JSONDeserializerProtocol & ~Copyable & ~Escapable) throws(DeserializationError) -> InternallyTagged {
                 try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var other: String?
                     try structDeserializer.deserializeEachKeyAndValue { key, valueDeserializer throws(DeserializationError) in
@@ -721,7 +719,7 @@ struct SerializationTests {
                 }
             }
             
-            static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> InternallyTagged {
+            static func deserialize(from deserializer: consuming some JSONDeserializerProtocol & ~Copyable & ~Escapable) throws(DeserializationError) -> InternallyTagged {
                 try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var deserializedCase: String?
                     var contents = structDeserializer.prepareIntermediateValueStorage()
@@ -742,23 +740,22 @@ struct SerializationTests {
                     let unknownError = DeserializationError.unknownKey(deserializedCase.utf8Span)
                     // TODO: It'd be nice to figure out how to encapsulate this.
                     if contents.isEmpty {
-                        return try structDeserializer.withWrappingDeserializer { wrappingDeserializer throws(DeserializationError) in
-                            switch deserializedCase {
-                            case "foo":
-                                try deserializeFoo(from: &wrappingDeserializer)
-                            case "bar":
-                                try deserializeBar(from: &wrappingDeserializer)
-                            default:
-                                throw unknownError
-                            }
+                        let wrappingDeserializer = try structDeserializer.remainingFieldsDeserializer()
+                        switch deserializedCase {
+                        case "foo":
+                            return try deserializeFoo(from: wrappingDeserializer)
+                        case "bar":
+                            return try deserializeBar(from: wrappingDeserializer)
+                        default:
+                            throw unknownError
                         }
                     } else {
                         var valueDeserializer = JSONPrimitiveDeserializer(keysAndValues: contents, structurePath: structDeserializer.structurePath)
                         switch deserializedCase {
                         case "foo":
-                            return try deserializeFoo(from: &valueDeserializer)
+                            return try deserializeFoo(from: valueDeserializer)
                         case "bar":
-                            return try deserializeBar(from: &valueDeserializer)
+                            return try deserializeBar(from: valueDeserializer)
                         default:
                             throw unknownError
                         }
@@ -838,7 +835,7 @@ struct SerializationTests {
                 }
             }
             
-            static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> PersonCommon {
+            static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> PersonCommon {
                 try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var name: String?
                     var address: Address?
@@ -1208,11 +1205,11 @@ struct SerializationTests {
             }
             
             // JSONDeserializationVisitor requirements
-            func visit(deserializer: inout some JSONDictionaryDeserializer & ~Escapable) throws(DeserializationError) -> NumberType {
+            func visit(deserializer: inout some JSONDictionaryDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> NumberType {
                 fatalError("Not testing dictionaries")
             }
             
-            func visit(deserializer: inout some JSONArrayDeserializer & ~Escapable) throws(DeserializationError) -> NumberType {
+            func visit(deserializer: inout some JSONArrayDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> NumberType {
                 fatalError("Not testing sequences")
             }
             
@@ -1233,7 +1230,7 @@ struct SerializationTests {
         struct VisitorWrapper: JSONDeserializable {
             let result: NumberTypeVisitor.NumberType
             
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> VisitorWrapper {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> VisitorWrapper {
                 let result = try deserializer.deserializeAny(NumberTypeVisitor())
                 return VisitorWrapper(result: result)
             }
@@ -1335,11 +1332,11 @@ struct SerializationTests {
                 fatalError("Not testing strings")
             }
             
-            func visit(deserializer: inout some JSONDictionaryDeserializer & ~Escapable) throws(DeserializationError) -> String {
+            func visit(deserializer: inout some JSONDictionaryDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> String {
                 fatalError("Not testing dictionaries")
             }
             
-            func visit(deserializer: inout some JSONArrayDeserializer & ~Escapable) throws(DeserializationError) -> String {
+            func visit(deserializer: inout some JSONArrayDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> String {
                 fatalError("Not testing sequences")
             }
             
@@ -1351,7 +1348,7 @@ struct SerializationTests {
         struct ArbitraryWrapper: JSONDeserializable {
             let representation: String
             
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> ArbitraryWrapper {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> ArbitraryWrapper {
                 let representation = try deserializer.deserializeAny(ArbitraryPrecisionVisitor())
                 return ArbitraryWrapper(representation: representation)
             }
@@ -1373,7 +1370,7 @@ struct SerializationTests {
             let count: Int
             let suffixedStrings: [String]
             
-            static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Aggregate {
+            static func deserialize(from deserializer: consuming some JSONDeserializerProtocol & ~Copyable & ~Escapable) throws(DeserializationError) -> Aggregate {
                 try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var count: Int?
                     var suffixedStrings: [String]?
@@ -1407,7 +1404,7 @@ struct SerializationTests {
         struct IntArraySum: JSONDeserializableWithContext {
             typealias JSONDeserializationContext = CounterContext
             
-            static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable, context: inout CounterContext) throws(DeserializationError) -> IntArraySum {
+            static func deserialize(from deserializer: consuming some JSONDeserializerProtocol & ~Copyable & ~Escapable, context: inout CounterContext) throws(DeserializationError) -> IntArraySum {
                 try deserializer.deserializeArray { arrayDeserializer throws(DeserializationError) in
                     try arrayDeserializer.deserializeEachElement { elementDeserializer throws(DeserializationError) in
                         let next = try elementDeserializer.deserialize(Int.self)
@@ -1427,7 +1424,7 @@ struct SerializationTests {
             
             let strings: [String]
             
-            static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable, context: inout StringSuffixerContext) throws(DeserializationError) -> SuffixedStringArray {
+            static func deserialize(from deserializer: consuming some JSONDeserializerProtocol & ~Copyable & ~Escapable, context: inout StringSuffixerContext) throws(DeserializationError) -> SuffixedStringArray {
                 var strings: [String] = []
                 try deserializer.deserializeArray { arrayDeserializer throws(DeserializationError) in
                     try arrayDeserializer.deserializeEachElement { elementDeserializer throws(DeserializationError) in
@@ -1471,7 +1468,7 @@ struct SerializationTests {
                 }
             }
             
-            static func deserialize<D>(from deserializer: inout D) throws(DeserializationError) -> Test where D : JSONDeserializerProtocol, D : ~Escapable {
+            static func deserialize(from deserializer: consuming some JSONDeserializerProtocol & ~Copyable & ~Escapable) throws(DeserializationError) -> Test {
                 try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var array: [Double]?
                     var old: OldCodable?
@@ -1547,8 +1544,8 @@ struct SerializationTests {
         struct StructurePathCapture: JSONDeserializable {
             let capturedPaths: [String]
             
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(
-                from deserializer: inout D
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(
+                from deserializer: consuming D
             ) throws(DeserializationError) -> StructurePathCapture {
                 var paths: [String] = []
                 paths.append(deserializer.structurePath.description)
@@ -1599,8 +1596,8 @@ struct SerializationTests {
         struct StructurePathCapture: JSONDeserializable {
             let capturedPaths: [String]
             
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(
-                from deserializer: inout D
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(
+                from deserializer: consuming D
             ) throws(DeserializationError) -> StructurePathCapture {
                 var paths: [String] = []
                 paths.append("root: \(deserializer.structurePath.description)")
@@ -1692,8 +1689,8 @@ struct SerializationTests {
         struct StructurePathCapture: JSONDeserializable {
             let capturedPaths: [String]
             
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(
-                from deserializer: inout D
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(
+                from deserializer: consuming D
             ) throws(DeserializationError) -> StructurePathCapture {
                 var paths: [String] = []
                 paths.append("root: \(deserializer.structurePath.description)")
@@ -1777,8 +1774,8 @@ struct SerializationTests {
         struct StructurePathCapture: JSONDeserializable {
             let capturedPaths: [String]
             
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(
-                from deserializer: inout D
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(
+                from deserializer: consuming D
             ) throws(DeserializationError) -> StructurePathCapture {
                 var paths: [String] = []
                 paths.append("root: \(deserializer.structurePath.description)")
@@ -1893,7 +1890,7 @@ struct SerializationTests {
         struct ArrayContainer: CommonDeserializable {
             let items: [DeserializableItem]
             
-            static func deserialize(from deserializer: inout some (CommonDeserializer & ~Escapable)) throws(DeserializationError) -> Self {
+            static func deserialize(from deserializer: consuming some (CommonDeserializer & ~Copyable & ~Escapable)) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var deserializableItems: [DeserializableItem] = []
                     
@@ -1961,7 +1958,7 @@ struct SerializationTests {
         struct DoubleList: JSONDeserializable, Equatable {
             var values: [Double]
 
-            static func deserialize(from deserializer: inout some (JSONDeserializerProtocol & ~Escapable)) throws(DeserializationError) -> DoubleList {
+            static func deserialize(from deserializer: consuming some (JSONDeserializerProtocol & ~Copyable & ~Escapable)) throws(DeserializationError) -> DoubleList {
                 try deserializer.deserializeArray { arrayDeserializer throws(DeserializationError) in
                     var values: [Double] = []
                     try arrayDeserializer.deserializeEachElement { elementDeserializer throws(DeserializationError) in

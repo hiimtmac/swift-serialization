@@ -57,7 +57,7 @@ private let matrixData = Data("""
 private struct SequenceEachArray: JSONDeserializable {
     let array: [UInt8]
 
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         var res = [UInt8]()
         try deserializer.deserializeArray { seqDeserializer throws(DeserializationError) in
             try seqDeserializer.deserializeEachElement { elementDeserializer throws(DeserializationError) in
@@ -71,7 +71,7 @@ private struct SequenceEachArray: JSONDeserializable {
 private struct SequenceEachUniqueArray: JSONDeserializable & ~Copyable {
     let array: UniqueArray<UInt8>
 
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         var res = UniqueArray<UInt8>()
         try deserializer.deserializeArray { seqDeserializer throws(DeserializationError) in
             try seqDeserializer.deserializeEachElement { elementDeserializer throws(DeserializationError) in
@@ -85,7 +85,7 @@ private struct SequenceEachUniqueArray: JSONDeserializable & ~Copyable {
 private struct SequenceInlineArray: JSONDeserializable & ~Copyable {
     let array: InlineArray<1024, UInt8>
 
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         let res = try deserializer.deserialize(InlineArray<1024, UInt8>.self)
         return .init(array: res)
     }
@@ -94,9 +94,10 @@ private struct SequenceInlineArray: JSONDeserializable & ~Copyable {
 private struct SequenceEachInlineArray: JSONDeserializable & ~Copyable {
     let array: InlineArray<1024, UInt8>
 
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
+        var deserializer: Optional = deserializer // Closures can't consume a captured parameter.
         let res = try InlineArray<1024, UInt8> { span throws(DeserializationError) in
-            try deserializer.deserializeArray { seqDeserializer throws(DeserializationError) in
+            try deserializer.take()!.deserializeArray { seqDeserializer throws(DeserializationError) in
                 try seqDeserializer.deserializeEachElement { elementDeserializer throws(DeserializationError) in
                     span.append(try elementDeserializer.deserialize(UInt8.self))
                 }

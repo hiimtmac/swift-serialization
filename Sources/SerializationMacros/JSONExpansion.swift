@@ -27,8 +27,8 @@ struct JSONSerializationExpanion: SerializationExpansion {
     let deserializableFieldProtocolName = "JSONOptimizedDeserializationField"
     let combinedFieldProtocolName = "JSONOptimizedSerializationField, JSONOptimizedDeserializationField"
 
-    let deserializerType = "some JSONDeserializerProtocol & ~Escapable"
-    let structDeserializerType = "some JSONDictionaryDeserializer & ~Escapable"
+    let deserializerType = "some JSONDeserializerProtocol & ~Copyable & ~Escapable"
+    let structDeserializerType = "some JSONDictionaryDeserializer & ~Copyable & ~Escapable"
 
     let serializerType = "JSONDirectSerializer"
 

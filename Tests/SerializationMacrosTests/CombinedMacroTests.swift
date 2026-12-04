@@ -103,31 +103,28 @@ struct CombinedMacroTests {
             }
 
             extension Person: JSONDeserializable {
-                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Person {
-                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-                        var name: String?
-                        var age: Int?
-                        var _serializationField: JSONFields?
-                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                            _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
-                        } andValue: { valueDeserializer throws(DeserializationError) in
-                            switch _serializationField!.base {
-                            case .name:
-                                name = try valueDeserializer.deserialize(String.self)
-                            case .age:
-                                age = try valueDeserializer.deserialize(Int.self)
-                            case .unknown:
-                                break
-                            }
+                static func deserialize(from deserializer: consuming some JSONDeserializerProtocol & ~Copyable & ~Escapable) throws(DeserializationError) -> Person {
+                    var structDeserializer = try deserializer.beginStruct()
+                    var name: String?
+                    var age: Int?
+                    while let _field = try structDeserializer.nextField(JSONFields.self) {
+                        switch _field.base {
+                        case .name:
+                            name = try structDeserializer.nextValue().deserialize(String.self)
+                        case .age:
+                            age = try structDeserializer.nextValue().deserialize(Int.self)
+                        case .unknown:
+                            try structDeserializer.nextValue().skip()
                         }
-                        guard let name else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
-                        }
-                        guard let age else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'age'")
-                        }
-                        return Person(name: name, age: age)
                     }
+                    try structDeserializer.finish()
+                    guard let name else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                    }
+                    guard let age else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'age'")
+                    }
+                    return Person(name: name, age: age)
                 }
             }
 
@@ -160,31 +157,28 @@ struct CombinedMacroTests {
             }
 
             extension Person: CommonDeserializable {
-                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Person {
-                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-                        var name: String?
-                        var age: Int?
-                        var _serializationField: CommonFields?
-                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                            _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
-                        } andValue: { valueDeserializer throws(DeserializationError) in
-                            switch _serializationField!.base {
-                            case .name:
-                                name = try valueDeserializer.deserialize(String.self)
-                            case .age:
-                                age = try valueDeserializer.deserialize(Int.self)
-                            case .unknown:
-                                break
-                            }
+                static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Person {
+                    var structDeserializer = try deserializer.beginStruct()
+                    var name: String?
+                    var age: Int?
+                    while let _field = try structDeserializer.nextField(CommonFields.self) {
+                        switch _field.base {
+                        case .name:
+                            name = try structDeserializer.nextValue().deserialize(String.self)
+                        case .age:
+                            age = try structDeserializer.nextValue().deserialize(Int.self)
+                        case .unknown:
+                            try structDeserializer.nextValue().skip()
                         }
-                        guard let name else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
-                        }
-                        guard let age else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'age'")
-                        }
-                        return Person(name: name, age: age)
                     }
+                    try structDeserializer.finish()
+                    guard let name else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                    }
+                    guard let age else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'age'")
+                    }
+                    return Person(name: name, age: age)
                 }
             }
             """,
@@ -270,31 +264,28 @@ struct CombinedMacroTests {
             }
 
             extension Person: CommonDeserializable {
-                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Person {
-                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-                        var name: String?
-                        var age: Int?
-                        var _serializationField: CommonFields?
-                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                            _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
-                        } andValue: { valueDeserializer throws(DeserializationError) in
-                            switch _serializationField!.base {
-                            case .name:
-                                name = try valueDeserializer.deserialize(String.self)
-                            case .age:
-                                age = try valueDeserializer.deserialize(Int.self)
-                            case .unknown:
-                                break
-                            }
+                static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Person {
+                    var structDeserializer = try deserializer.beginStruct()
+                    var name: String?
+                    var age: Int?
+                    while let _field = try structDeserializer.nextField(CommonFields.self) {
+                        switch _field.base {
+                        case .name:
+                            name = try structDeserializer.nextValue().deserialize(String.self)
+                        case .age:
+                            age = try structDeserializer.nextValue().deserialize(Int.self)
+                        case .unknown:
+                            try structDeserializer.nextValue().skip()
                         }
-                        guard let name else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
-                        }
-                        guard let age else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'age'")
-                        }
-                        return Person(name: name, age: age)
                     }
+                    try structDeserializer.finish()
+                    guard let name else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                    }
+                    guard let age else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'age'")
+                    }
+                    return Person(name: name, age: age)
                 }
             }
 
@@ -327,31 +318,28 @@ struct CombinedMacroTests {
             }
 
             extension Person: JSONDeserializable {
-                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Person {
-                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-                        var name: String?
-                        var age: Int?
-                        var _serializationField: JSONFields?
-                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                            _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
-                        } andValue: { valueDeserializer throws(DeserializationError) in
-                            switch _serializationField!.base {
-                            case .name:
-                                name = try valueDeserializer.deserialize(String.self)
-                            case .age:
-                                age = try valueDeserializer.deserialize(Int.self)
-                            case .unknown:
-                                break
-                            }
+                static func deserialize(from deserializer: consuming some JSONDeserializerProtocol & ~Copyable & ~Escapable) throws(DeserializationError) -> Person {
+                    var structDeserializer = try deserializer.beginStruct()
+                    var name: String?
+                    var age: Int?
+                    while let _field = try structDeserializer.nextField(JSONFields.self) {
+                        switch _field.base {
+                        case .name:
+                            name = try structDeserializer.nextValue().deserialize(String.self)
+                        case .age:
+                            age = try structDeserializer.nextValue().deserialize(Int.self)
+                        case .unknown:
+                            try structDeserializer.nextValue().skip()
                         }
-                        guard let name else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
-                        }
-                        guard let age else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'age'")
-                        }
-                        return Person(name: name, age: age)
                     }
+                    try structDeserializer.finish()
+                    guard let name else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                    }
+                    guard let age else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'age'")
+                    }
+                    return Person(name: name, age: age)
                 }
             }
             """,
@@ -451,31 +439,28 @@ struct CombinedMacroTests {
             }
 
             extension Item: CommonDeserializable {
-                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Item {
-                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-                        var name: String?
-                        var value: Int?
-                        var _serializationField: CommonFields?
-                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                            _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
-                        } andValue: { valueDeserializer throws(DeserializationError) in
-                            switch _serializationField!.base {
-                            case .name:
-                                name = try valueDeserializer.deserialize(String.self)
-                            case .value:
-                                value = try valueDeserializer.deserialize(Int.self)
-                            case .unknown:
-                                break
-                            }
+                static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Item {
+                    var structDeserializer = try deserializer.beginStruct()
+                    var name: String?
+                    var value: Int?
+                    while let _field = try structDeserializer.nextField(CommonFields.self) {
+                        switch _field.base {
+                        case .name:
+                            name = try structDeserializer.nextValue().deserialize(String.self)
+                        case .value:
+                            value = try structDeserializer.nextValue().deserialize(Int.self)
+                        case .unknown:
+                            try structDeserializer.nextValue().skip()
                         }
-                        guard let name else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
-                        }
-                        guard let value else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'value'")
-                        }
-                        return Item(name: name, value: value)
                     }
+                    try structDeserializer.finish()
+                    guard let name else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                    }
+                    guard let value else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'value'")
+                    }
+                    return Item(name: name, value: value)
                 }
             }
             """,
@@ -573,31 +558,28 @@ struct CombinedMacroTests {
             }
 
             extension Item: JSONDeserializable {
-                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Item {
-                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-                        var name: String?
-                        var value: Int?
-                        var _serializationField: JSONFields?
-                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                            _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
-                        } andValue: { valueDeserializer throws(DeserializationError) in
-                            switch _serializationField!.base {
-                            case .name:
-                                name = try valueDeserializer.deserialize(String.self)
-                            case .value:
-                                value = try valueDeserializer.deserialize(Int.self)
-                            case .unknown:
-                                break
-                            }
+                static func deserialize(from deserializer: consuming some JSONDeserializerProtocol & ~Copyable & ~Escapable) throws(DeserializationError) -> Item {
+                    var structDeserializer = try deserializer.beginStruct()
+                    var name: String?
+                    var value: Int?
+                    while let _field = try structDeserializer.nextField(JSONFields.self) {
+                        switch _field.base {
+                        case .name:
+                            name = try structDeserializer.nextValue().deserialize(String.self)
+                        case .value:
+                            value = try structDeserializer.nextValue().deserialize(Int.self)
+                        case .unknown:
+                            try structDeserializer.nextValue().skip()
                         }
-                        guard let name else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
-                        }
-                        guard let value else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'value'")
-                        }
-                        return Item(name: name, value: value)
                     }
+                    try structDeserializer.finish()
+                    guard let name else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                    }
+                    guard let value else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'value'")
+                    }
+                    return Item(name: name, value: value)
                 }
             }
             """,
@@ -626,10 +608,10 @@ struct CombinedMacroTests {
             }
 
             extension Empty: JSONDeserializable {
-                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Empty {
-                    try deserializer.deserializeStruct { _ throws(DeserializationError) in
-                        Empty()
-                    }
+                static func deserialize(from deserializer: consuming some JSONDeserializerProtocol & ~Copyable & ~Escapable) throws(DeserializationError) -> Empty {
+                    let structDeserializer = try deserializer.beginStruct()
+                    try structDeserializer.finish()
+                    return Empty()
                 }
             }
 
@@ -641,10 +623,10 @@ struct CombinedMacroTests {
             }
 
             extension Empty: CommonDeserializable {
-                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Empty {
-                    try deserializer.deserializeStruct { _ throws(DeserializationError) in
-                        Empty()
-                    }
+                static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Empty {
+                    let structDeserializer = try deserializer.beginStruct()
+                    try structDeserializer.finish()
+                    return Empty()
                 }
             }
             """,
@@ -730,31 +712,28 @@ struct CombinedMacroTests {
             }
 
             extension Post: JSONDeserializable {
-                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Post {
-                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-                        var publishDate: String?
-                        var title: String?
-                        var _serializationField: JSONFields?
-                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                            _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
-                        } andValue: { valueDeserializer throws(DeserializationError) in
-                            switch _serializationField!.base {
-                            case .publishDate:
-                                publishDate = try valueDeserializer.deserialize(String.self)
-                            case .title:
-                                title = try valueDeserializer.deserialize(String.self)
-                            case .unknown:
-                                break
-                            }
+                static func deserialize(from deserializer: consuming some JSONDeserializerProtocol & ~Copyable & ~Escapable) throws(DeserializationError) -> Post {
+                    var structDeserializer = try deserializer.beginStruct()
+                    var publishDate: String?
+                    var title: String?
+                    while let _field = try structDeserializer.nextField(JSONFields.self) {
+                        switch _field.base {
+                        case .publishDate:
+                            publishDate = try structDeserializer.nextValue().deserialize(String.self)
+                        case .title:
+                            title = try structDeserializer.nextValue().deserialize(String.self)
+                        case .unknown:
+                            try structDeserializer.nextValue().skip()
                         }
-                        guard let publishDate else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'date_published'")
-                        }
-                        guard let title else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'title'")
-                        }
-                        return Post(publishDate: publishDate, title: title)
                     }
+                    try structDeserializer.finish()
+                    guard let publishDate else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'date_published'")
+                    }
+                    guard let title else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'title'")
+                    }
+                    return Post(publishDate: publishDate, title: title)
                 }
             }
 
@@ -787,31 +766,28 @@ struct CombinedMacroTests {
             }
 
             extension Post: CommonDeserializable {
-                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Post {
-                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-                        var publishDate: String?
-                        var title: String?
-                        var _serializationField: CommonFields?
-                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                            _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
-                        } andValue: { valueDeserializer throws(DeserializationError) in
-                            switch _serializationField!.base {
-                            case .publishDate:
-                                publishDate = try valueDeserializer.deserialize(String.self)
-                            case .title:
-                                title = try valueDeserializer.deserialize(String.self)
-                            case .unknown:
-                                break
-                            }
+                static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Post {
+                    var structDeserializer = try deserializer.beginStruct()
+                    var publishDate: String?
+                    var title: String?
+                    while let _field = try structDeserializer.nextField(CommonFields.self) {
+                        switch _field.base {
+                        case .publishDate:
+                            publishDate = try structDeserializer.nextValue().deserialize(String.self)
+                        case .title:
+                            title = try structDeserializer.nextValue().deserialize(String.self)
+                        case .unknown:
+                            try structDeserializer.nextValue().skip()
                         }
-                        guard let publishDate else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'date_published'")
-                        }
-                        guard let title else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'title'")
-                        }
-                        return Post(publishDate: publishDate, title: title)
                     }
+                    try structDeserializer.finish()
+                    guard let publishDate else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'date_published'")
+                    }
+                    guard let title else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'title'")
+                    }
+                    return Post(publishDate: publishDate, title: title)
                 }
             }
             """,
@@ -896,18 +872,19 @@ struct CombinedMacroTests {
             }
 
             extension Direction: JSONDeserializable {
-                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Direction {
-                    var _serializationField: JSONFields?
-                    return try deserializer.deserializeEnumCase { fieldDeserializer throws(DeserializationError) in
-                        _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
-                    } associatedValues: { valuesDeserializer throws(DeserializationError) in
-                        return switch _serializationField!.base {
-                        case .north:
-                            .north
-                        case .south:
-                            .south
-                        }
+                static func deserialize(from deserializer: consuming some JSONDeserializerProtocol & ~Copyable & ~Escapable) throws(DeserializationError) -> Direction {
+                    var enumCase = try deserializer.beginEnumCase(JSONFields.self)
+                    let result: Direction
+                    switch enumCase.field.base {
+                    case .north:
+                        try enumCase.associatedValues().finish()
+                        result = .north
+                    case .south:
+                        try enumCase.associatedValues().finish()
+                        result = .south
                     }
+                    try enumCase.finish()
+                    return result
                 }
             }
 
@@ -942,18 +919,19 @@ struct CombinedMacroTests {
             }
 
             extension Direction: CommonDeserializable {
-                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Direction {
-                    var _serializationField: CommonFields?
-                    return try deserializer.deserializeEnumCase { fieldDeserializer throws(DeserializationError) in
-                        _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
-                    } associatedValues: { valuesDeserializer throws(DeserializationError) in
-                        return switch _serializationField!.base {
-                        case .north:
-                            .north
-                        case .south:
-                            .south
-                        }
+                static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Direction {
+                    var enumCase = try deserializer.beginEnumCase(CommonFields.self)
+                    let result: Direction
+                    switch enumCase.field.base {
+                    case .north:
+                        try enumCase.associatedValues().finish()
+                        result = .north
+                    case .south:
+                        try enumCase.associatedValues().finish()
+                        result = .south
                     }
+                    try enumCase.finish()
+                    return result
                 }
             }
             """,
@@ -1062,17 +1040,15 @@ struct CombinedMacroTests {
                             .init(try Fields.CircleFields.field(for: key, comparator: UTF8SpanComparator(key)))
                         }
 
-                        static func deserialize(from deserializer: inout some JSONDictionaryDeserializer & ~Escapable) throws(DeserializationError) -> Shape {
+                        static func deserialize(from deserializer: consuming some JSONDictionaryDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Shape {
                             var radius: Double?
-                            var _field: CircleFields?
-                            try deserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                                _field = try fieldDeserializer.deserialize(CircleFields.self)
-                            } andValue: { valueDeserializer throws(DeserializationError) in
-                                switch _field!.base {
+                            while let _field = try deserializer.nextField(CircleFields.self) {
+                                switch _field.base {
                                 case .radius:
-                                    radius = try valueDeserializer.deserialize(Double.self)
+                                    radius = try deserializer.nextValue().deserialize(Double.self)
                                 }
                             }
+                            try deserializer.finish()
                             guard let radius else {
                                 throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
                             }
@@ -1096,18 +1072,18 @@ struct CombinedMacroTests {
             }
 
             extension Shape: JSONDeserializable {
-                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Shape {
-                    var _serializationField: JSONFields?
-                    return try deserializer.deserializeEnumCase { fieldDeserializer throws(DeserializationError) in
-                        _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
-                    } associatedValues: { valuesDeserializer throws(DeserializationError) in
-                        return switch _serializationField!.base {
-                        case .circle:
-                            try JSONFields.CircleFields.deserialize(from: &valuesDeserializer)
-                        case .point:
-                            .point
-                        }
+                static func deserialize(from deserializer: consuming some JSONDeserializerProtocol & ~Copyable & ~Escapable) throws(DeserializationError) -> Shape {
+                    var enumCase = try deserializer.beginEnumCase(JSONFields.self)
+                    let result: Shape
+                    switch enumCase.field.base {
+                    case .circle:
+                        result = try JSONFields.CircleFields.deserialize(from: enumCase.associatedValues())
+                    case .point:
+                        try enumCase.associatedValues().finish()
+                        result = .point
                     }
+                    try enumCase.finish()
+                    return result
                 }
             }
 
@@ -1144,17 +1120,15 @@ struct CombinedMacroTests {
                             .init(try Fields.CircleFields.field(for: key, comparator: UTF8SpanComparator(key)))
                         }
 
-                        static func deserialize(from deserializer: inout some CommonStructDeserializer & ~Escapable) throws(DeserializationError) -> Shape {
+                        static func deserialize(from deserializer: consuming some CommonStructDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Shape {
                             var radius: Double?
-                            var _field: CircleFields?
-                            try deserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                                _field = try fieldDeserializer.deserialize(CircleFields.self)
-                            } andValue: { valueDeserializer throws(DeserializationError) in
-                                switch _field!.base {
+                            while let _field = try deserializer.nextField(CircleFields.self) {
+                                switch _field.base {
                                 case .radius:
-                                    radius = try valueDeserializer.deserialize(Double.self)
+                                    radius = try deserializer.nextValue().deserialize(Double.self)
                                 }
                             }
+                            try deserializer.finish()
                             guard let radius else {
                                 throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
                             }
@@ -1178,18 +1152,18 @@ struct CombinedMacroTests {
             }
 
             extension Shape: CommonDeserializable {
-                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Shape {
-                    var _serializationField: CommonFields?
-                    return try deserializer.deserializeEnumCase { fieldDeserializer throws(DeserializationError) in
-                        _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
-                    } associatedValues: { valuesDeserializer throws(DeserializationError) in
-                        return switch _serializationField!.base {
-                        case .circle:
-                            try CommonFields.CircleFields.deserialize(from: &valuesDeserializer)
-                        case .point:
-                            .point
-                        }
+                static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Shape {
+                    var enumCase = try deserializer.beginEnumCase(CommonFields.self)
+                    let result: Shape
+                    switch enumCase.field.base {
+                    case .circle:
+                        result = try CommonFields.CircleFields.deserialize(from: enumCase.associatedValues())
+                    case .point:
+                        try enumCase.associatedValues().finish()
+                        result = .point
                     }
+                    try enumCase.finish()
+                    return result
                 }
             }
             """,
@@ -1278,31 +1252,28 @@ struct CombinedMacroTests {
             }
 
             extension Event: JSONDeserializable {
-                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Event {
-                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-                        var timestamp: Date?
-                        var name: String?
-                        var _serializationField: JSONFields?
-                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                            _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
-                        } andValue: { valueDeserializer throws(DeserializationError) in
-                            switch _serializationField!.base {
-                            case .timestamp:
-                                timestamp = try valueDeserializer.deserialize(using: .dateFormat(.iso8601))
-                            case .name:
-                                name = try valueDeserializer.deserialize(String.self)
-                            case .unknown:
-                                break
-                            }
+                static func deserialize(from deserializer: consuming some JSONDeserializerProtocol & ~Copyable & ~Escapable) throws(DeserializationError) -> Event {
+                    var structDeserializer = try deserializer.beginStruct()
+                    var timestamp: Date?
+                    var name: String?
+                    while let _field = try structDeserializer.nextField(JSONFields.self) {
+                        switch _field.base {
+                        case .timestamp:
+                            timestamp = try structDeserializer.nextValue().deserialize(using: .dateFormat(.iso8601))
+                        case .name:
+                            name = try structDeserializer.nextValue().deserialize(String.self)
+                        case .unknown:
+                            try structDeserializer.nextValue().skip()
                         }
-                        guard let timestamp else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'timestamp'")
-                        }
-                        guard let name else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
-                        }
-                        return Event(timestamp: timestamp, name: name)
                     }
+                    try structDeserializer.finish()
+                    guard let timestamp else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'timestamp'")
+                    }
+                    guard let name else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                    }
+                    return Event(timestamp: timestamp, name: name)
                 }
             }
 
@@ -1337,31 +1308,28 @@ struct CombinedMacroTests {
             }
 
             extension Event: CommonDeserializable {
-                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Event {
-                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-                        var timestamp: Date?
-                        var name: String?
-                        var _serializationField: CommonFields?
-                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                            _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
-                        } andValue: { valueDeserializer throws(DeserializationError) in
-                            switch _serializationField!.base {
-                            case .timestamp:
-                                timestamp = try valueDeserializer.deserialize(using: .dateFormat(.iso8601))
-                            case .name:
-                                name = try valueDeserializer.deserialize(String.self)
-                            case .unknown:
-                                break
-                            }
+                static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Event {
+                    var structDeserializer = try deserializer.beginStruct()
+                    var timestamp: Date?
+                    var name: String?
+                    while let _field = try structDeserializer.nextField(CommonFields.self) {
+                        switch _field.base {
+                        case .timestamp:
+                            timestamp = try structDeserializer.nextValue().deserialize(using: .dateFormat(.iso8601))
+                        case .name:
+                            name = try structDeserializer.nextValue().deserialize(String.self)
+                        case .unknown:
+                            try structDeserializer.nextValue().skip()
                         }
-                        guard let timestamp else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'timestamp'")
-                        }
-                        guard let name else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
-                        }
-                        return Event(timestamp: timestamp, name: name)
                     }
+                    try structDeserializer.finish()
+                    guard let timestamp else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'timestamp'")
+                    }
+                    guard let name else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                    }
+                    return Event(timestamp: timestamp, name: name)
                 }
             }
             """,
@@ -1440,25 +1408,22 @@ struct CombinedMacroTests {
             }
 
             extension Schedule: JSONDeserializable {
-                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Schedule {
-                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-                        var events: [(Int, [Date])]?
-                        var _serializationField: JSONFields?
-                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                            _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
-                        } andValue: { valueDeserializer throws(DeserializationError) in
-                            switch _serializationField!.base {
-                            case .events:
-                                events = try valueDeserializer.deserialize(using: .dictionary(key: .losslessStringConversion(), value: .array(.dateFormat(.iso8601))))
-                            case .unknown:
-                                break
-                            }
+                static func deserialize(from deserializer: consuming some JSONDeserializerProtocol & ~Copyable & ~Escapable) throws(DeserializationError) -> Schedule {
+                    var structDeserializer = try deserializer.beginStruct()
+                    var events: [(Int, [Date])]?
+                    while let _field = try structDeserializer.nextField(JSONFields.self) {
+                        switch _field.base {
+                        case .events:
+                            events = try structDeserializer.nextValue().deserialize(using: .dictionary(key: .losslessStringConversion(), value: .array(.dateFormat(.iso8601))))
+                        case .unknown:
+                            try structDeserializer.nextValue().skip()
                         }
-                        guard let events else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'events'")
-                        }
-                        return Schedule(events: events)
                     }
+                    try structDeserializer.finish()
+                    guard let events else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'events'")
+                    }
+                    return Schedule(events: events)
                 }
             }
 
@@ -1492,25 +1457,22 @@ struct CombinedMacroTests {
             }
 
             extension Schedule: CommonDeserializable {
-                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Schedule {
-                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-                        var events: [(Int, [Date])]?
-                        var _serializationField: CommonFields?
-                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                            _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
-                        } andValue: { valueDeserializer throws(DeserializationError) in
-                            switch _serializationField!.base {
-                            case .events:
-                                events = try valueDeserializer.deserialize(using: .dictionary(key: .losslessStringConversion(), value: .array(.dateFormat(.iso8601))))
-                            case .unknown:
-                                break
-                            }
+                static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Schedule {
+                    var structDeserializer = try deserializer.beginStruct()
+                    var events: [(Int, [Date])]?
+                    while let _field = try structDeserializer.nextField(CommonFields.self) {
+                        switch _field.base {
+                        case .events:
+                            events = try structDeserializer.nextValue().deserialize(using: .dictionary(key: .losslessStringConversion(), value: .array(.dateFormat(.iso8601))))
+                        case .unknown:
+                            try structDeserializer.nextValue().skip()
                         }
-                        guard let events else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'events'")
-                        }
-                        return Schedule(events: events)
                     }
+                    try structDeserializer.finish()
+                    guard let events else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'events'")
+                    }
+                    return Schedule(events: events)
                 }
             }
             """,
@@ -1576,31 +1538,28 @@ struct CombinedMacroTests {
             }
 
             extension Person: JSONDeserializable {
-                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Person {
-                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-                        var name: String?
-                        var age: Int?
-                        var _serializationField: JSONFields?
-                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                            _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
-                        } andValue: { valueDeserializer throws(DeserializationError) in
-                            switch _serializationField! {
-                            case .name:
-                                name = try valueDeserializer.deserialize(String.self)
-                            case .age:
-                                age = try valueDeserializer.deserialize(Int.self)
-                            case .unknown:
-                                break
-                            }
+                static func deserialize(from deserializer: consuming some JSONDeserializerProtocol & ~Copyable & ~Escapable) throws(DeserializationError) -> Person {
+                    var structDeserializer = try deserializer.beginStruct()
+                    var name: String?
+                    var age: Int?
+                    while let _field = try structDeserializer.nextField(JSONFields.self) {
+                        switch _field {
+                        case .name:
+                            name = try structDeserializer.nextValue().deserialize(String.self)
+                        case .age:
+                            age = try structDeserializer.nextValue().deserialize(Int.self)
+                        case .unknown:
+                            try structDeserializer.nextValue().skip()
                         }
-                        guard let name else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
-                        }
-                        guard let age else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'age'")
-                        }
-                        return Person(name: name, age: age)
                     }
+                    try structDeserializer.finish()
+                    guard let name else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                    }
+                    guard let age else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'age'")
+                    }
+                    return Person(name: name, age: age)
                 }
             }
             """,
@@ -1664,31 +1623,28 @@ struct CombinedMacroTests {
             }
 
             extension Person: CommonDeserializable {
-                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Person {
-                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-                        var name: String?
-                        var age: Int?
-                        var _serializationField: CommonFields?
-                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                            _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
-                        } andValue: { valueDeserializer throws(DeserializationError) in
-                            switch _serializationField! {
-                            case .name:
-                                name = try valueDeserializer.deserialize(String.self)
-                            case .age:
-                                age = try valueDeserializer.deserialize(Int.self)
-                            case .unknown:
-                                break
-                            }
+                static func deserialize(from deserializer: consuming some CommonDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> Person {
+                    var structDeserializer = try deserializer.beginStruct()
+                    var name: String?
+                    var age: Int?
+                    while let _field = try structDeserializer.nextField(CommonFields.self) {
+                        switch _field {
+                        case .name:
+                            name = try structDeserializer.nextValue().deserialize(String.self)
+                        case .age:
+                            age = try structDeserializer.nextValue().deserialize(Int.self)
+                        case .unknown:
+                            try structDeserializer.nextValue().skip()
                         }
-                        guard let name else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
-                        }
-                        guard let age else {
-                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'age'")
-                        }
-                        return Person(name: name, age: age)
                     }
+                    try structDeserializer.finish()
+                    guard let name else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                    }
+                    guard let age else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'age'")
+                    }
+                    return Person(name: name, age: age)
                 }
             }
             """,

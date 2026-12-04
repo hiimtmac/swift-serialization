@@ -97,24 +97,21 @@ extension CoordinateFormat: JSONDeserializable {
         }
     }
     
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var features: [CoordinateFeature]? = nil
-            
-            var field: Field = .unknown
-            try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                field = try fieldDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field {
-                case .features: features = try valueDeserializer.deserialize([CoordinateFeature].self)
-                default: return
-                }
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
+        var structDeserializer = try deserializer.beginStruct()
+        var features: [CoordinateFeature]? = nil
+        
+        while let field = try structDeserializer.nextField(Field.self) {
+            switch field {
+            case .features: features = try structDeserializer.nextValue().deserialize([CoordinateFeature].self)
+            default: try structDeserializer.nextValue().skip()
             }
-            guard let features else {
-                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
-            }
-            return .init(features: features)
         }
+        try structDeserializer.finish()
+        guard let features else {
+            throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
+        }
+        return .init(features: features)
     }
 }
 
@@ -148,24 +145,21 @@ extension CoordinateFormat.CoordinateFeature: JSONDeserializable {
         }
     }
     
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var geometry: CoordinateFormat.CoordinateGeometry? = nil
-            
-            var field: Field = .unknown
-            try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                field = try fieldDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field {
-                case .geometry: geometry = try valueDeserializer.deserialize(CoordinateFormat.CoordinateGeometry.self)
-                default: return
-                }
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
+        var structDeserializer = try deserializer.beginStruct()
+        var geometry: CoordinateFormat.CoordinateGeometry? = nil
+        
+        while let field = try structDeserializer.nextField(Field.self) {
+            switch field {
+            case .geometry: geometry = try structDeserializer.nextValue().deserialize(CoordinateFormat.CoordinateGeometry.self)
+            default: try structDeserializer.nextValue().skip()
             }
-            guard let geometry else {
-                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
-            }
-            return .init(geometry: geometry)
         }
+        try structDeserializer.finish()
+        guard let geometry else {
+            throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
+        }
+        return .init(geometry: geometry)
     }
 }
 
@@ -199,24 +193,21 @@ extension CoordinateFormat.CoordinateGeometry: JSONDeserializable {
         }
     }
     
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
-        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-            var coordinates: CoordinateFormat.CoordinateDescription? = nil
-            
-            var field: Field = .unknown
-            try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                field = try fieldDeserializer.deserialize(Field.self)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                switch field {
-                case .coordinates: coordinates = try valueDeserializer.deserialize(CoordinateFormat.CoordinateDescription.self)
-                default: return
-                }
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
+        var structDeserializer = try deserializer.beginStruct()
+        var coordinates: CoordinateFormat.CoordinateDescription? = nil
+        
+        while let field = try structDeserializer.nextField(Field.self) {
+            switch field {
+            case .coordinates: coordinates = try structDeserializer.nextValue().deserialize(CoordinateFormat.CoordinateDescription.self)
+            default: try structDeserializer.nextValue().skip()
             }
-            guard let coordinates else {
-                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
-            }
-            return .init(coordinates: coordinates)
         }
+        try structDeserializer.finish()
+        guard let coordinates else {
+            throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
+        }
+        return .init(coordinates: coordinates)
     }
 }
 
@@ -231,7 +222,7 @@ extension CoordinateFormat.CoordinateGeometry: JSONSerializable {
 }
 
 extension CoordinateFormat.CoordinateDescription: JSONDeserializable {
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         let coordinateLists = try deserializer.deserialize([[Coordinate]].self)
         return .init(coordinateLists: coordinateLists)
     }
@@ -244,7 +235,7 @@ extension CoordinateFormat.CoordinateDescription: JSONSerializable {
 }
 
 extension CoordinateFormat.CoordinateDescription.Coordinate: JSONDeserializable {
-    static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         let coords = try deserializer.deserialize(InlineArray<2, Double>.self)
         return .init(lat: coords[0], long: coords[1])
     }

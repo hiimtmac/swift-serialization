@@ -63,13 +63,13 @@ extension JSONSerializer {
 }
 
 extension Data: JSONDeserializable {
-    public static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    public static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         try deserializer.deserializeBytes(Visitor())
     }
 }
 
 extension Date: JSONDeserializable {
-    public static func deserialize(from deserializer: inout some (JSONDeserializerProtocol & ~Escapable)) throws(DeserializationError) -> Self {
+    public static func deserialize(from deserializer: consuming some (JSONDeserializerProtocol & ~Copyable & ~Escapable)) throws(DeserializationError) -> Self {
         let interval = try deserializer.deserialize(TimeInterval.self)
         return .init(timeIntervalSinceReferenceDate: interval)
     }
@@ -90,7 +90,7 @@ extension Date: JSONSerializable {
 // MARK: CommonRoundTrip Adoption
 
 extension Date: CommonDeserializable {
-    public static func deserialize(from deserializer: inout some (CommonDeserializer & ~Escapable)) throws(DeserializationError) -> Self {
+    public static func deserialize(from deserializer: consuming some (CommonDeserializer & ~Copyable & ~Escapable)) throws(DeserializationError) -> Self {
         let interval = try deserializer.deserialize(TimeInterval.self)
         return .init(timeIntervalSinceReferenceDate: interval)
     }
@@ -106,7 +106,7 @@ extension Data: CommonDeserializable {
         }
     }
 
-    public static func deserialize(from deserializer: inout some (CommonDeserializer & ~Escapable)) throws(DeserializationError) -> Self {
+    public static func deserialize(from deserializer: consuming some (CommonDeserializer & ~Copyable & ~Escapable)) throws(DeserializationError) -> Self {
         try deserializer.deserializeBytes(Visitor())
     }
 }

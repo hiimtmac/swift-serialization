@@ -23,7 +23,7 @@
 ///     let port: UInt16  // deserialized from "8080" instead of 8080
 public protocol CommonDeserializationStrategy {
     associatedtype Value: ~Copyable
-    func deserialize(from deserializer: inout some (CommonDeserializer & ~Escapable)) throws(DeserializationError) -> Value
+    func deserialize(from deserializer: consuming some (CommonDeserializer & ~Copyable & ~Escapable)) throws(DeserializationError) -> Value
 }
 
 /// A strategy for serializing a value into a format-agnostic `CommonSerializer`.
@@ -41,19 +41,17 @@ public protocol CommonSerializationStrategy {
 
 // MARK: - Extension methods for macro-generated code
 
-extension CommonDeserializer where Self: ~Escapable {
+extension CommonDeserializer where Self: ~Copyable & ~Escapable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    @_lifetime(self: copy self)
-    public mutating func deserialize<S: CommonDeserializationStrategy>(using strategy: S) throws(DeserializationError) -> S.Value {
-        try strategy.deserialize(from: &self)
+    public consuming func deserialize<S: CommonDeserializationStrategy>(using strategy: S) throws(DeserializationError) -> S.Value {
+        try strategy.deserialize(from: self)
     }
 
     @_alwaysEmitIntoClient
     @inline(__always)
-    @_lifetime(self: copy self)
-    public mutating func deserialize<S: CommonDeserializationStrategy>(_: S.Value.Type, using strategy: S) throws(DeserializationError) -> S.Value {
-        try strategy.deserialize(from: &self)
+    public consuming func deserialize<S: CommonDeserializationStrategy>(_: S.Value.Type, using strategy: S) throws(DeserializationError) -> S.Value {
+        try strategy.deserialize(from: self)
     }
 }
 

@@ -21,7 +21,7 @@ enum BlackHoleDeserializable {
 
 extension BlackHoleDeserializable: JSONDeserializable {
     @usableFromInline
-    static func deserialize<D>(from deserializer: inout D) throws(DeserializationError) -> BlackHoleDeserializable where D : JSONDeserializerProtocol, D : ~Escapable {
+    static func deserialize<D>(from deserializer: consuming D) throws(DeserializationError) -> BlackHoleDeserializable where D : JSONDeserializerProtocol, D : ~Copyable, D : ~Escapable {
         try deserializer.deserializeAny(BlackHoleVisitor())
     }
 }
@@ -33,22 +33,15 @@ struct BlackHoleVisitor: JSONDeserializationVisitor {
     typealias DeserializedValue = BlackHoleDeserializable
         
     @usableFromInline
-    func visit(deserializer: inout some JSONDictionaryDeserializer & ~Escapable) throws(DeserializationError) -> DeserializedValue {
-        try deserializer.deserializeEachField { _ in
-            // Do nothing.
-        } andValue: { valueDeserializer throws(DeserializationError) in
-            _ = try valueDeserializer.deserialize(BlackHoleDeserializable.self)
-        }
-        
+    func visit(deserializer: inout some JSONDictionaryDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> DeserializedValue {
+        // Values that aren't asked for are skipped.
+        while let _ = try deserializer.nextField() { }
         return .blackhole
     }
     
     @usableFromInline
-    func visit(deserializer: inout some JSONArrayDeserializer & ~Escapable) throws(DeserializationError) -> DeserializedValue {
-        try deserializer.deserializeEachElement { valueDeserializer throws(DeserializationError) in
-            _ = try valueDeserializer.deserialize(BlackHoleDeserializable.self)
-        }
-        
+    func visit(deserializer: inout some JSONArrayDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> DeserializedValue {
+        while let _ = try deserializer.nextElement() { }
         return .blackhole
     }
     
