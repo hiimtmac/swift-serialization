@@ -116,12 +116,12 @@ extension CoordinateFormat: JSONDeserializable {
 }
 
 extension CoordinateFormat: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeDictionary { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(field: Field.features) { valueSerializer throws(SerializationError) in
-                try valueSerializer.serialize(features)
-            }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary()
+        try dictSerializer.serialize(field: Field.features) { valueSerializer throws(SerializationError) in
+            try valueSerializer.serialize(features)
         }
+        try dictSerializer.finish()
     }
 }
 
@@ -164,12 +164,12 @@ extension CoordinateFormat.CoordinateFeature: JSONDeserializable {
 }
 
 extension CoordinateFormat.CoordinateFeature: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeDictionary { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(field: Field.geometry) { valueSerializer throws(SerializationError) in
-                try valueSerializer.serialize(geometry)
-            }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary()
+        try dictSerializer.serialize(field: Field.geometry) { valueSerializer throws(SerializationError) in
+            try valueSerializer.serialize(geometry)
         }
+        try dictSerializer.finish()
     }
 }
 
@@ -212,12 +212,12 @@ extension CoordinateFormat.CoordinateGeometry: JSONDeserializable {
 }
 
 extension CoordinateFormat.CoordinateGeometry: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeDictionary { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(field: Field.coordinates) { valueSerializer throws(SerializationError) in
-                try valueSerializer.serialize(coordinates)
-            }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary()
+        try dictSerializer.serialize(field: Field.coordinates) { valueSerializer throws(SerializationError) in
+            try valueSerializer.serialize(coordinates)
         }
+        try dictSerializer.finish()
     }
 }
 
@@ -229,7 +229,7 @@ extension CoordinateFormat.CoordinateDescription: JSONDeserializable {
 }
 
 extension CoordinateFormat.CoordinateDescription: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
         try serializer.serialize(coordinateLists)
     }
 }
@@ -242,11 +242,11 @@ extension CoordinateFormat.CoordinateDescription.Coordinate: JSONDeserializable 
 }
 
 extension CoordinateFormat.CoordinateDescription.Coordinate: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeArray(elementCount: 2) { arraySerializer throws(SerializationError) in
-            try arraySerializer.serialize(lat)
-            try arraySerializer.serialize(long)
-        }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var arraySerializer = try serializer.beginArray(elementCount: 2)
+        try arraySerializer.serialize(lat)
+        try arraySerializer.serialize(long)
+        try arraySerializer.finish()
     }
 }
 

@@ -49,11 +49,11 @@ extension Indices: Encodable, Decodable {
 }
 
 extension Indices: JSONSerializable {
-    public func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeArray(elementCount: 2) { arraySerializer throws(SerializationError) in
-            try arraySerializer.serialize(_0)
-            try arraySerializer.serialize(_1)
-        }
+    public func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var arraySerializer = try serializer.beginArray(elementCount: 2)
+        try arraySerializer.serialize(_0)
+        try arraySerializer.serialize(_1)
+        try arraySerializer.finish()
     }
 }
 
@@ -106,9 +106,10 @@ extension IntString: JSONDeserializable {
 }
 
 extension IntString: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var serializer: Optional = serializer // Closures can't consume a captured parameter.
         try integer.withDecimalDescriptionSpan { span throws(SerializationError) in
-            try serializer.serializeString(UTF8Span(unchecked: span, isKnownASCII: true))
+            try serializer.take()!.serializeString(UTF8Span(unchecked: span, isKnownASCII: true))
         }
     }
 }
@@ -166,11 +167,11 @@ extension Twitter: JSONDeserializable {
 }
 
 extension Twitter: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeDictionary { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(field: Field.statuses, value: statuses)
-            try dictSerializer.serialize(field: Field.search_metadata, value: search_metadata)
-        }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary()
+        try dictSerializer.serialize(field: Field.statuses, value: statuses)
+        try dictSerializer.serialize(field: Field.search_metadata, value: search_metadata)
+        try dictSerializer.finish()
     }
 }
 
@@ -593,10 +594,10 @@ extension Status: JSONSerializable {
         try dictionary.serialize(field: Field.lang, value: lang)
     }
     
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeDictionary { dictSerializer throws(SerializationError) in
-            try self.serialize(to: &dictSerializer)
-        }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary()
+        try self.serialize(to: &dictSerializer)
+        try dictSerializer.finish()
     }
 }
 
@@ -658,11 +659,11 @@ extension Metadata: JSONDeserializable {
 }
 
 extension Metadata: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeDictionary { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(field: Field.result_type, value: result_type)
-            try dictSerializer.serialize(field: Field.iso_language_code, value: iso_language_code)
-        }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary()
+        try dictSerializer.serialize(field: Field.result_type, value: result_type)
+        try dictSerializer.serialize(field: Field.iso_language_code, value: iso_language_code)
+        try dictSerializer.finish()
     }
 }
 
@@ -1165,49 +1166,49 @@ extension User: JSONDeserializable {
 
 
 extension User: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeDictionary { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(field: Field.id, value: id)
-            try dictSerializer.serialize(field: Field.id_str, value: id_str)
-            try dictSerializer.serialize(field: Field.name, value: name)
-            try dictSerializer.serialize(field: Field.screen_name, value: screen_name)
-            try dictSerializer.serialize(field: Field.location, value: location)
-            try dictSerializer.serialize(field: Field.description, value: description)
-            try dictSerializer.serialize(field: Field.url, value: url)
-            try dictSerializer.serialize(field: Field.entities, value: entities)
-            try dictSerializer.serialize(field: Field.protected, value: protected)
-            try dictSerializer.serialize(field: Field.followers_count, value: followers_count)
-            try dictSerializer.serialize(field: Field.friends_count, value: friends_count)
-            try dictSerializer.serialize(field: Field.listed_count, value: listed_count)
-            try dictSerializer.serialize(field: Field.created_at, value: created_at)
-            try dictSerializer.serialize(field: Field.favourites_count, value: favourites_count)
-            try dictSerializer.serialize(field: Field.utc_offset, value: utc_offset)
-            try dictSerializer.serialize(field: Field.time_zone, value: time_zone)
-            try dictSerializer.serialize(field: Field.geo_enabled, value: geo_enabled)
-            try dictSerializer.serialize(field: Field.verified, value: verified)
-            try dictSerializer.serialize(field: Field.statuses_count, value: statuses_count)
-            try dictSerializer.serialize(field: Field.lang, value: lang)
-            try dictSerializer.serialize(field: Field.contributors_enabled, value: contributors_enabled)
-            try dictSerializer.serialize(field: Field.is_translator, value: is_translator)
-            try dictSerializer.serialize(field: Field.is_translation_enabled, value: is_translation_enabled)
-            try dictSerializer.serialize(field: Field.profile_background_color, value: profile_background_color)
-            try dictSerializer.serialize(field: Field.profile_background_image_url, value: profile_background_image_url)
-            try dictSerializer.serialize(field: Field.profile_background_image_url_https, value: profile_background_image_url_https)
-            try dictSerializer.serialize(field: Field.profile_background_tile, value: profile_background_tile)
-            try dictSerializer.serialize(field: Field.profile_image_url, value: profile_image_url)
-            try dictSerializer.serialize(field: Field.profile_image_url_https, value: profile_image_url_https)
-            try dictSerializer.serialize(field: Field.profile_banner_url, value: profile_banner_url)
-            try dictSerializer.serialize(field: Field.profile_link_color, value: profile_link_color)
-            try dictSerializer.serialize(field: Field.profile_sidebar_border_color, value: profile_sidebar_border_color)
-            try dictSerializer.serialize(field: Field.profile_sidebar_fill_color, value: profile_sidebar_fill_color)
-            try dictSerializer.serialize(field: Field.profile_text_color, value: profile_text_color)
-            try dictSerializer.serialize(field: Field.profile_use_background_image, value: profile_use_background_image)
-            try dictSerializer.serialize(field: Field.default_profile, value: default_profile)
-            try dictSerializer.serialize(field: Field.default_profile_image, value: default_profile_image)
-            try dictSerializer.serialize(field: Field.following, value: following)
-            try dictSerializer.serialize(field: Field.follow_request_sent, value: follow_request_sent)
-            try dictSerializer.serialize(field: Field.notifications, value: notifications)
-        }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary()
+        try dictSerializer.serialize(field: Field.id, value: id)
+        try dictSerializer.serialize(field: Field.id_str, value: id_str)
+        try dictSerializer.serialize(field: Field.name, value: name)
+        try dictSerializer.serialize(field: Field.screen_name, value: screen_name)
+        try dictSerializer.serialize(field: Field.location, value: location)
+        try dictSerializer.serialize(field: Field.description, value: description)
+        try dictSerializer.serialize(field: Field.url, value: url)
+        try dictSerializer.serialize(field: Field.entities, value: entities)
+        try dictSerializer.serialize(field: Field.protected, value: protected)
+        try dictSerializer.serialize(field: Field.followers_count, value: followers_count)
+        try dictSerializer.serialize(field: Field.friends_count, value: friends_count)
+        try dictSerializer.serialize(field: Field.listed_count, value: listed_count)
+        try dictSerializer.serialize(field: Field.created_at, value: created_at)
+        try dictSerializer.serialize(field: Field.favourites_count, value: favourites_count)
+        try dictSerializer.serialize(field: Field.utc_offset, value: utc_offset)
+        try dictSerializer.serialize(field: Field.time_zone, value: time_zone)
+        try dictSerializer.serialize(field: Field.geo_enabled, value: geo_enabled)
+        try dictSerializer.serialize(field: Field.verified, value: verified)
+        try dictSerializer.serialize(field: Field.statuses_count, value: statuses_count)
+        try dictSerializer.serialize(field: Field.lang, value: lang)
+        try dictSerializer.serialize(field: Field.contributors_enabled, value: contributors_enabled)
+        try dictSerializer.serialize(field: Field.is_translator, value: is_translator)
+        try dictSerializer.serialize(field: Field.is_translation_enabled, value: is_translation_enabled)
+        try dictSerializer.serialize(field: Field.profile_background_color, value: profile_background_color)
+        try dictSerializer.serialize(field: Field.profile_background_image_url, value: profile_background_image_url)
+        try dictSerializer.serialize(field: Field.profile_background_image_url_https, value: profile_background_image_url_https)
+        try dictSerializer.serialize(field: Field.profile_background_tile, value: profile_background_tile)
+        try dictSerializer.serialize(field: Field.profile_image_url, value: profile_image_url)
+        try dictSerializer.serialize(field: Field.profile_image_url_https, value: profile_image_url_https)
+        try dictSerializer.serialize(field: Field.profile_banner_url, value: profile_banner_url)
+        try dictSerializer.serialize(field: Field.profile_link_color, value: profile_link_color)
+        try dictSerializer.serialize(field: Field.profile_sidebar_border_color, value: profile_sidebar_border_color)
+        try dictSerializer.serialize(field: Field.profile_sidebar_fill_color, value: profile_sidebar_fill_color)
+        try dictSerializer.serialize(field: Field.profile_text_color, value: profile_text_color)
+        try dictSerializer.serialize(field: Field.profile_use_background_image, value: profile_use_background_image)
+        try dictSerializer.serialize(field: Field.default_profile, value: default_profile)
+        try dictSerializer.serialize(field: Field.default_profile_image, value: default_profile_image)
+        try dictSerializer.serialize(field: Field.following, value: following)
+        try dictSerializer.serialize(field: Field.follow_request_sent, value: follow_request_sent)
+        try dictSerializer.serialize(field: Field.notifications, value: notifications)
+        try dictSerializer.finish()
     }
 }
 
@@ -1267,11 +1268,11 @@ extension UserEntities: JSONDeserializable {
 }
 
 extension UserEntities: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeDictionary { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(field: Field.url, value: url)
-            try dictSerializer.serialize(field: Field.description, value: description)
-        }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary()
+        try dictSerializer.serialize(field: Field.url, value: url)
+        try dictSerializer.serialize(field: Field.description, value: description)
+        try dictSerializer.finish()
     }
 }
 
@@ -1326,10 +1327,10 @@ extension UserUrl: JSONDeserializable {
 }
 
 extension UserUrl: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeDictionary { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(field: Field.urls, value: urls)
-        }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary()
+        try dictSerializer.serialize(field: Field.urls, value: urls)
+        try dictSerializer.finish()
     }
 }
 
@@ -1404,13 +1405,13 @@ extension Url: JSONDeserializable {
 }
 
 extension Url: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeDictionary { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(field: Field.url, value: url)
-            try dictSerializer.serialize(field: Field.expanded_url, value: expanded_url)
-            try dictSerializer.serialize(field: Field.display_url, value: display_url)
-            try dictSerializer.serialize(field: Field.indices, value: indices)
-        }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary()
+        try dictSerializer.serialize(field: Field.url, value: url)
+        try dictSerializer.serialize(field: Field.expanded_url, value: expanded_url)
+        try dictSerializer.serialize(field: Field.display_url, value: display_url)
+        try dictSerializer.serialize(field: Field.indices, value: indices)
+        try dictSerializer.finish()
     }
 }
 
@@ -1464,10 +1465,10 @@ extension UserEntitiesDescription: JSONDeserializable {
 }
 
 extension UserEntitiesDescription: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeDictionary { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(field: Field.urls, value: urls)
-        }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary()
+        try dictSerializer.serialize(field: Field.urls, value: urls)
+        try dictSerializer.finish()
     }
 }
 
@@ -1615,14 +1616,14 @@ extension StatusEntities: JSONDeserializable {
 }
 
 extension StatusEntities: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeDictionary { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(field: Field.hashtags, value: hashtags)
-            try dictSerializer.serialize(field: Field.symbols, value: symbols)
-            try dictSerializer.serialize(field: Field.urls, value: urls)
-            try dictSerializer.serialize(field: Field.user_mentions, value: user_mentions)
-            try dictSerializer.serialize(field: Field.media, value: media)
-        }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary()
+        try dictSerializer.serialize(field: Field.hashtags, value: hashtags)
+        try dictSerializer.serialize(field: Field.symbols, value: symbols)
+        try dictSerializer.serialize(field: Field.urls, value: urls)
+        try dictSerializer.serialize(field: Field.user_mentions, value: user_mentions)
+        try dictSerializer.serialize(field: Field.media, value: media)
+        try dictSerializer.finish()
     }
 }
 
@@ -1684,11 +1685,11 @@ extension Hashtag: JSONDeserializable {
 }
 
 extension Hashtag: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeDictionary { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(field: Field.text, value: text)
-            try dictSerializer.serialize(field: Field.indices, value: indices)
-        }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary()
+        try dictSerializer.serialize(field: Field.text, value: text)
+        try dictSerializer.serialize(field: Field.indices, value: indices)
+        try dictSerializer.finish()
     }
 }
 
@@ -1770,14 +1771,14 @@ extension UserMention: JSONDeserializable {
 }
 
 extension UserMention: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeDictionary { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(field: Field.screen_name, value: screen_name)
-            try dictSerializer.serialize(field: Field.name, value: name)
-            try dictSerializer.serialize(field: Field.id, value: id)
-            try dictSerializer.serialize(field: Field.id_str, value: id_str)
-            try dictSerializer.serialize(field: Field.indices, value: indices)
-        }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary()
+        try dictSerializer.serialize(field: Field.screen_name, value: screen_name)
+        try dictSerializer.serialize(field: Field.name, value: name)
+        try dictSerializer.serialize(field: Field.id, value: id)
+        try dictSerializer.serialize(field: Field.id_str, value: id_str)
+        try dictSerializer.serialize(field: Field.indices, value: indices)
+        try dictSerializer.finish()
     }
 }
 
@@ -1997,21 +1998,21 @@ extension Media: JSONDeserializable {
 }
 
 extension Media: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeDictionary { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(field: Field.id) { ve throws(SerializationError) in try ve.serialize(id) }
-            try dictSerializer.serialize(field: Field.id_str) { ve throws(SerializationError) in try ve.serialize(id_str) }
-            try dictSerializer.serialize(field: Field.indices) { ve throws(SerializationError) in try ve.serialize(indices) }
-            try dictSerializer.serialize(field: Field.media_url) { ve throws(SerializationError) in try ve.serialize(media_url) }
-            try dictSerializer.serialize(field: Field.media_url_https) { ve throws(SerializationError) in try ve.serialize(media_url_https) }
-            try dictSerializer.serialize(field: Field.url) { ve throws(SerializationError) in try ve.serialize(url) }
-            try dictSerializer.serialize(field: Field.display_url) { ve throws(SerializationError) in try ve.serialize(display_url) }
-            try dictSerializer.serialize(field: Field.expanded_url) { ve throws(SerializationError) in try ve.serialize(expanded_url) }
-            try dictSerializer.serialize(field: Field.type) { ve throws(SerializationError) in try ve.serialize(type) }
-            try dictSerializer.serialize(field: Field.sizes) { ve throws(SerializationError) in try ve.serialize(sizes) }
-            try dictSerializer.serialize(field: Field.source_status_id) { ve throws(SerializationError) in try ve.serialize(source_status_id) }
-            try dictSerializer.serialize(field: Field.source_status_id_str) { ve throws(SerializationError) in try ve.serialize(source_status_id_str) }
-        }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary()
+        try dictSerializer.serialize(field: Field.id) { ve throws(SerializationError) in try ve.serialize(id) }
+        try dictSerializer.serialize(field: Field.id_str) { ve throws(SerializationError) in try ve.serialize(id_str) }
+        try dictSerializer.serialize(field: Field.indices) { ve throws(SerializationError) in try ve.serialize(indices) }
+        try dictSerializer.serialize(field: Field.media_url) { ve throws(SerializationError) in try ve.serialize(media_url) }
+        try dictSerializer.serialize(field: Field.media_url_https) { ve throws(SerializationError) in try ve.serialize(media_url_https) }
+        try dictSerializer.serialize(field: Field.url) { ve throws(SerializationError) in try ve.serialize(url) }
+        try dictSerializer.serialize(field: Field.display_url) { ve throws(SerializationError) in try ve.serialize(display_url) }
+        try dictSerializer.serialize(field: Field.expanded_url) { ve throws(SerializationError) in try ve.serialize(expanded_url) }
+        try dictSerializer.serialize(field: Field.type) { ve throws(SerializationError) in try ve.serialize(type) }
+        try dictSerializer.serialize(field: Field.sizes) { ve throws(SerializationError) in try ve.serialize(sizes) }
+        try dictSerializer.serialize(field: Field.source_status_id) { ve throws(SerializationError) in try ve.serialize(source_status_id) }
+        try dictSerializer.serialize(field: Field.source_status_id_str) { ve throws(SerializationError) in try ve.serialize(source_status_id_str) }
+        try dictSerializer.finish()
     }
 }
 
@@ -2083,13 +2084,13 @@ extension Sizes: JSONDeserializable {
 }
 
 extension Sizes: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeDictionary(pairCount: 4) { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(field: Field.medium) { ve throws(SerializationError) in try ve.serialize(medium) }
-            try dictSerializer.serialize(field: Field.small) { ve throws(SerializationError) in try ve.serialize(small) }
-            try dictSerializer.serialize(field: Field.thumb) { ve throws(SerializationError) in try ve.serialize(thumb) }
-            try dictSerializer.serialize(field: Field.large) { ve throws(SerializationError) in try ve.serialize(large) }
-        }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary(pairCount: 4)
+        try dictSerializer.serialize(field: Field.medium) { ve throws(SerializationError) in try ve.serialize(medium) }
+        try dictSerializer.serialize(field: Field.small) { ve throws(SerializationError) in try ve.serialize(small) }
+        try dictSerializer.serialize(field: Field.thumb) { ve throws(SerializationError) in try ve.serialize(thumb) }
+        try dictSerializer.serialize(field: Field.large) { ve throws(SerializationError) in try ve.serialize(large) }
+        try dictSerializer.finish()
     }
 }
 
@@ -2213,12 +2214,12 @@ extension Size: JSONDeserializable {
 }
 
 extension Size: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeDictionary(pairCount: 3) { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(field: Field.h) { ve throws(SerializationError) in try ve.serialize(h) }
-            try dictSerializer.serialize(field: Field.w) { ve throws(SerializationError) in try ve.serialize(w) }
-            try dictSerializer.serialize(field: Field.resize) { ve throws(SerializationError) in try ve.serialize(resize) }
-        }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary(pairCount: 3)
+        try dictSerializer.serialize(field: Field.h) { ve throws(SerializationError) in try ve.serialize(h) }
+        try dictSerializer.serialize(field: Field.w) { ve throws(SerializationError) in try ve.serialize(w) }
+        try dictSerializer.serialize(field: Field.resize) { ve throws(SerializationError) in try ve.serialize(resize) }
+        try dictSerializer.finish()
     }
 }
 
@@ -2268,7 +2269,7 @@ extension Resize: JSONDeserializable {
 }
 
 extension Resize: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
         switch self {
         case .fit: try serializer.serialize("fit")
         case .crop: try serializer.serialize("crop")
@@ -2379,18 +2380,18 @@ extension SearchMetadata: JSONDeserializable {
 }
 
 extension SearchMetadata: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeDictionary { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(field: Field.completed_in) { ve throws(SerializationError) in try ve.serialize(completed_in) }
-            try dictSerializer.serialize(field: Field.max_id) { ve throws(SerializationError) in try ve.serialize(max_id) }
-            try dictSerializer.serialize(field: Field.max_id_str) { ve throws(SerializationError) in try ve.serialize(max_id_str) }
-            try dictSerializer.serialize(field: Field.next_results) { ve throws(SerializationError) in try ve.serialize(next_results) }
-            try dictSerializer.serialize(field: Field.query) { ve throws(SerializationError) in try ve.serialize(query) }
-            try dictSerializer.serialize(field: Field.refresh_url) { ve throws(SerializationError) in try ve.serialize(refresh_url) }
-            try dictSerializer.serialize(field: Field.count) { ve throws(SerializationError) in try ve.serialize(count) }
-            try dictSerializer.serialize(field: Field.since_id) { ve throws(SerializationError) in try ve.serialize(since_id) }
-            try dictSerializer.serialize(field: Field.since_id_str) { ve throws(SerializationError) in try ve.serialize(since_id_str) }
-        }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary()
+        try dictSerializer.serialize(field: Field.completed_in) { ve throws(SerializationError) in try ve.serialize(completed_in) }
+        try dictSerializer.serialize(field: Field.max_id) { ve throws(SerializationError) in try ve.serialize(max_id) }
+        try dictSerializer.serialize(field: Field.max_id_str) { ve throws(SerializationError) in try ve.serialize(max_id_str) }
+        try dictSerializer.serialize(field: Field.next_results) { ve throws(SerializationError) in try ve.serialize(next_results) }
+        try dictSerializer.serialize(field: Field.query) { ve throws(SerializationError) in try ve.serialize(query) }
+        try dictSerializer.serialize(field: Field.refresh_url) { ve throws(SerializationError) in try ve.serialize(refresh_url) }
+        try dictSerializer.serialize(field: Field.count) { ve throws(SerializationError) in try ve.serialize(count) }
+        try dictSerializer.serialize(field: Field.since_id) { ve throws(SerializationError) in try ve.serialize(since_id) }
+        try dictSerializer.serialize(field: Field.since_id_str) { ve throws(SerializationError) in try ve.serialize(since_id_str) }
+        try dictSerializer.finish()
     }
 }
 
@@ -2458,7 +2459,7 @@ extension LanguageCode: JSONDeserializable {
 }
 
 extension LanguageCode: JSONSerializable {
-    public func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+    public func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
         let str = switch self {
         case .zh_cn: "zh-cn"
         case .en: "en"
@@ -2512,7 +2513,9 @@ extension ResultType: JSONDeserializable {
 }
 
 extension ResultType: JSONSerializable {
-    public func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+    public func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
         try serializer.serialize("recent")
     }
 }
+
+

@@ -13,141 +13,150 @@
 // MARK: CommonSerializable primitive types
 
 extension String: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         try serializer.serialize(self)
     }
 }
 
 extension Int: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         try serializer.serialize(self)
     }
 }
 
 extension Int8: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         try serializer.serialize(self)
     }
 }
 
 extension Int16: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         try serializer.serialize(self)
     }
 }
 
 extension Int32: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         try serializer.serialize(self)
     }
 }
 
 extension Int64: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         try serializer.serialize(self)
     }
 }
 
 extension Int128: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         try serializer.serialize(self)
     }
 }
 
 extension UInt: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         try serializer.serialize(self)
     }
 }
 
 extension UInt8: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         try serializer.serialize(self)
     }
 }
 
 extension UInt16: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         try serializer.serialize(self)
     }
 }
 
 extension UInt32: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         try serializer.serialize(self)
     }
 }
 
 extension UInt64: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         try serializer.serialize(self)
     }
 }
 
 extension UInt128: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         try serializer.serialize(self)
     }
 }
 
 extension Float: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         try serializer.serialize(self)
     }
 }
 
 #if !((os(macOS) || targetEnvironment(macCatalyst)) && arch(x86_64)) // Float16 is unavailable on Intel Macs
 extension Float16: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         try serializer.serialize(self)
     }
 }
 #endif
 
 extension Double: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         try serializer.serialize(self)
     }
 }
 
 extension Bool: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         try serializer.serialize(self)
     }
 }
 
 extension Dictionary: CommonSerializable where Key: StructureKeyRepresentable, Value: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         try serializer.serializeDictionary(self)
     }
 }
 
 extension Array: CommonSerializable where Element: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serialize(self.span)
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        let span = self.span
+        var array = try serializer.beginArray(elementCount: span.count)
+        try array.serializeElements(span)
+        try array.finish()
     }
 }
 
 extension ContiguousArray: CommonSerializable where Element: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serialize(self.span)
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        let span = self.span
+        var array = try serializer.beginArray(elementCount: span.count)
+        try array.serializeElements(span)
+        try array.finish()
     }
 }
 
 #if compiler(>=6.4)
 @available(anyAppleOS 27.0, *)
 extension UniqueArray: CommonSerializable where Element: CommonSerializable & ~Copyable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serialize(self.span)
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        let span = self.span
+        var array = try serializer.beginArray(elementCount: span.count)
+        try array.serializeElements(span)
+        try array.finish()
     }
 }
 #endif
 
 extension Optional: CommonSerializable where Wrapped: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         switch self {
         case .none: try serializer.serializeNil()
-        case .some(let wrapped): try wrapped.serialize(to: &serializer)
+        case .some(let wrapped): try wrapped.serialize(to: serializer)
         }
     }
 }
@@ -157,7 +166,7 @@ extension Optional: CommonSerializable where Wrapped: CommonSerializable {
 extension RawRepresentable where Self: CommonSerializable, RawValue: CommonSerializable {
     @inline(__always)
     @_alwaysEmitIntoClient
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         try serializer.serialize(rawValue)
     }
 }
@@ -167,25 +176,28 @@ extension RawRepresentable where Self: CommonSerializable, RawValue: CommonSeria
 extension InlineArray: CommonSerializable where Element: CommonSerializable & ~Copyable {
     @inline(__always)
     @_alwaysEmitIntoClient
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serialize(self.span)
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        let span = self.span
+        var array = try serializer.beginArray(elementCount: span.count)
+        try array.serializeElements(span)
+        try array.finish()
     }
 }
 
 extension Range: CommonSerializable where Bound: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeArray(elementCount: 2) { arraySerializer throws(SerializationError) in
-            try arraySerializer.serialize(lowerBound)
-            try arraySerializer.serialize(upperBound)
-        }
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var arraySerializer = try serializer.beginArray(elementCount: 2)
+        try arraySerializer.serialize(lowerBound)
+        try arraySerializer.serialize(upperBound)
+        try arraySerializer.finish()
     }
 }
 
 extension PartialRangeUpTo: CommonSerializable where Bound: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeArray(elementCount: 1) { arraySerializer throws(SerializationError) in
-            try arraySerializer.serialize(upperBound)
-        }
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var arraySerializer = try serializer.beginArray(elementCount: 1)
+        try arraySerializer.serialize(upperBound)
+        try arraySerializer.finish()
     }
 }
 

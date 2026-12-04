@@ -39,7 +39,7 @@ public protocol JSONDeserializationStrategy {
 /// implementation here only when you need JSON-specific behavior.
 public protocol JSONSerializationStrategy {
     associatedtype Value: ~Copyable
-    func serialize(_ value: borrowing Value, to serializer: inout JSONDirectSerializer) throws(SerializationError)
+    func serialize(_ value: borrowing Value, to serializer: consuming JSONDirectSerializer) throws(SerializationError)
 }
 
 // MARK: JSON-specialized overloads
@@ -66,13 +66,13 @@ extension JSONDeserializerProtocol where Self: ~Copyable & ~Escapable {
 extension JSONDirectSerializer {
     @_alwaysEmitIntoClient
     @inline(__always)
-    public mutating func serialize<S: JSONSerializationStrategy>(_ value: borrowing S.Value, using strategy: S) throws(SerializationError) {
-        try strategy.serialize(value, to: &self)
+    public consuming func serialize<S: JSONSerializationStrategy>(_ value: borrowing S.Value, using strategy: S) throws(SerializationError) {
+        try strategy.serialize(value, to: self)
     }
 
     @_alwaysEmitIntoClient
     @inline(__always)
-    public mutating func serialize<S: JSONSerializationStrategy>(_ value: borrowing S.Value, as: S.Value.Type, using strategy: S) throws(SerializationError) {
-        try strategy.serialize(value, to: &self)
+    public consuming func serialize<S: JSONSerializationStrategy>(_ value: borrowing S.Value, as: S.Value.Type, using strategy: S) throws(SerializationError) {
+        try strategy.serialize(value, to: self)
     }
 }

@@ -102,7 +102,7 @@ struct RGBColor {
 }
 
 extension RGBColor: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         func hex(_ value: UInt8) -> String {
             let digits = String(value, radix: 16, uppercase: true)
             return digits.count == 1 ? "0" + digits : digits
@@ -130,7 +130,7 @@ Swift Serialization includes strategies such as `.losslessStringConversion`, whi
 
 ```swift
 struct SecondsStrategy: CommonSerializationStrategy, CommonDeserializationStrategy {
-    func serialize(_ value: borrowing Duration, to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    func serialize(_ value: borrowing Duration, to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         let parts = value.components
         try serializer.serialize(Double(parts.seconds) + Double(parts.attoseconds) / 1e18)
     }

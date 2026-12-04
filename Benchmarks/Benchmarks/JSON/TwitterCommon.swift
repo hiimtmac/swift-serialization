@@ -52,9 +52,10 @@ extension IntString: CommonDeserializable {
 }
 
 extension IntString: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var serializer: Optional = serializer // Closures can't consume a captured parameter.
         try integer.withDecimalDescriptionSpan { span throws(SerializationError) in
-            try serializer.serializeString(UTF8Span(unchecked: span, isKnownASCII: true))
+            try serializer.take()!.serializeString(UTF8Span(unchecked: span, isKnownASCII: true))
         }
     }
 }
@@ -79,11 +80,11 @@ extension Twitter: CommonDeserializable {
 }
 
 extension Twitter: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
-            try structSerializer.serialize(field: Field.statuses, value: statuses)
-            try structSerializer.serialize(field: Field.search_metadata, value: search_metadata)
-        }
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var structSerializer = try serializer.beginStruct(fieldCount: 2)
+        try structSerializer.serialize(field: Field.statuses, value: statuses)
+        try structSerializer.serialize(field: Field.search_metadata, value: search_metadata)
+        try structSerializer.finish()
     }
 }
 
@@ -174,30 +175,30 @@ extension Status.Field: SerializationField {
 }
 
 extension Status: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeStruct(fieldCount: 21) { structSerializer throws(SerializationError) in
-            try structSerializer.serialize(field: Field.metadata, value: metadata)
-            try structSerializer.serialize(field: Field.created_at, value: created_at)
-            try structSerializer.serialize(field: Field.id, value: id)
-            try structSerializer.serialize(field: Field.id_str, value: id_str)
-            try structSerializer.serialize(field: Field.text, value: text)
-            try structSerializer.serialize(field: Field.source, value: source)
-            try structSerializer.serialize(field: Field.truncated, value: truncated)
-            try structSerializer.serialize(field: Field.in_reply_to_status_id, value: in_reply_to_status_id)
-            try structSerializer.serialize(field: Field.in_reply_to_status_id_str, value: in_reply_to_status_id_str)
-            try structSerializer.serialize(field: Field.in_reply_to_user_id, value: in_reply_to_user_id)
-            try structSerializer.serialize(field: Field.in_reply_to_user_id_str, value: in_reply_to_user_id_str)
-            try structSerializer.serialize(field: Field.in_reply_to_screen_name, value: in_reply_to_screen_name)
-            try structSerializer.serialize(field: Field.user, value: user)
-            try structSerializer.serialize(field: Field.retweeted_status, value: retweeted_status)
-            try structSerializer.serialize(field: Field.retweet_count, value: retweet_count)
-            try structSerializer.serialize(field: Field.favorite_count, value: favorite_count)
-            try structSerializer.serialize(field: Field.entities, value: entities)
-            try structSerializer.serialize(field: Field.favorited, value: favorited)
-            try structSerializer.serialize(field: Field.retweeted, value: retweeted)
-            try structSerializer.serialize(field: Field.possibly_sensitive, value: possibly_sensitive)
-            try structSerializer.serialize(field: Field.lang, value: lang)
-        }
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var structSerializer = try serializer.beginStruct(fieldCount: 21)
+        try structSerializer.serialize(field: Field.metadata, value: metadata)
+        try structSerializer.serialize(field: Field.created_at, value: created_at)
+        try structSerializer.serialize(field: Field.id, value: id)
+        try structSerializer.serialize(field: Field.id_str, value: id_str)
+        try structSerializer.serialize(field: Field.text, value: text)
+        try structSerializer.serialize(field: Field.source, value: source)
+        try structSerializer.serialize(field: Field.truncated, value: truncated)
+        try structSerializer.serialize(field: Field.in_reply_to_status_id, value: in_reply_to_status_id)
+        try structSerializer.serialize(field: Field.in_reply_to_status_id_str, value: in_reply_to_status_id_str)
+        try structSerializer.serialize(field: Field.in_reply_to_user_id, value: in_reply_to_user_id)
+        try structSerializer.serialize(field: Field.in_reply_to_user_id_str, value: in_reply_to_user_id_str)
+        try structSerializer.serialize(field: Field.in_reply_to_screen_name, value: in_reply_to_screen_name)
+        try structSerializer.serialize(field: Field.user, value: user)
+        try structSerializer.serialize(field: Field.retweeted_status, value: retweeted_status)
+        try structSerializer.serialize(field: Field.retweet_count, value: retweet_count)
+        try structSerializer.serialize(field: Field.favorite_count, value: favorite_count)
+        try structSerializer.serialize(field: Field.entities, value: entities)
+        try structSerializer.serialize(field: Field.favorited, value: favorited)
+        try structSerializer.serialize(field: Field.retweeted, value: retweeted)
+        try structSerializer.serialize(field: Field.possibly_sensitive, value: possibly_sensitive)
+        try structSerializer.serialize(field: Field.lang, value: lang)
+        try structSerializer.finish()
     }
 }
 
@@ -226,11 +227,11 @@ extension Metadata.Field: SerializationField {
 }
 
 extension Metadata: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
-            try structSerializer.serialize(field: Field.result_type, value: result_type)
-            try structSerializer.serialize(field: Field.iso_language_code, value: iso_language_code)
-        }
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var structSerializer = try serializer.beginStruct(fieldCount: 2)
+        try structSerializer.serialize(field: Field.result_type, value: result_type)
+        try structSerializer.serialize(field: Field.iso_language_code, value: iso_language_code)
+        try structSerializer.finish()
     }
 }
 
@@ -337,49 +338,49 @@ extension User.Field: SerializationField {
 }
 
 extension User: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeStruct(fieldCount: 40) { structSerializer throws(SerializationError) in
-            try structSerializer.serialize(field: Field.id, value: id)
-            try structSerializer.serialize(field: Field.id_str, value: id_str)
-            try structSerializer.serialize(field: Field.name, value: name)
-            try structSerializer.serialize(field: Field.screen_name, value: screen_name)
-            try structSerializer.serialize(field: Field.location, value: location)
-            try structSerializer.serialize(field: Field.description, value: description)
-            try structSerializer.serialize(field: Field.url, value: url)
-            try structSerializer.serialize(field: Field.entities, value: entities)
-            try structSerializer.serialize(field: Field.protected, value: protected)
-            try structSerializer.serialize(field: Field.followers_count, value: followers_count)
-            try structSerializer.serialize(field: Field.friends_count, value: friends_count)
-            try structSerializer.serialize(field: Field.listed_count, value: listed_count)
-            try structSerializer.serialize(field: Field.created_at, value: created_at)
-            try structSerializer.serialize(field: Field.favourites_count, value: favourites_count)
-            try structSerializer.serialize(field: Field.utc_offset, value: utc_offset)
-            try structSerializer.serialize(field: Field.time_zone, value: time_zone)
-            try structSerializer.serialize(field: Field.geo_enabled, value: geo_enabled)
-            try structSerializer.serialize(field: Field.verified, value: verified)
-            try structSerializer.serialize(field: Field.statuses_count, value: statuses_count)
-            try structSerializer.serialize(field: Field.lang, value: lang)
-            try structSerializer.serialize(field: Field.contributors_enabled, value: contributors_enabled)
-            try structSerializer.serialize(field: Field.is_translator, value: is_translator)
-            try structSerializer.serialize(field: Field.is_translation_enabled, value: is_translation_enabled)
-            try structSerializer.serialize(field: Field.profile_background_color, value: profile_background_color)
-            try structSerializer.serialize(field: Field.profile_background_image_url, value: profile_background_image_url)
-            try structSerializer.serialize(field: Field.profile_background_image_url_https, value: profile_background_image_url_https)
-            try structSerializer.serialize(field: Field.profile_background_tile, value: profile_background_tile)
-            try structSerializer.serialize(field: Field.profile_image_url, value: profile_image_url)
-            try structSerializer.serialize(field: Field.profile_image_url_https, value: profile_image_url_https)
-            try structSerializer.serialize(field: Field.profile_banner_url, value: profile_banner_url)
-            try structSerializer.serialize(field: Field.profile_link_color, value: profile_link_color)
-            try structSerializer.serialize(field: Field.profile_sidebar_border_color, value: profile_sidebar_border_color)
-            try structSerializer.serialize(field: Field.profile_sidebar_fill_color, value: profile_sidebar_fill_color)
-            try structSerializer.serialize(field: Field.profile_text_color, value: profile_text_color)
-            try structSerializer.serialize(field: Field.profile_use_background_image, value: profile_use_background_image)
-            try structSerializer.serialize(field: Field.default_profile, value: default_profile)
-            try structSerializer.serialize(field: Field.default_profile_image, value: default_profile_image)
-            try structSerializer.serialize(field: Field.following, value: following)
-            try structSerializer.serialize(field: Field.follow_request_sent, value: follow_request_sent)
-            try structSerializer.serialize(field: Field.notifications, value: notifications)
-        }
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var structSerializer = try serializer.beginStruct(fieldCount: 40)
+        try structSerializer.serialize(field: Field.id, value: id)
+        try structSerializer.serialize(field: Field.id_str, value: id_str)
+        try structSerializer.serialize(field: Field.name, value: name)
+        try structSerializer.serialize(field: Field.screen_name, value: screen_name)
+        try structSerializer.serialize(field: Field.location, value: location)
+        try structSerializer.serialize(field: Field.description, value: description)
+        try structSerializer.serialize(field: Field.url, value: url)
+        try structSerializer.serialize(field: Field.entities, value: entities)
+        try structSerializer.serialize(field: Field.protected, value: protected)
+        try structSerializer.serialize(field: Field.followers_count, value: followers_count)
+        try structSerializer.serialize(field: Field.friends_count, value: friends_count)
+        try structSerializer.serialize(field: Field.listed_count, value: listed_count)
+        try structSerializer.serialize(field: Field.created_at, value: created_at)
+        try structSerializer.serialize(field: Field.favourites_count, value: favourites_count)
+        try structSerializer.serialize(field: Field.utc_offset, value: utc_offset)
+        try structSerializer.serialize(field: Field.time_zone, value: time_zone)
+        try structSerializer.serialize(field: Field.geo_enabled, value: geo_enabled)
+        try structSerializer.serialize(field: Field.verified, value: verified)
+        try structSerializer.serialize(field: Field.statuses_count, value: statuses_count)
+        try structSerializer.serialize(field: Field.lang, value: lang)
+        try structSerializer.serialize(field: Field.contributors_enabled, value: contributors_enabled)
+        try structSerializer.serialize(field: Field.is_translator, value: is_translator)
+        try structSerializer.serialize(field: Field.is_translation_enabled, value: is_translation_enabled)
+        try structSerializer.serialize(field: Field.profile_background_color, value: profile_background_color)
+        try structSerializer.serialize(field: Field.profile_background_image_url, value: profile_background_image_url)
+        try structSerializer.serialize(field: Field.profile_background_image_url_https, value: profile_background_image_url_https)
+        try structSerializer.serialize(field: Field.profile_background_tile, value: profile_background_tile)
+        try structSerializer.serialize(field: Field.profile_image_url, value: profile_image_url)
+        try structSerializer.serialize(field: Field.profile_image_url_https, value: profile_image_url_https)
+        try structSerializer.serialize(field: Field.profile_banner_url, value: profile_banner_url)
+        try structSerializer.serialize(field: Field.profile_link_color, value: profile_link_color)
+        try structSerializer.serialize(field: Field.profile_sidebar_border_color, value: profile_sidebar_border_color)
+        try structSerializer.serialize(field: Field.profile_sidebar_fill_color, value: profile_sidebar_fill_color)
+        try structSerializer.serialize(field: Field.profile_text_color, value: profile_text_color)
+        try structSerializer.serialize(field: Field.profile_use_background_image, value: profile_use_background_image)
+        try structSerializer.serialize(field: Field.default_profile, value: default_profile)
+        try structSerializer.serialize(field: Field.default_profile_image, value: default_profile_image)
+        try structSerializer.serialize(field: Field.following, value: following)
+        try structSerializer.serialize(field: Field.follow_request_sent, value: follow_request_sent)
+        try structSerializer.serialize(field: Field.notifications, value: notifications)
+        try structSerializer.finish()
     }
 }
 
@@ -408,11 +409,11 @@ extension UserEntities.Field: SerializationField {
 }
 
 extension UserEntities: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
-            try structSerializer.serialize(field: Field.url, value: url)
-            try structSerializer.serialize(field: Field.description, value: description)
-        }
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var structSerializer = try serializer.beginStruct(fieldCount: 2)
+        try structSerializer.serialize(field: Field.url, value: url)
+        try structSerializer.serialize(field: Field.description, value: description)
+        try structSerializer.finish()
     }
 }
 
@@ -439,10 +440,10 @@ extension UserUrl.Field: SerializationField {
 }
 
 extension UserUrl: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeStruct(fieldCount: 1) { structSerializer throws(SerializationError) in
-            try structSerializer.serialize(field: Field.urls, value: urls)
-        }
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var structSerializer = try serializer.beginStruct(fieldCount: 1)
+        try structSerializer.serialize(field: Field.urls, value: urls)
+        try structSerializer.finish()
     }
 }
 
@@ -475,13 +476,13 @@ extension Url.Field: SerializationField {
 }
 
 extension Url: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeStruct(fieldCount: 4) { structSerializer throws(SerializationError) in
-            try structSerializer.serialize(field: Field.url, value: url)
-            try structSerializer.serialize(field: Field.expanded_url, value: expanded_url)
-            try structSerializer.serialize(field: Field.display_url, value: display_url)
-            try structSerializer.serialize(field: Field.indices, value: indices)
-        }
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var structSerializer = try serializer.beginStruct(fieldCount: 4)
+        try structSerializer.serialize(field: Field.url, value: url)
+        try structSerializer.serialize(field: Field.expanded_url, value: expanded_url)
+        try structSerializer.serialize(field: Field.display_url, value: display_url)
+        try structSerializer.serialize(field: Field.indices, value: indices)
+        try structSerializer.finish()
     }
 }
 
@@ -508,10 +509,10 @@ extension UserEntitiesDescription.Field: SerializationField {
 }
 
 extension UserEntitiesDescription: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeStruct(fieldCount: 1) { structSerializer throws(SerializationError) in
-            try structSerializer.serialize(field: Field.urls, value: urls)
-        }
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var structSerializer = try serializer.beginStruct(fieldCount: 1)
+        try structSerializer.serialize(field: Field.urls, value: urls)
+        try structSerializer.finish()
     }
 }
 
@@ -546,14 +547,14 @@ extension StatusEntities.Field: SerializationField {
 }
 
 extension StatusEntities: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeStruct(fieldCount: 5) { structSerializer throws(SerializationError) in
-            try structSerializer.serialize(field: Field.hashtags, value: hashtags)
-            try structSerializer.serialize(field: Field.symbols, value: symbols)
-            try structSerializer.serialize(field: Field.urls, value: urls)
-            try structSerializer.serialize(field: Field.user_mentions, value: user_mentions)
-            try structSerializer.serialize(field: Field.media, value: media)
-        }
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var structSerializer = try serializer.beginStruct(fieldCount: 5)
+        try structSerializer.serialize(field: Field.hashtags, value: hashtags)
+        try structSerializer.serialize(field: Field.symbols, value: symbols)
+        try structSerializer.serialize(field: Field.urls, value: urls)
+        try structSerializer.serialize(field: Field.user_mentions, value: user_mentions)
+        try structSerializer.serialize(field: Field.media, value: media)
+        try structSerializer.finish()
     }
 }
 
@@ -582,11 +583,11 @@ extension Hashtag.Field: SerializationField {
 }
 
 extension Hashtag: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
-            try structSerializer.serialize(field: Field.text, value: text)
-            try structSerializer.serialize(field: Field.indices, value: indices)
-        }
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var structSerializer = try serializer.beginStruct(fieldCount: 2)
+        try structSerializer.serialize(field: Field.text, value: text)
+        try structSerializer.serialize(field: Field.indices, value: indices)
+        try structSerializer.finish()
     }
 }
 
@@ -621,14 +622,14 @@ extension UserMention.Field: SerializationField {
 }
 
 extension UserMention: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeStruct(fieldCount: 5) { structSerializer throws(SerializationError) in
-            try structSerializer.serialize(field: Field.screen_name, value: screen_name)
-            try structSerializer.serialize(field: Field.name, value: name)
-            try structSerializer.serialize(field: Field.id, value: id)
-            try structSerializer.serialize(field: Field.id_str, value: id_str)
-            try structSerializer.serialize(field: Field.indices, value: indices)
-        }
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var structSerializer = try serializer.beginStruct(fieldCount: 5)
+        try structSerializer.serialize(field: Field.screen_name, value: screen_name)
+        try structSerializer.serialize(field: Field.name, value: name)
+        try structSerializer.serialize(field: Field.id, value: id)
+        try structSerializer.serialize(field: Field.id_str, value: id_str)
+        try structSerializer.serialize(field: Field.indices, value: indices)
+        try structSerializer.finish()
     }
 }
 
@@ -677,21 +678,21 @@ extension Media.Field: SerializationField {
 }
 
 extension Media: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeStruct(fieldCount: 11) { structSerializer throws(SerializationError) in
-            try structSerializer.serialize(field: Field.id, value: id)
-            try structSerializer.serialize(field: Field.id_str, value: id_str)
-            try structSerializer.serialize(field: Field.indices, value: indices)
-            try structSerializer.serialize(field: Field.media_url, value: media_url)
-            try structSerializer.serialize(field: Field.media_url_https, value: media_url_https)
-            try structSerializer.serialize(field: Field.url, value: url)
-            try structSerializer.serialize(field: Field.display_url, value: display_url)
-            try structSerializer.serialize(field: Field.expanded_url, value: expanded_url)
-            try structSerializer.serialize(field: Field.type, value: type)
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var structSerializer = try serializer.beginStruct(fieldCount: 11)
+        try structSerializer.serialize(field: Field.id, value: id)
+        try structSerializer.serialize(field: Field.id_str, value: id_str)
+        try structSerializer.serialize(field: Field.indices, value: indices)
+        try structSerializer.serialize(field: Field.media_url, value: media_url)
+        try structSerializer.serialize(field: Field.media_url_https, value: media_url_https)
+        try structSerializer.serialize(field: Field.url, value: url)
+        try structSerializer.serialize(field: Field.display_url, value: display_url)
+        try structSerializer.serialize(field: Field.expanded_url, value: expanded_url)
+        try structSerializer.serialize(field: Field.type, value: type)
 //            try structSerializer.serialize(field: Field.sizes, value: sizes)
-            try structSerializer.serialize(field: Field.source_status_id, value: source_status_id)
-            try structSerializer.serialize(field: Field.source_status_id_str, value: source_status_id_str)
-        }
+        try structSerializer.serialize(field: Field.source_status_id, value: source_status_id)
+        try structSerializer.serialize(field: Field.source_status_id_str, value: source_status_id_str)
+        try structSerializer.finish()
     }
 }
 
@@ -733,18 +734,18 @@ extension SearchMetadata.Field: SerializationField {
 }
 
 extension SearchMetadata: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeStruct(fieldCount: 9) { structSerializer throws(SerializationError) in
-            try structSerializer.serialize(field: Field.completed_in, value: completed_in)
-            try structSerializer.serialize(field: Field.max_id, value: max_id)
-            try structSerializer.serialize(field: Field.max_id_str, value: max_id_str)
-            try structSerializer.serialize(field: Field.next_results, value: next_results)
-            try structSerializer.serialize(field: Field.query, value: query)
-            try structSerializer.serialize(field: Field.refresh_url, value: refresh_url)
-            try structSerializer.serialize(field: Field.count, value: count)
-            try structSerializer.serialize(field: Field.since_id, value: since_id)
-            try structSerializer.serialize(field: Field.since_id_str, value: since_id_str)
-        }
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var structSerializer = try serializer.beginStruct(fieldCount: 9)
+        try structSerializer.serialize(field: Field.completed_in, value: completed_in)
+        try structSerializer.serialize(field: Field.max_id, value: max_id)
+        try structSerializer.serialize(field: Field.max_id_str, value: max_id_str)
+        try structSerializer.serialize(field: Field.next_results, value: next_results)
+        try structSerializer.serialize(field: Field.query, value: query)
+        try structSerializer.serialize(field: Field.refresh_url, value: refresh_url)
+        try structSerializer.serialize(field: Field.count, value: count)
+        try structSerializer.serialize(field: Field.since_id, value: since_id)
+        try structSerializer.serialize(field: Field.since_id_str, value: since_id_str)
+        try structSerializer.finish()
     }
 }
 
@@ -766,17 +767,17 @@ extension ResultType: CommonDeserializable {
 }
 
 extension ResultType: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         try serializer.serialize("recent")
     }
 }
 
 extension Indices: CommonSerializable {
-    public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeArray(elementCount: 2) { arraySerializer throws(SerializationError) in
-            try arraySerializer.serialize(_0)
-            try arraySerializer.serialize(_1)
-        }
+    public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var arraySerializer = try serializer.beginArray(elementCount: 2)
+        try arraySerializer.serialize(_0)
+        try arraySerializer.serialize(_1)
+        try arraySerializer.finish()
     }
 }
 
@@ -812,13 +813,13 @@ extension Sizes: CommonDeserializable {
 }
 
 extension Sizes: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeDictionary(pairCount: 4) { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(key: "medium") { valueSerializer throws(SerializationError) in try valueSerializer.serialize(medium) }
-            try dictSerializer.serialize(key: "small") { valueSerializer throws(SerializationError) in try valueSerializer.serialize(small) }
-            try dictSerializer.serialize(key: "thumb") { valueSerializer throws(SerializationError) in try valueSerializer.serialize(thumb) }
-            try dictSerializer.serialize(key: "large") { valueSerializer throws(SerializationError) in try valueSerializer.serialize(large) }
-        }
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary(pairCount: 4)
+        try dictSerializer.serialize(key: "medium") { valueSerializer throws(SerializationError) in try valueSerializer.serialize(medium) }
+        try dictSerializer.serialize(key: "small") { valueSerializer throws(SerializationError) in try valueSerializer.serialize(small) }
+        try dictSerializer.serialize(key: "thumb") { valueSerializer throws(SerializationError) in try valueSerializer.serialize(thumb) }
+        try dictSerializer.serialize(key: "large") { valueSerializer throws(SerializationError) in try valueSerializer.serialize(large) }
+        try dictSerializer.finish()
     }
 }
 
@@ -845,12 +846,12 @@ extension Size: CommonDeserializable {
 }
 
 extension Size: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeDictionary(pairCount: 3) { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(key: "h") { valueSerializer throws(SerializationError) in try valueSerializer.serialize(h) }
-            try dictSerializer.serialize(key: "w") { valueSerializer throws(SerializationError) in try valueSerializer.serialize(w) }
-            try dictSerializer.serialize(key: "resize") { valueSerializer throws(SerializationError) in try valueSerializer.serialize(resize) }
-        }
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary(pairCount: 3)
+        try dictSerializer.serialize(key: "h") { valueSerializer throws(SerializationError) in try valueSerializer.serialize(h) }
+        try dictSerializer.serialize(key: "w") { valueSerializer throws(SerializationError) in try valueSerializer.serialize(w) }
+        try dictSerializer.serialize(key: "resize") { valueSerializer throws(SerializationError) in try valueSerializer.serialize(resize) }
+        try dictSerializer.finish()
     }
 }
 
@@ -872,7 +873,7 @@ extension Resize: CommonDeserializable {
 }
 
 extension Resize: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         switch self {
         case .fit: try serializer.serialize("fit")
         case .crop: try serializer.serialize("crop")

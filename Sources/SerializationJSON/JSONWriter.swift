@@ -12,7 +12,7 @@
 
 import Serialization
 
-internal struct JSONWriter: ~Copyable, ~Escapable {
+internal struct JSONWriter: ~Copyable {
     
     // Structures with container nesting deeper than this limit are not valid.
     private static var maximumRecursionDepth: Int { 512 }
@@ -24,7 +24,6 @@ internal struct JSONWriter: ~Copyable, ~Escapable {
     
     var data: GrowableSerializationBytes
     
-    @_lifetime(immortal)
     internal init(pretty: Bool, withoutEscapingSlashes: Bool) {
         self.data = .init()
         self.pretty = pretty
@@ -38,13 +37,11 @@ internal struct JSONWriter: ~Copyable, ~Escapable {
     }
     
     @inline(__always)
-    @_lifetime(self: copy self)
     mutating func write(_ string: StaticString) {
         write(pointer: string.utf8Start, count: string.utf8CodeUnitCount)
     }
     
     @inline(__always)
-    @_lifetime(self: copy self)
     mutating func write(contentsOf sequence: some Sequence<UInt8>) {
         let done: Void? = sequence.withContiguousStorageIfAvailable {
             self.write(buffer: RawSpan(_unsafeElements: $0))
@@ -54,7 +51,6 @@ internal struct JSONWriter: ~Copyable, ~Escapable {
     }
     
     @inline(never)
-    @_lifetime(self: copy self)
     mutating func write(slowpathContentsOf sequence: some Sequence<UInt8>) {
         for byte in sequence {
             self.write(ascii: byte)
@@ -62,40 +58,34 @@ internal struct JSONWriter: ~Copyable, ~Escapable {
     }
     
     @inline(__always)
-    @_lifetime(self: copy self)
     mutating func write(ascii: UInt8) {
         data.append(ascii)
     }
     
     @inline(__always)
-    @_lifetime(self: copy self)
     mutating func write(pointer: UnsafePointer<UInt8>, count: Int) {
         self.write(buffer: RawSpan(_unsafeStart: pointer, count: count))
     }
     
     //    @inline(__always)
-    @_lifetime(self: copy self)
     mutating func write(buffer: RawSpan) {
         data.append(buffer)
     }
     
     // Shortcut for strings known not to require escapes, like numbers.
     @inline(__always)
-    @_lifetime(self: copy self)
     mutating func serializeSimpleStringContentsSpan(_ span: UTF8Span) {
         write(buffer: span.span.bytes)
     }
     
     // Shortcut for strings known not to require escapes, like numbers.
     @inline(__always)
-    @_lifetime(self: copy self)
     mutating func serializeSimpleStringContentsSpan(_ span: Span<UInt8>) {
         write(buffer: span.bytes)
     }
     
     // Shortcut for strings known not to require escapes, like numbers.
     @inline(__always)
-    @_lifetime(self: copy self)
     mutating func serializeSimpleStringContents(_ str: String) {
         // TODO: watchOS/32-bit
         return serializeSimpleStringContentsSpan(str.utf8Span)
@@ -103,7 +93,6 @@ internal struct JSONWriter: ~Copyable, ~Escapable {
     
     // Shortcut for strings known not to require escapes, like numbers.
     @inline(__always)
-    @_lifetime(self: copy self)
     mutating func serializeSimpleString(_ str: String) {
         write(ascii: ._quote)
         defer {
@@ -242,14 +231,12 @@ internal struct JSONWriter: ~Copyable, ~Escapable {
     }
     
     @inline(__always)
-    @_lifetime(self: copy self)
     mutating func writeEscape(byte: UInt8, length: Int) {
         var ptr = self.escapeTable.utf8Start
         ptr += 8 * Int(byte)
         self.write(pointer: ptr, count: length)
     }
     
-    @_lifetime(self: copy self)
     mutating func serializeStringContentsSpan(_ span: UTF8Span) {
         if span.isEmpty {
             return
@@ -406,7 +393,6 @@ internal struct JSONWriter: ~Copyable, ~Escapable {
         appendAccumulatedBytes(in: byteSpan, from: mark, to: idx)
     }
     
-    @_lifetime(self: copy self)
     mutating func serializeStringContentsSpanNoEscapes(_ span: UTF8Span) {
         if span.isEmpty {
             return
@@ -414,13 +400,11 @@ internal struct JSONWriter: ~Copyable, ~Escapable {
         self.write(buffer: span.span.bytes)
     }
     
-    @_lifetime(self: copy self)
     mutating func serializeString(_ str: String, checkForEscapes: Bool) {
         // TODO: watchOS/32-bit
         serializeStringSpan(str.utf8Span, checkForEscapes: checkForEscapes)
     }
     
-    @_lifetime(self: copy self)
     mutating func serializeStringSpan(_ str: borrowing UTF8Span, checkForEscapes: Bool) {
         write(ascii: ._quote)
         defer {
@@ -433,7 +417,6 @@ internal struct JSONWriter: ~Copyable, ~Escapable {
         }
     }
     
-    @_lifetime(self: copy self)
     mutating func prepareForArray(depth: Int) throws(JSONError) {
         guard depth < Self.maximumRecursionDepth else {
             throw JSONError.tooManyNestedArraysOrDictionaries()
@@ -442,7 +425,6 @@ internal struct JSONWriter: ~Copyable, ~Escapable {
         write(ascii: ._openbracket)
     }
     
-    @_lifetime(self: copy self)
     mutating func prepareForArrayElement(first: Bool) {
         if pretty {
             if first {
@@ -457,7 +439,6 @@ internal struct JSONWriter: ~Copyable, ~Escapable {
         }
     }
     
-    @_lifetime(self: copy self)
     mutating func finishArray() {
         if pretty {
             write(ascii: ._newline)
@@ -466,7 +447,6 @@ internal struct JSONWriter: ~Copyable, ~Escapable {
         write(ascii: ._closebracket)
     }
     
-    @_lifetime(self: copy self)
     mutating func prepareForObject(depth: Int) throws(JSONError) {
         guard depth < Self.maximumRecursionDepth else {
             throw JSONError.tooManyNestedArraysOrDictionaries()
@@ -479,7 +459,6 @@ internal struct JSONWriter: ~Copyable, ~Escapable {
         }
     }
     
-    @_lifetime(self: copy self)
     mutating func prepareForObjectKey(first: Bool) {
         if pretty {
             if !first {
@@ -491,7 +470,6 @@ internal struct JSONWriter: ~Copyable, ~Escapable {
         }
     }
     
-    @_lifetime(self: copy self)
     mutating func prepareForObjectValue() {
         if pretty {
             self.write(contentsOf: [._space, ._colon, ._space])
@@ -500,7 +478,6 @@ internal struct JSONWriter: ~Copyable, ~Escapable {
         }
     }
     
-    @_lifetime(self: copy self)
     mutating func finishObject() {
         if pretty {
             self.write(ascii: ._newline)
@@ -509,24 +486,20 @@ internal struct JSONWriter: ~Copyable, ~Escapable {
         self.write(ascii: ._closebrace)
     }
     
-    @_lifetime(self: copy self)
     mutating func incIndent() {
         indent &+= 1
     }
     
-    @_lifetime(self: copy self)
     mutating func incAndWriteIndent() {
         indent &+= 1
         writeIndent()
     }
     
-    @_lifetime(self: copy self)
     mutating func decAndWriteIndent() {
         indent &-= 1
         writeIndent()
     }
     
-    @_lifetime(self: copy self)
     mutating func writeIndent() {
         switch indent {
         case 0:  break

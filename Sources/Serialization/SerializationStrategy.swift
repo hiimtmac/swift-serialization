@@ -36,7 +36,7 @@ public protocol CommonDeserializationStrategy {
 /// methods — serialize primitives, strings, bytes, structs, etc.
 public protocol CommonSerializationStrategy {
     associatedtype Value: ~Copyable
-    func serialize(_ value: borrowing Value, to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError)
+    func serialize(_ value: borrowing Value, to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError)
 }
 
 // MARK: - Extension methods for macro-generated code
@@ -58,13 +58,13 @@ extension CommonDeserializer where Self: ~Copyable & ~Escapable {
 extension CommonSerializer where Self: ~Copyable & ~Escapable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    public mutating func serialize<S: CommonSerializationStrategy>(_ value: borrowing S.Value, using strategy: S) throws(SerializationError) {
-        try strategy.serialize(value, to: &self)
+    public consuming func serialize<S: CommonSerializationStrategy>(_ value: borrowing S.Value, using strategy: S) throws(SerializationError) {
+        try strategy.serialize(value, to: self)
     }
 
     @_alwaysEmitIntoClient
     @inline(__always)
-    public mutating func serialize<S: CommonSerializationStrategy>(_ value: borrowing S.Value, as: S.Value.Type, using strategy: S) throws(SerializationError) {
-        try strategy.serialize(value, to: &self)
+    public consuming func serialize<S: CommonSerializationStrategy>(_ value: borrowing S.Value, as: S.Value.Type, using strategy: S) throws(SerializationError) {
+        try strategy.serialize(value, to: self)
     }
 }

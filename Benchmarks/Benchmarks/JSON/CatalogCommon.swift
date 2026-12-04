@@ -60,20 +60,20 @@ extension Catalog: CommonDeserializable {
 }
 
 extension Catalog: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeStruct(fieldCount: 11) { structSerializer throws(SerializationError) in
-            try structSerializer.serialize(field: Field.areaNames, value: areaNames)
-            try structSerializer.serialize(field: Field.audienceSubCategoryNames, value: audienceSubCategoryNames)
-            try structSerializer.serialize(field: Field.blockNames, value: blockNames)
-            try structSerializer.serialize(field: Field.events, value: events)
-            try structSerializer.serialize(field: Field.performances, value: performances)
-            try structSerializer.serialize(field: Field.seatCategoryNames, value: seatCategoryNames)
-            try structSerializer.serialize(field: Field.subTopicNames, value: subTopicNames)
-            try structSerializer.serialize(field: Field.subjectNames, value: subjectNames)
-            try structSerializer.serialize(field: Field.topicNames, value: topicNames)
-            try structSerializer.serialize(field: Field.topicSubTopics, value: topicSubTopics)
-            try structSerializer.serialize(field: Field.venueNames, value: venueNames)
-        }
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var structSerializer = try serializer.beginStruct(fieldCount: 11)
+        try structSerializer.serialize(field: Field.areaNames, value: areaNames)
+        try structSerializer.serialize(field: Field.audienceSubCategoryNames, value: audienceSubCategoryNames)
+        try structSerializer.serialize(field: Field.blockNames, value: blockNames)
+        try structSerializer.serialize(field: Field.events, value: events)
+        try structSerializer.serialize(field: Field.performances, value: performances)
+        try structSerializer.serialize(field: Field.seatCategoryNames, value: seatCategoryNames)
+        try structSerializer.serialize(field: Field.subTopicNames, value: subTopicNames)
+        try structSerializer.serialize(field: Field.subjectNames, value: subjectNames)
+        try structSerializer.serialize(field: Field.topicNames, value: topicNames)
+        try structSerializer.serialize(field: Field.topicSubTopics, value: topicSubTopics)
+        try structSerializer.serialize(field: Field.venueNames, value: venueNames)
+        try structSerializer.finish()
     }
 }
 
@@ -114,17 +114,17 @@ extension Catalog.Event: CommonDeserializable {
 }
 
 extension Catalog.Event: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeStruct(fieldCount: 8) { structSerializer throws(SerializationError) in
-            try structSerializer.serialize(field: Field.description, value: description)
-            try structSerializer.serialize(field: Field.id, value: id)
-            try structSerializer.serialize(field: Field.logo, value: logo)
-            try structSerializer.serialize(field: Field.name, value: name)
-            try structSerializer.serialize(field: Field.subTopicIds, value: subTopicIds)
-            try structSerializer.serialize(field: Field.subjectCode, value: subjectCode)
-            try structSerializer.serialize(field: Field.subtitle, value: subtitle)
-            try structSerializer.serialize(field: Field.topicIds, value: topicIDs)
-        }
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var structSerializer = try serializer.beginStruct(fieldCount: 8)
+        try structSerializer.serialize(field: Field.description, value: description)
+        try structSerializer.serialize(field: Field.id, value: id)
+        try structSerializer.serialize(field: Field.logo, value: logo)
+        try structSerializer.serialize(field: Field.name, value: name)
+        try structSerializer.serialize(field: Field.subTopicIds, value: subTopicIds)
+        try structSerializer.serialize(field: Field.subjectCode, value: subjectCode)
+        try structSerializer.serialize(field: Field.subtitle, value: subtitle)
+        try structSerializer.serialize(field: Field.topicIds, value: topicIDs)
+        try structSerializer.finish()
     }
 }
 
@@ -170,18 +170,18 @@ extension Catalog.Performance: CommonDeserializable {
 }
 
 extension Catalog.Performance: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeStruct(fieldCount: 9) { structSerializer throws(SerializationError) in
-            try structSerializer.serialize(field: Field.eventId, value: eventId)
-            try structSerializer.serialize(field: Field.id, value: id)
-            try structSerializer.serialize(field: Field.logo, value: logo)
-            try structSerializer.serialize(field: Field.name, value: name)
-            try structSerializer.serialize(field: Field.prices, value: prices)
-            try structSerializer.serialize(field: Field.seatCategories, value: seatCategories)
-            try structSerializer.serialize(field: Field.seatMapImage, value: seatMapImage)
-            try structSerializer.serialize(field: Field.start, value: start)
-            try structSerializer.serialize(field: Field.venueCode, value: venueCode)
-        }
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var structSerializer = try serializer.beginStruct(fieldCount: 9)
+        try structSerializer.serialize(field: Field.eventId, value: eventId)
+        try structSerializer.serialize(field: Field.id, value: id)
+        try structSerializer.serialize(field: Field.logo, value: logo)
+        try structSerializer.serialize(field: Field.name, value: name)
+        try structSerializer.serialize(field: Field.prices, value: prices)
+        try structSerializer.serialize(field: Field.seatCategories, value: seatCategories)
+        try structSerializer.serialize(field: Field.seatMapImage, value: seatMapImage)
+        try structSerializer.serialize(field: Field.start, value: start)
+        try structSerializer.serialize(field: Field.venueCode, value: venueCode)
+        try structSerializer.finish()
     }
 }
 
@@ -211,11 +211,11 @@ extension Catalog.Performance.SeatCategory: CommonDeserializable {
 }
 
 extension Catalog.Performance.SeatCategory: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
-            try structSerializer.serialize(field: Field.seatCategoryId, value: seatCategoryId)
-            try structSerializer.serialize(field: Field.areas, value: areas)
-        }
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var structSerializer = try serializer.beginStruct(fieldCount: 2)
+        try structSerializer.serialize(field: Field.seatCategoryId, value: seatCategoryId)
+        try structSerializer.serialize(field: Field.areas, value: areas)
+        try structSerializer.finish()
     }
 }
 
@@ -246,11 +246,11 @@ extension Catalog.Performance.SeatArea: CommonDeserializable {
 }
 
 extension Catalog.Performance.SeatArea: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
-            try structSerializer.serialize(field: Field.areaId, value: areaId)
-            try structSerializer.serialize(field: Field.blockIds, value: blockIds)
-        }
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var structSerializer = try serializer.beginStruct(fieldCount: 2)
+        try structSerializer.serialize(field: Field.areaId, value: areaId)
+        try structSerializer.serialize(field: Field.blockIds, value: blockIds)
+        try structSerializer.finish()
     }
 }
 
@@ -283,12 +283,12 @@ extension Catalog.Performance.Price: CommonDeserializable {
 }
 
 extension Catalog.Performance.Price: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeStruct(fieldCount: 3) { structSerializer throws(SerializationError) in
-            try structSerializer.serialize(field: Field.amount, value: amount)
-            try structSerializer.serialize(field: Field.audienceSubCategoryId, value: audienceSubCategoryId)
-            try structSerializer.serialize(field: Field.seatCategoryId, value: seatCategoryId)
-        }
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var structSerializer = try serializer.beginStruct(fieldCount: 3)
+        try structSerializer.serialize(field: Field.amount, value: amount)
+        try structSerializer.serialize(field: Field.audienceSubCategoryId, value: audienceSubCategoryId)
+        try structSerializer.serialize(field: Field.seatCategoryId, value: seatCategoryId)
+        try structSerializer.finish()
     }
 }
 

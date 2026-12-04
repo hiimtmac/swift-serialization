@@ -25,7 +25,7 @@ struct CommonSerializerBytesTests {
         let bytes: [UInt8]
         let capacity: Int
 
-        func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
             try serializer.serializeBytes(capacity: capacity) { output throws(SerializationError) in
                 for byte in bytes {
                     output.append(byte)
@@ -37,7 +37,7 @@ struct CommonSerializerBytesTests {
     struct SpanBytes: CommonSerializable {
         let bytes: [UInt8]
 
-        func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
             try serializer.serializeBytes(bytes.span.bytes)
         }
     }

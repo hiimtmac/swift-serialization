@@ -67,7 +67,7 @@ struct CommonRoundTripMacroTests {
             }
 
             extension Person: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: CommonFields.name, value: self.name)
                         try structSerializer.serialize(field: CommonFields.age, value: self.age)
@@ -153,7 +153,7 @@ struct CommonRoundTripMacroTests {
             }
 
             extension Item: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: CommonFields.name, value: self.name)
                         try structSerializer.serialize(field: CommonFields.rating, value: self.rating)
@@ -236,7 +236,7 @@ struct CommonRoundTripMacroTests {
             }
 
             extension Post: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: CommonFields.publishDate, value: self.publishDate)
                         try structSerializer.serialize(field: CommonFields.title, value: self.title)
@@ -287,7 +287,7 @@ struct CommonRoundTripMacroTests {
             }
 
             extension Empty: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 0) { _ throws(SerializationError) in
                     }
                 }
@@ -353,7 +353,7 @@ struct CommonRoundTripMacroTests {
             }
 
             extension Config: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: CommonFields.name, value: self.name)
                         try structSerializer.serialize(field: CommonFields.locale, value: self.locale)
@@ -436,7 +436,7 @@ struct CommonRoundTripMacroTests {
             }
 
             extension Config: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: CommonFields.name, value: self.name)
                         try structSerializer.serialize(field: CommonFields.locale, value: self.locale)
@@ -538,7 +538,7 @@ struct CommonRoundTripMacroTests {
             }
 
             extension User: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 1) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: CommonFields.userName, value: self.userName)
                     }
@@ -612,7 +612,7 @@ struct CommonRoundTripMacroTests {
             }
 
             extension User: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 1) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: CommonFields.userName, value: self.userName)
                     }
@@ -691,7 +691,7 @@ struct CommonRoundTripMacroTests {
             }
 
             extension Person: CommonSerializable {
-                public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                public func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: CommonFields.name, value: self.name)
                         try structSerializer.serialize(field: CommonFields.age, value: self.age)
@@ -798,7 +798,7 @@ struct CommonRoundTripMacroTests {
             }
 
             extension Direction: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     switch self {
                     case .north:
                         try serializer.serializeEnumCase(CommonFields.north)
@@ -910,12 +910,12 @@ struct CommonRoundTripMacroTests {
             }
 
             extension Shape: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     switch self {
                     case .circle(let radius):
-                        try serializer.serializeEnumCase(CommonFields.circle, associatedValueCount: 1) { valueSerializer throws(SerializationError) in
-                            try valueSerializer.serialize(field: CommonFields.CircleFields.radius, value: radius)
-                        }
+                        var valueSerializer = try serializer.beginEnumCase(CommonFields.circle, associatedValueCount: 1)
+                        try valueSerializer.serialize(field: CommonFields.CircleFields.radius, value: radius)
+                        try valueSerializer.finish()
                     case .point:
                         try serializer.serializeEnumCase(CommonFields.point)
                     }
@@ -1067,17 +1067,17 @@ struct CommonRoundTripMacroTests {
             }
 
             extension Wrapper: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     switch self {
                     case .single(let _0):
-                        try serializer.serializeEnumCase(CommonFields.single, associatedValueCount: 1) { valueSerializer throws(SerializationError) in
-                            try valueSerializer.serialize(field: CommonFields.SingleFields._0, value: _0)
-                        }
+                        var valueSerializer = try serializer.beginEnumCase(CommonFields.single, associatedValueCount: 1)
+                        try valueSerializer.serialize(field: CommonFields.SingleFields._0, value: _0)
+                        try valueSerializer.finish()
                     case .pair(let _0, let _1):
-                        try serializer.serializeEnumCase(CommonFields.pair, associatedValueCount: 2) { valueSerializer throws(SerializationError) in
-                            try valueSerializer.serialize(field: CommonFields.PairFields._0, value: _0)
-                            try valueSerializer.serialize(field: CommonFields.PairFields._1, value: _1)
-                        }
+                        var valueSerializer = try serializer.beginEnumCase(CommonFields.pair, associatedValueCount: 2)
+                        try valueSerializer.serialize(field: CommonFields.PairFields._0, value: _0)
+                        try valueSerializer.serialize(field: CommonFields.PairFields._1, value: _1)
+                        try valueSerializer.finish()
                     }
                 }
             }
@@ -1146,7 +1146,7 @@ struct CommonRoundTripMacroTests {
             }
 
             extension Status: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     switch self {
                     case .inProgress:
                         try serializer.serializeEnumCase(CommonFields.inProgress)
@@ -1224,7 +1224,7 @@ struct CommonRoundTripMacroTests {
             }
 
             extension Status: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     switch self {
                     case .inProgress:
                         try serializer.serializeEnumCase(CommonFields.inProgress)
@@ -1300,7 +1300,7 @@ struct CommonRoundTripMacroTests {
             }
 
             extension MyType: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 1) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: CommonFields.foo) { valueSerializer throws(SerializationError) in
                             try valueSerializer.serialize(self.foo, using: .dateFormat(.iso8601))
@@ -1375,7 +1375,7 @@ struct CommonRoundTripMacroTests {
             }
 
             extension MyType: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 1) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: CommonFields.payload) { valueSerializer throws(SerializationError) in
                             try valueSerializer.serialize(self.payload, using: .base64)
@@ -1465,7 +1465,7 @@ struct CommonRoundTripMacroTests {
             }
 
             extension MyType: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 3) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: CommonFields.createdAt) { valueSerializer throws(SerializationError) in
                             try valueSerializer.serialize(self.createdAt, using: .dateFormat(.iso8601))

@@ -35,10 +35,10 @@ extension CoordinateFormat: CommonDeserializable {
 }
 
 extension CoordinateFormat: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeStruct(fieldCount: 1) { structSerializer throws(SerializationError) in
-            try structSerializer.serialize(field: Field.features, value: features)
-        }
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var structSerializer = try serializer.beginStruct(fieldCount: 1)
+        try structSerializer.serialize(field: Field.features, value: features)
+        try structSerializer.finish()
     }
 }
 
@@ -67,10 +67,10 @@ extension CoordinateFormat.CoordinateFeature: CommonDeserializable {
 }
 
 extension CoordinateFormat.CoordinateFeature: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeStruct(fieldCount: 1) { structSerializer throws(SerializationError) in
-            try structSerializer.serialize(field: Field.geometry, value: geometry)
-        }
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var structSerializer = try serializer.beginStruct(fieldCount: 1)
+        try structSerializer.serialize(field: Field.geometry, value: geometry)
+        try structSerializer.finish()
     }
 }
 
@@ -99,10 +99,10 @@ extension CoordinateFormat.CoordinateGeometry: CommonDeserializable {
 }
 
 extension CoordinateFormat.CoordinateGeometry: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeStruct(fieldCount: 1) { structSerializer throws(SerializationError) in
-            try structSerializer.serialize(field: Field.coordinates, value: coordinates)
-        }
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var structSerializer = try serializer.beginStruct(fieldCount: 1)
+        try structSerializer.serialize(field: Field.coordinates, value: coordinates)
+        try structSerializer.finish()
     }
 }
 
@@ -119,8 +119,8 @@ extension CoordinateFormat.CoordinateDescription: CommonDeserializable {
 }
 
 extension CoordinateFormat.CoordinateDescription: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try coordinateLists.serialize(to: &serializer)
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        try coordinateLists.serialize(to: serializer)
     }
 }
 
@@ -144,10 +144,10 @@ extension CoordinateFormat.CoordinateDescription.Coordinate: CommonDeserializabl
 }
 
 extension CoordinateFormat.CoordinateDescription.Coordinate: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
-        try serializer.serializeArray(elementCount: 2) { arraySerializer throws(SerializationError) in
-            try arraySerializer.serialize(lat)
-            try arraySerializer.serialize(long)
-        }
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        var arraySerializer = try serializer.beginArray(elementCount: 2)
+        try arraySerializer.serialize(lat)
+        try arraySerializer.serialize(long)
+        try arraySerializer.finish()
     }
 }

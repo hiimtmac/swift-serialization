@@ -119,7 +119,7 @@ extension JSONPrimitive: JSONDeserializable {
 }
 
 extension JSONPrimitive: JSONSerializable {
-    public func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+    public func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
         switch self {
         case .null:
             try serializer.serializeNil()
@@ -132,17 +132,17 @@ extension JSONPrimitive: JSONSerializable {
             // TODO: watchOS/32-bit
             try serializer.serialize(arbitraryPrecisionNumber: number.extendedPrecisionRepresentation.utf8Span)
         case .array(let array):
-            try serializer.serializeArray { arraySerializer throws(SerializationError) in
-                for element in array {
-                    try arraySerializer.serialize(element)
-                }
+            var arraySerializer = try serializer.beginArray()
+            for element in array {
+                try arraySerializer.serialize(element)
             }
+            try arraySerializer.finish()
         case .dictionary(let dict):
-            try serializer.serializeDictionary { dictSerializer throws(SerializationError) in
-                for (key, value) in dict {
-                    try dictSerializer.serialize(key: key) { elementSerializer throws(SerializationError) in try elementSerializer.serialize(value) }
-                }
+            var dictSerializer = try serializer.beginDictionary()
+            for (key, value) in dict {
+                try dictSerializer.serialize(key: key, value: value)
             }
+            try dictSerializer.finish()
         }
     }
 }

@@ -206,20 +206,20 @@ extension Catalog: JSONDeserializable {
 }
 
 extension Catalog: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeDictionary { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(field: Field.areaNames) { ve throws(SerializationError) in try ve.serialize(areaNames) }
-            try dictSerializer.serialize(field: Field.audienceSubCategoryNames) { ve throws(SerializationError) in try ve.serialize(audienceSubCategoryNames) }
-            try dictSerializer.serialize(field: Field.blockNames) { ve throws(SerializationError) in try ve.serialize(blockNames) }
-            try dictSerializer.serialize(field: Field.events) { ve throws(SerializationError) in try ve.serialize(events) }
-            try dictSerializer.serialize(field: Field.performances) { ve throws(SerializationError) in try ve.serialize(performances) }
-            try dictSerializer.serialize(field: Field.seatCategoryNames) { ve throws(SerializationError) in try ve.serialize(seatCategoryNames) }
-            try dictSerializer.serialize(field: Field.subTopicNames) { ve throws(SerializationError) in try ve.serialize(subTopicNames) }
-            try dictSerializer.serialize(field: Field.subjectNames) { ve throws(SerializationError) in try ve.serialize(subjectNames) }
-            try dictSerializer.serialize(field: Field.topicNames) { ve throws(SerializationError) in try ve.serialize(topicNames) }
-            try dictSerializer.serialize(field: Field.topicSubTopics) { ve throws(SerializationError) in try ve.serialize(topicSubTopics) }
-            try dictSerializer.serialize(field: Field.venueNames) { ve throws(SerializationError) in try ve.serialize(venueNames) }
-        }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary()
+        try dictSerializer.serialize(field: Field.areaNames) { ve throws(SerializationError) in try ve.serialize(areaNames) }
+        try dictSerializer.serialize(field: Field.audienceSubCategoryNames) { ve throws(SerializationError) in try ve.serialize(audienceSubCategoryNames) }
+        try dictSerializer.serialize(field: Field.blockNames) { ve throws(SerializationError) in try ve.serialize(blockNames) }
+        try dictSerializer.serialize(field: Field.events) { ve throws(SerializationError) in try ve.serialize(events) }
+        try dictSerializer.serialize(field: Field.performances) { ve throws(SerializationError) in try ve.serialize(performances) }
+        try dictSerializer.serialize(field: Field.seatCategoryNames) { ve throws(SerializationError) in try ve.serialize(seatCategoryNames) }
+        try dictSerializer.serialize(field: Field.subTopicNames) { ve throws(SerializationError) in try ve.serialize(subTopicNames) }
+        try dictSerializer.serialize(field: Field.subjectNames) { ve throws(SerializationError) in try ve.serialize(subjectNames) }
+        try dictSerializer.serialize(field: Field.topicNames) { ve throws(SerializationError) in try ve.serialize(topicNames) }
+        try dictSerializer.serialize(field: Field.topicSubTopics) { ve throws(SerializationError) in try ve.serialize(topicSubTopics) }
+        try dictSerializer.serialize(field: Field.venueNames) { ve throws(SerializationError) in try ve.serialize(venueNames) }
+        try dictSerializer.finish()
     }
 }
 
@@ -368,17 +368,17 @@ extension Catalog.Event: JSONDeserializable {
 }
 
 extension Catalog.Event: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeDictionary { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(field: Field.description) { ve throws(SerializationError) in try ve.serialize(description) }
-            try dictSerializer.serialize(field: Field.id) { ve throws(SerializationError) in try ve.serialize(id) }
-            try dictSerializer.serialize(field: Field.logo) { ve throws(SerializationError) in try ve.serialize(logo) }
-            try dictSerializer.serialize(field: Field.name) { ve throws(SerializationError) in try ve.serialize(name) }
-            try dictSerializer.serialize(field: Field.subTopicIds) { ve throws(SerializationError) in try ve.serialize(subTopicIds) }
-            try dictSerializer.serialize(field: Field.subjectCode) { ve throws(SerializationError) in try ve.serialize(subjectCode) }
-            try dictSerializer.serialize(field: Field.subtitle) { ve throws(SerializationError) in try ve.serialize(subtitle) }
-            try dictSerializer.serialize(field: Field.topicIds) { ve throws(SerializationError) in try ve.serialize(topicIDs) }
-        }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary()
+        try dictSerializer.serialize(field: Field.description) { ve throws(SerializationError) in try ve.serialize(description) }
+        try dictSerializer.serialize(field: Field.id) { ve throws(SerializationError) in try ve.serialize(id) }
+        try dictSerializer.serialize(field: Field.logo) { ve throws(SerializationError) in try ve.serialize(logo) }
+        try dictSerializer.serialize(field: Field.name) { ve throws(SerializationError) in try ve.serialize(name) }
+        try dictSerializer.serialize(field: Field.subTopicIds) { ve throws(SerializationError) in try ve.serialize(subTopicIds) }
+        try dictSerializer.serialize(field: Field.subjectCode) { ve throws(SerializationError) in try ve.serialize(subjectCode) }
+        try dictSerializer.serialize(field: Field.subtitle) { ve throws(SerializationError) in try ve.serialize(subtitle) }
+        try dictSerializer.serialize(field: Field.topicIds) { ve throws(SerializationError) in try ve.serialize(topicIDs) }
+        try dictSerializer.finish()
     }
 }
 
@@ -535,18 +535,18 @@ extension Catalog.Performance: JSONDeserializable {
 }
 
 extension Catalog.Performance: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeDictionary { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(field: Field.eventId) { ve throws(SerializationError) in try ve.serialize(eventId) }
-            try dictSerializer.serialize(field: Field.id) { ve throws(SerializationError) in try ve.serialize(id) }
-            try dictSerializer.serialize(field: Field.logo) { ve throws(SerializationError) in try ve.serialize(logo) }
-            try dictSerializer.serialize(field: Field.name) { ve throws(SerializationError) in try ve.serialize(name) }
-            try dictSerializer.serialize(field: Field.prices) { ve throws(SerializationError) in try ve.serialize(prices) }
-            try dictSerializer.serialize(field: Field.seatCategories) { ve throws(SerializationError) in try ve.serialize(seatCategories) }
-            try dictSerializer.serialize(field: Field.seatMapImage) { ve throws(SerializationError) in try ve.serialize(seatMapImage) }
-            try dictSerializer.serialize(field: Field.start) { ve throws(SerializationError) in try ve.serialize(start) }
-            try dictSerializer.serialize(field: Field.venueCode) { ve throws(SerializationError) in try ve.serialize(venueCode) }
-        }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary()
+        try dictSerializer.serialize(field: Field.eventId) { ve throws(SerializationError) in try ve.serialize(eventId) }
+        try dictSerializer.serialize(field: Field.id) { ve throws(SerializationError) in try ve.serialize(id) }
+        try dictSerializer.serialize(field: Field.logo) { ve throws(SerializationError) in try ve.serialize(logo) }
+        try dictSerializer.serialize(field: Field.name) { ve throws(SerializationError) in try ve.serialize(name) }
+        try dictSerializer.serialize(field: Field.prices) { ve throws(SerializationError) in try ve.serialize(prices) }
+        try dictSerializer.serialize(field: Field.seatCategories) { ve throws(SerializationError) in try ve.serialize(seatCategories) }
+        try dictSerializer.serialize(field: Field.seatMapImage) { ve throws(SerializationError) in try ve.serialize(seatMapImage) }
+        try dictSerializer.serialize(field: Field.start) { ve throws(SerializationError) in try ve.serialize(start) }
+        try dictSerializer.serialize(field: Field.venueCode) { ve throws(SerializationError) in try ve.serialize(venueCode) }
+        try dictSerializer.finish()
     }
 }
 
@@ -591,11 +591,11 @@ extension Catalog.Performance.SeatCategory: JSONDeserializable {
 }
 
 extension Catalog.Performance.SeatCategory: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeDictionary { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(field: Field.seatCategoryId) { ve throws(SerializationError) in try ve.serialize(seatCategoryId) }
-            try dictSerializer.serialize(field: Field.areas) { ve throws(SerializationError) in try ve.serialize(areas) }
-        }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary()
+        try dictSerializer.serialize(field: Field.seatCategoryId) { ve throws(SerializationError) in try ve.serialize(seatCategoryId) }
+        try dictSerializer.serialize(field: Field.areas) { ve throws(SerializationError) in try ve.serialize(areas) }
+        try dictSerializer.finish()
     }
 }
 
@@ -640,11 +640,11 @@ extension Catalog.Performance.SeatArea: JSONDeserializable {
 }
 
 extension Catalog.Performance.SeatArea: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeDictionary { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(field: Field.areaId) { ve throws(SerializationError) in try ve.serialize(areaId) }
-            try dictSerializer.serialize(field: Field.blockIds) { ve throws(SerializationError) in try ve.serialize(blockIds) }
-        }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary()
+        try dictSerializer.serialize(field: Field.areaId) { ve throws(SerializationError) in try ve.serialize(areaId) }
+        try dictSerializer.serialize(field: Field.blockIds) { ve throws(SerializationError) in try ve.serialize(blockIds) }
+        try dictSerializer.finish()
     }
 }
 
@@ -754,11 +754,11 @@ extension Catalog.Performance.Price: JSONDeserializable {
 
 }
 extension Catalog.Performance.Price: JSONSerializable {
-    func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeDictionary(pairCount: 3) { dictSerializer throws(SerializationError) in
-            try dictSerializer.serialize(field: Field.amount) { ve throws(SerializationError) in try ve.serialize(amount) }
-            try dictSerializer.serialize(field: Field.audienceSubCategoryId) { ve throws(SerializationError) in try ve.serialize(audienceSubCategoryId) }
-            try dictSerializer.serialize(field: Field.seatCategoryId) { ve throws(SerializationError) in try ve.serialize(seatCategoryId) }
-        }
+    func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+        var dictSerializer = try serializer.beginDictionary(pairCount: 3)
+        try dictSerializer.serialize(field: Field.amount) { ve throws(SerializationError) in try ve.serialize(amount) }
+        try dictSerializer.serialize(field: Field.audienceSubCategoryId) { ve throws(SerializationError) in try ve.serialize(audienceSubCategoryId) }
+        try dictSerializer.serialize(field: Field.seatCategoryId) { ve throws(SerializationError) in try ve.serialize(seatCategoryId) }
+        try dictSerializer.finish()
     }
 }

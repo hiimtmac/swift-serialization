@@ -94,7 +94,7 @@ struct CombinedMacroTests {
             }
 
             extension Person: JSONSerializable {
-                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+                func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: JSONFields(.name), value: self.name)
                         try structSerializer.serialize(field: JSONFields(.age), value: self.age)
@@ -148,7 +148,7 @@ struct CombinedMacroTests {
             }
 
             extension Person: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: CommonFields(.name), value: self.name)
                         try structSerializer.serialize(field: CommonFields(.age), value: self.age)
@@ -255,7 +255,7 @@ struct CombinedMacroTests {
             }
 
             extension Person: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: CommonFields(.name), value: self.name)
                         try structSerializer.serialize(field: CommonFields(.age), value: self.age)
@@ -309,7 +309,7 @@ struct CombinedMacroTests {
             }
 
             extension Person: JSONSerializable {
-                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+                func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: JSONFields(.name), value: self.name)
                         try structSerializer.serialize(field: JSONFields(.age), value: self.age)
@@ -411,7 +411,7 @@ struct CombinedMacroTests {
             }
 
             extension Item: JSONSerializable {
-                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+                func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: JSONFields(.name), value: self.name)
                         try structSerializer.serialize(field: JSONFields(.value), value: self.value)
@@ -530,7 +530,7 @@ struct CombinedMacroTests {
             }
 
             extension Item: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: CommonFields(.name), value: self.name)
                         try structSerializer.serialize(field: CommonFields(.value), value: self.value)
@@ -601,7 +601,7 @@ struct CombinedMacroTests {
             }
 
             extension Empty: JSONSerializable {
-                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+                func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 0) { _ throws(SerializationError) in
                     }
                 }
@@ -616,7 +616,7 @@ struct CombinedMacroTests {
             }
 
             extension Empty: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 0) { _ throws(SerializationError) in
                     }
                 }
@@ -703,7 +703,7 @@ struct CombinedMacroTests {
             }
 
             extension Post: JSONSerializable {
-                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+                func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: JSONFields(.publishDate), value: self.publishDate)
                         try structSerializer.serialize(field: JSONFields(.title), value: self.title)
@@ -757,7 +757,7 @@ struct CombinedMacroTests {
             }
 
             extension Post: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: CommonFields(.publishDate), value: self.publishDate)
                         try structSerializer.serialize(field: CommonFields(.title), value: self.title)
@@ -861,7 +861,7 @@ struct CombinedMacroTests {
             }
 
             extension Direction: JSONSerializable {
-                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+                func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                     switch self {
                     case .north:
                         try serializer.serializeEnumCase(JSONFields(.north))
@@ -908,7 +908,7 @@ struct CombinedMacroTests {
             }
 
             extension Direction: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     switch self {
                     case .north:
                         try serializer.serializeEnumCase(CommonFields(.north))
@@ -1059,12 +1059,12 @@ struct CombinedMacroTests {
             }
 
             extension Shape: JSONSerializable {
-                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+                func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                     switch self {
                     case .circle(let radius):
-                        try serializer.serializeEnumCase(JSONFields(.circle), associatedValueCount: 1) { valueSerializer throws(SerializationError) in
-                            try valueSerializer.serialize(field: JSONFields.CircleFields(.radius), value: radius)
-                        }
+                        var valueSerializer = try serializer.beginEnumCase(JSONFields(.circle), associatedValueCount: 1)
+                        try valueSerializer.serialize(field: JSONFields.CircleFields(.radius), value: radius)
+                        try valueSerializer.finish()
                     case .point:
                         try serializer.serializeEnumCase(JSONFields(.point))
                     }
@@ -1139,12 +1139,12 @@ struct CombinedMacroTests {
             }
 
             extension Shape: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     switch self {
                     case .circle(let radius):
-                        try serializer.serializeEnumCase(CommonFields(.circle), associatedValueCount: 1) { valueSerializer throws(SerializationError) in
-                            try valueSerializer.serialize(field: CommonFields.CircleFields(.radius), value: radius)
-                        }
+                        var valueSerializer = try serializer.beginEnumCase(CommonFields(.circle), associatedValueCount: 1)
+                        try valueSerializer.serialize(field: CommonFields.CircleFields(.radius), value: radius)
+                        try valueSerializer.finish()
                     case .point:
                         try serializer.serializeEnumCase(CommonFields(.point))
                     }
@@ -1241,7 +1241,7 @@ struct CombinedMacroTests {
             }
 
             extension Event: JSONSerializable {
-                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+                func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: JSONFields(.timestamp)) { valueSerializer throws(SerializationError) in
                             try valueSerializer.serialize(self.timestamp, using: .dateFormat(.iso8601))
@@ -1297,7 +1297,7 @@ struct CombinedMacroTests {
             }
 
             extension Event: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: CommonFields(.timestamp)) { valueSerializer throws(SerializationError) in
                             try valueSerializer.serialize(self.timestamp, using: .dateFormat(.iso8601))
@@ -1398,7 +1398,7 @@ struct CombinedMacroTests {
             }
 
             extension Schedule: JSONSerializable {
-                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+                func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 1) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: JSONFields(.events)) { valueSerializer throws(SerializationError) in
                             try valueSerializer.serialize(self.events, using: .dictionary(key: .losslessStringConversion(), value: .array(.dateFormat(.iso8601))))
@@ -1447,7 +1447,7 @@ struct CombinedMacroTests {
             }
 
             extension Schedule: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 1) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: CommonFields(.events)) { valueSerializer throws(SerializationError) in
                             try valueSerializer.serialize(self.events, using: .dictionary(key: .losslessStringConversion(), value: .array(.dateFormat(.iso8601))))
@@ -1529,7 +1529,7 @@ struct CombinedMacroTests {
             }
 
             extension Person: JSONSerializable {
-                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+                func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: JSONFields.name, value: self.name)
                         try structSerializer.serialize(field: JSONFields.age, value: self.age)
@@ -1614,7 +1614,7 @@ struct CombinedMacroTests {
             }
 
             extension Person: CommonSerializable {
-                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
                         try structSerializer.serialize(field: CommonFields.name, value: self.name)
                         try structSerializer.serialize(field: CommonFields.age, value: self.age)

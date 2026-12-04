@@ -110,7 +110,7 @@ protocol SerializationExpansion: Equatable {
     /// The struct deserializer type for per-case deserialize methods (e.g. "some JSONDictionaryDeserializer & ~Escapable")
     var structDeserializerType: String { get }
 
-    /// The serializer parameter type in the serialize function signature (without `inout`)
+    /// The serializer parameter type in the serialize function signature (without `consuming`)
     var serializerType: String { get }
 
     /// The same expansion, with a different direction.
@@ -894,7 +894,7 @@ func makeSerializableExtension(
     if properties.isEmpty {
         extensionDecl = """
         extension \(typeName): \(raw: expansion.serializableProtocolName) {
-            \(raw: accessLevelPrefix)func serialize(to serializer: inout \(raw: expansion.serializerType)) throws(SerializationError) {
+            \(raw: accessLevelPrefix)func serialize(to serializer: consuming \(raw: expansion.serializerType)) throws(SerializationError) {
                 try serializer.serializeStruct(fieldCount: 0) { _ throws(SerializationError) in
                 }
             }
@@ -929,7 +929,7 @@ func makeSerializableExtension(
 
         extensionDecl = """
         extension \(typeName): \(raw: expansion.serializableProtocolName) {
-            \(raw: accessLevelPrefix)func serialize(to serializer: inout \(raw: expansion.serializerType)) throws(SerializationError) {
+            \(raw: accessLevelPrefix)func serialize(to serializer: consuming \(raw: expansion.serializerType)) throws(SerializationError) {
                 try serializer.serializeStruct(fieldCount: \(raw: fieldCount)) { structSerializer throws(SerializationError) in
                     \(raw: serializeStatements)
                 }
@@ -1527,13 +1527,13 @@ func makeEnumSerializableExtension(
                     } else {
                         return "try valueSerializer.serialize(field: \(fieldsEnumName).\($0.serializedName), value: \($0.serializedName))"
                     }
-                }.joined(separator: "\n        ")
+                }.joined(separator: "\n    ")
 
                 return """
                 case .\(enumCase.name)(\(bindings)):
-                    try serializer.serializeEnumCase(\(fieldRef), associatedValueCount: \(enumCase.associatedValues.count)) { valueSerializer throws(SerializationError) in
-                        \(serializeStatements)
-                    }
+                    var valueSerializer = try serializer.beginEnumCase(\(fieldRef), associatedValueCount: \(enumCase.associatedValues.count))
+                    \(serializeStatements)
+                    try valueSerializer.finish()
                 """
             }
         }.joined(separator: "\n")
@@ -1553,7 +1553,7 @@ func makeEnumSerializableExtension(
     let accessLevelPrefix = expansion.accessLevel.inlineDeclPrefix
     let extensionDecl: DeclSyntax = """
     extension \(typeName): \(raw: expansion.serializableProtocolName) {
-        \(raw: accessLevelPrefix)func serialize(to serializer: inout \(raw: expansion.serializerType)) throws(SerializationError) {
+        \(raw: accessLevelPrefix)func serialize(to serializer: consuming \(raw: expansion.serializerType)) throws(SerializationError) {
             \(raw: body)
         }
     }

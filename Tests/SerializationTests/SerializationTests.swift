@@ -828,7 +828,7 @@ struct SerializationTests {
                 let zip: Int
             }
             
-            func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+            func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                 try serializer.serializeDictionary(pairCount: 2) { dictSerializer throws(SerializationError) in
                     try dictSerializer.serialize(key: "name", value: name)
                     try dictSerializer.serialize(key: "address", value: address)
@@ -887,7 +887,7 @@ struct SerializationTests {
                     }
                 }
             }
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 switch self {
                 case .allUntagged(let _0, let _1, let _2):
                     enum DeserializationFields: Int, JSONOptimizedSerializationField {
@@ -1461,7 +1461,7 @@ struct SerializationTests {
             let array: [Double]
             let old: OldCodable
             
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
                     try structSerializer.serialize(key: "array", value: array)
                     try structSerializer.serialize(key: "old", value: old)
@@ -1516,7 +1516,7 @@ struct SerializationTests {
     @Test func testPrettySerialization() throws {
         // TODO: More extensive testing.
         struct Test: JSONSerializable {
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeStruct(fieldCount: 2) { structSerializer throws(SerializationError) in
                     try structSerializer.serialize(key: "foo", value: "bar")
                     try structSerializer.serialize(key: "num", value: 42)
@@ -1539,6 +1539,86 @@ struct SerializationTests {
     }
     
     // TODO: Increased coverage of serialization paths over all the variations of methods.
+    
+    @Test func testSerializationStructurePaths() throws {
+        final class Recorder: @unchecked Sendable { var paths: [String] = [] }
+        struct Probe: JSONSerializable {
+            let recorder: Recorder
+            
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+                recorder.paths.append("root: \(serializer.structurePath)")
+                var root = try serializer.beginDictionary()
+                recorder.paths.append("dict: \(root.structurePath)")
+                let a = try root.valueSerializer(forKey: "a".utf8Span)
+                recorder.paths.append("a: \(a.structurePath)")
+                var array = try a.beginArray()
+                for i in 0..<2 {
+                    let element = try array.elementSerializer()
+                    recorder.paths.append("a[\(i)]: \(element.structurePath)")
+                    var inner = try element.beginDictionary()
+                    let b = try inner.valueSerializer(forKey: "b".utf8Span)
+                    recorder.paths.append("a[\(i)].b: \(b.structurePath)")
+                    try b.serialize(i)
+                    let c = try inner.valueSerializer(forKey: "c".utf8Span)
+                    recorder.paths.append("a[\(i)].c: \(c.structurePath)")
+                    try c.serialize("x")
+                    try inner.finish()
+                }
+                recorder.paths.append("array: \(array.structurePath)")
+                try array.finish()
+                let d = try root.valueSerializer(forKey: "d".utf8Span)
+                recorder.paths.append("d: \(d.structurePath)")
+                try d.serialize(true)
+                try root.finish()
+            }
+        }
+        
+        let recorder = Recorder()
+        _ = try JSONSerializer().serialize(Probe(recorder: recorder)) as GrowableSerializationBytes
+        #expect(recorder.paths == [
+            "root: ",
+            "dict: ",
+            "a: a",
+            "a[0]: a[0]",
+            "a[0].b: a[0].b",
+            "a[0].c: a[0].c",
+            "a[1]: a[1]",
+            "a[1].b: a[1].b",
+            "a[1].c: a[1].c",
+            "array: a[1]",
+            "d: d",
+        ])
+    }
+    
+    @Test func testSerializationStructurePathsOfKeysNeedingEscapes() throws {
+        final class Recorder: @unchecked Sendable { var keys: [String] = [] }
+        struct Probe: JSONSerializable {
+            let keys: [String]
+            let recorder: Recorder
+            
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
+                var dictionary = try serializer.beginDictionary()
+                for key in keys {
+                    let value = try dictionary.valueSerializer(forKey: key.utf8Span)
+                    if case .stringKey(let recorded)? = value.structurePath.components.last { recorder.keys.append(recorded) }
+                    try value.serialize(1)
+                }
+                // And through the key serializer / value serializer pair.
+                for key in keys {
+                    try dictionary.keySerializer().serialize(key)
+                    let value = try dictionary.valueSerializer()
+                    if case .stringKey(let recorded)? = value.structurePath.components.last { recorder.keys.append(recorded) }
+                    try value.serialize(2)
+                }
+                try dictionary.finish()
+            }
+        }
+        
+        let keys = ["plain", "quote\"inside", "back\\slash", "new\nline", "tab\there", "control\u{01}char", "slash/", "emoji😀", "é", "", "\u{1F600}\"\\"]
+        let recorder = Recorder()
+        _ = try JSONSerializer().serialize(Probe(keys: keys, recorder: recorder)) as GrowableSerializationBytes
+        #expect(recorder.keys == keys + keys)
+    }
     
     @Test func testBasicStructurePaths() throws {
         struct StructurePathCapture: JSONDeserializable {
