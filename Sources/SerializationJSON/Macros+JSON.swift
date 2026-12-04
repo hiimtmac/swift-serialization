@@ -15,7 +15,7 @@ import Serialization
 /// Experimental Serialization macro API.
 ///
 /// The macro spellings in this file are provisional and may evolve with the
-/// macro-based Codable design. The per-property marker macros below are
+/// macro-based serialization design. The per-property marker macros below are
 /// especially likely to change as the feature set is refined.
 @attached(extension, conformances: JSONSerializable, names: named(Fields), named(JSONFields), named(serialize))
 public macro JSONSerializable() = #externalMacro(module: "SerializationMacros", type: "JSONSerializableMacro")

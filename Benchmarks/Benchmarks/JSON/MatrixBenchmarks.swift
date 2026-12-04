@@ -107,37 +107,37 @@ private struct SequenceEachInlineArray: JSONDeserializable & ~Copyable {
 }
 
 func registerMatrixBenchmarks() {
-    Benchmark("matrix-deserialize-old", configuration: .standard) { benchmark in
+    Benchmark("matrix-deserialize-codable", configuration: .standard) { benchmark in
         let deserializer = JSONDecoder()
         for _ in benchmark.scaledIterations {
             blackHole(try! deserializer.decode([UInt8].self, from: matrixData))
         }
     }
-    Benchmark("matrix-deserialize-new-array", configuration: .standard) { benchmark in
+    Benchmark("matrix-deserialize-json-array", configuration: .standard) { benchmark in
         let deserializer = JSONDeserializer()
         for _ in benchmark.scaledIterations {
             blackHole(try! deserializer.deserialize([UInt8].self, from: matrixData))
         }
     }
-    Benchmark("matrix-deserialize-new-sequence-each", configuration: .standard) { benchmark in
+    Benchmark("matrix-deserialize-json-sequence-each", configuration: .standard) { benchmark in
         let deserializer = JSONDeserializer()
         for _ in benchmark.scaledIterations {
             blackHole(try! deserializer.deserialize(SequenceEachArray.self, from: matrixData))
         }
     }
-    Benchmark("matrix-deserialize-new-sequence-each-unique", configuration: .standard) { benchmark in
+    Benchmark("matrix-deserialize-json-sequence-each-unique", configuration: .standard) { benchmark in
         let deserializer = JSONDeserializer()
         for _ in benchmark.scaledIterations {
             blackHoleNoncopyable(try! deserializer.deserialize(SequenceEachUniqueArray.self, from: matrixData))
         }
     }
-    Benchmark("matrix-deserialize-new-sequence-inline", configuration: .standard) { benchmark in
+    Benchmark("matrix-deserialize-json-sequence-inline", configuration: .standard) { benchmark in
         let deserializer = JSONDeserializer()
         for _ in benchmark.scaledIterations {
             blackHoleNoncopyable(try! deserializer.deserialize(SequenceInlineArray.self, from: matrixData))
         }
     }
-    Benchmark("matrix-deserialize-new-sequence-each-inline", configuration: .standard) { benchmark in
+    Benchmark("matrix-deserialize-json-sequence-each-inline", configuration: .standard) { benchmark in
         let deserializer = JSONDeserializer()
         for _ in benchmark.scaledIterations {
             blackHoleNoncopyable(try! deserializer.deserialize(SequenceEachInlineArray.self, from: matrixData))
