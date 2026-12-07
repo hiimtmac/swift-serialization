@@ -330,6 +330,14 @@ public struct JSONDirectSerializer: CommonSerializer, ~Copyable, ~Escapable {
     public mutating func serialize(_ value: Float) throws(SerializationError) {
         try serializeFloat(value)
     }
+
+#if !((os(macOS) || targetEnvironment(macCatalyst)) && arch(x86_64)) // Float16 is unavailable on Intel Macs
+    // Overrides the `Float` default so the output is the shortest `Float16` representation (0.1, not 0.099975586).
+    @_lifetime(self: copy self)
+    public mutating func serialize(_ value: Float16) throws(SerializationError) {
+        try serializeFloat(value)
+    }
+#endif
     
     @_lifetime(self: copy self)
     public mutating func serialize(_ value: Double) throws(SerializationError) {
@@ -341,7 +349,7 @@ public struct JSONDirectSerializer: CommonSerializer, ~Copyable, ~Escapable {
     }
     
     @_lifetime(self: copy self)
-    public mutating func serializeString(_ string: String) throws(SerializationError) {
+    public mutating func serialize(_ string: String) throws(SerializationError) {
         state.writer.serializeString(string, checkForEscapes: true)
     }
     @_lifetime(self: copy self)
@@ -505,8 +513,8 @@ public struct JSONDirectSerializer: CommonSerializer, ~Copyable, ~Escapable {
         
         state.writer.prepareForObjectValue()
         
-        // Note: serializeStructFields will handle its own depth increment/decrement
-        try self.serializeStructFields(count: associatedValueCount, associatedValueClosure)
+        // Note: serializeStruct will handle its own depth increment/decrement
+        try self.serializeStruct(fieldCount: associatedValueCount, associatedValueClosure)
         
         state.depth -= 1
         state.writer.finishObject()
@@ -577,7 +585,7 @@ extension JSONDirectSerializer {
         }
         
         @_lifetime(self: copy self)
-        public mutating func serializeKey(keySerializer: (inout JSONDirectSerializer.DictionaryKeySerializer) throws(SerializationError) -> Void, valueSerializer: (inout JSONDirectSerializer) throws(SerializationError) -> Void) throws(SerializationError) {
+        public mutating func serializeKey(_ keySerializer: (inout JSONDirectSerializer.DictionaryKeySerializer) throws(SerializationError) -> Void, andValue valueSerializer: (inout JSONDirectSerializer) throws(SerializationError) -> Void) throws(SerializationError) {
             innerSerializer.state.writer.prepareForObjectKey(first: !serializedFirstKey)
             try DictionaryKeySerializer.withWrapper(&innerSerializer, closure: keySerializer)
             
@@ -620,8 +628,8 @@ extension JSONDirectSerializer {
         public typealias StructSerializer = JSONDirectSerializer.StructSerializer
 
         @_lifetime(self: copy self)
-        public mutating func serializeString(_ string: String) throws(SerializationError) {
-            try innerSerializer.serializeString(string)
+        public mutating func serialize(_ string: String) throws(SerializationError) {
+            try innerSerializer.serialize(string)
             innerSerializer.state.currentTopStructurePathNode.pointee.setDictionaryKey(string.utf8Span)
         }
         
@@ -658,22 +666,6 @@ extension JSONDirectSerializer {
 // MARK: - Convenience Extensions for DictionarySerializer
 
 extension JSONDirectSerializer.DictionarySerializer {
-    @inline(__always)
-    @_alwaysEmitIntoClient
-    @_lifetime(self: copy self)
-    public mutating func serialize(key: String, valueSerializer: (inout JSONDirectSerializer) throws(SerializationError) -> Void) throws(SerializationError) {
-        try self.serialize(key: key.utf8Span, checkForEscapes: true, valueSerializer: valueSerializer)
-    }
-    
-    @inline(__always)
-    @_alwaysEmitIntoClient
-    @_lifetime(self: copy self)
-    public mutating func serialize(field: some SerializationField, valueSerializer: (inout JSONDirectSerializer) throws(SerializationError) -> Void) throws(SerializationError) {
-        try field.withUTF8Span { span throws(SerializationError) in
-            try self.serialize(key: span, checkForEscapes: true, valueSerializer: valueSerializer)
-        }
-    }
-    
     @inline(__always)
     @_alwaysEmitIntoClient
     @_lifetime(self: copy self)
@@ -721,15 +713,6 @@ extension JSONDirectSerializer.DictionarySerializer {
     @_lifetime(self: copy self)
     public mutating func serialize<T: Encodable>(key: UTF8Span, checkForEscapes: Bool = true, value: T) throws(SerializationError) {
         try self.serialize(key: key, checkForEscapes: checkForEscapes) { serializer throws(SerializationError) in try serializer.serialize(value) }
-    }
-    
-    /// Convenience: serialize an Encodable value for a key.
-    @_disfavoredOverload
-    @inline(__always)
-    @_alwaysEmitIntoClient
-    @_lifetime(self: copy self)
-    public mutating func serialize<T: Encodable>(key: String, value: T) throws(SerializationError) {
-        try self.serialize(key: key.utf8Span, checkForEscapes: true, value: value)
     }
 #endif
 }
@@ -796,12 +779,12 @@ extension JSONDirectSerializer.ArraySerializer {
 
 extension JSONDirectSerializer {
     @_lifetime(self: copy self)
-    public mutating func serializeStructFields(count: Int?, _ closure: (inout StructSerializer) throws(SerializationError) -> Void) throws(SerializationError) {
-        try self.serializeDictionary(elementCount: count, closure)
+    public mutating func serializeStruct(fieldCount: Int?, _ closure: (inout StructSerializer) throws(SerializationError) -> Void) throws(SerializationError) {
+        try self.serializeDictionary(pairCount: fieldCount, closure)
     }
     
     @_lifetime(self: copy self)
-    public mutating func serializeDictionary(elementCount _: Int?, _ closure: (inout DictionarySerializer) throws(SerializationError) -> Void) throws(SerializationError) {
+    public mutating func serializeDictionary(pairCount _: Int?, _ closure: (inout DictionarySerializer) throws(SerializationError) -> Void) throws(SerializationError) {
         try self.serializeDictionary(closure)
     }
     
@@ -811,7 +794,7 @@ extension JSONDirectSerializer {
     }
     
     @_lifetime(self: copy self)
-    public mutating func serializeBytes(_ bytes: some Sequence<UInt8>, count: Int?) throws(SerializationError) {
+    public mutating func serializeBytes(_ bytes: some Sequence<UInt8>, byteCount: Int?) throws(SerializationError) {
         // TODO: Use JSON Data serialization policy.
         try self.serializeArray { arraySerializer throws(SerializationError) in
             for byte in bytes {

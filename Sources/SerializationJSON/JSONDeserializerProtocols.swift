@@ -71,7 +71,7 @@ public protocol JSONDictionaryDeserializer: CommonStructDeserializer, CommonDict
     
     func prepareIntermediateValueStorage() -> JSONIntermediateKeyValueStorage
     
-    var sizeHint: Int? { get }
+    var capacityHint: Int? { get }
     
     var structurePath: StructurePath { get }
 }
@@ -103,7 +103,7 @@ public extension JSONDictionaryDeserializer where Self: ~Escapable {
 }
 
 extension JSONDictionaryDeserializer where Self: ~Escapable {
-    public var sizeHint: Int? { nil }
+    public var capacityHint: Int? { nil }
 }
 
 public protocol JSONArrayDeserializer: CommonArrayDeserializer & ~Escapable where ElementDeserializer: JSONDeserializerProtocol & ~Escapable {    
@@ -113,7 +113,7 @@ public protocol JSONArrayDeserializer: CommonArrayDeserializer & ~Escapable wher
     @_lifetime(self: copy self)
     mutating func deserializeEachElement(_ closure: (inout ElementDeserializer) throws(DeserializationError) -> Void) throws(DeserializationError)
     
-    var sizeHint: Int? { get }
+    var capacityHint: Int? { get }
     
     var structurePath: StructurePath { get }
 }
@@ -147,7 +147,7 @@ extension JSONArrayDeserializer where Self: ~Escapable {
         }
     }
 
-    public var sizeHint: Int? { nil }
+    public var capacityHint: Int? { nil }
 }
 
 public protocol JSONDeserializerProtocol: CommonDeserializer & ~Escapable where
@@ -158,10 +158,12 @@ public protocol JSONDeserializerProtocol: CommonDeserializer & ~Escapable where
     // MARK: - Structural Deserialization
     
     @_lifetime(self: copy self)
-    mutating func deserializeStruct<T: ~Copyable>(_ closure: (inout StructDeserializer) throws(DeserializationError) -> T) throws(DeserializationError) -> T
+    @_lifetime(copy self)
+    mutating func deserializeStruct<T: ~Copyable & ~Escapable>(_ closure: (inout StructDeserializer) throws(DeserializationError) -> T) throws(DeserializationError) -> T
     
     @_lifetime(self: copy self)
-    mutating func deserializeArray<T: ~Copyable>(_ closure: (inout ArrayDeserializer) throws(DeserializationError) -> T) throws(DeserializationError) -> T
+    @_lifetime(copy self)
+    mutating func deserializeArray<T: ~Copyable & ~Escapable>(_ closure: (inout ArrayDeserializer) throws(DeserializationError) -> T) throws(DeserializationError) -> T
     
     // MARK: - Enum Deserialization
 
@@ -176,67 +178,65 @@ public protocol JSONDeserializerProtocol: CommonDeserializer & ~Escapable where
     ) throws(DeserializationError) -> T
     
     @_lifetime(self: copy self)
-    mutating func deserialize<Key: StructureKeyRepresentable, Value: JSONDeserializable>(_: [Key:Value].Type, sizeHint: Int) throws(DeserializationError) -> [Key:Value]
-    
-    @_lifetime(self: copy self)
-    mutating func deserialize<Element: JSONDeserializable>(_: [Element].Type, sizeHint: Int) throws(DeserializationError) -> [Element]
-    
-    @_lifetime(self: copy self)
-    mutating func deserialize<Element: JSONDeserializableWithContext>(_: [Element].Type, context: inout Element.JSONDeserializationContext, sizeHint: Int) throws(DeserializationError) -> [Element]
-    
-    @_lifetime(self: copy self)
     mutating func deserialize(_: Bool.Type) throws(DeserializationError) -> Bool
     
     @_lifetime(self: copy self)
-    mutating func deserialize(_ hint: Int.Type) throws(DeserializationError) -> Int
+    mutating func deserialize(_ type: Int.Type) throws(DeserializationError) -> Int
     
     @_lifetime(self: copy self)
-    mutating func deserialize(_ hint: Int8.Type) throws(DeserializationError) -> Int8
+    mutating func deserialize(_ type: Int8.Type) throws(DeserializationError) -> Int8
     
     @_lifetime(self: copy self)
-    mutating func deserialize(_ hint: Int16.Type) throws(DeserializationError) -> Int16
+    mutating func deserialize(_ type: Int16.Type) throws(DeserializationError) -> Int16
     
     @_lifetime(self: copy self)
-    mutating func deserialize(_ hint: Int32.Type) throws(DeserializationError) -> Int32
+    mutating func deserialize(_ type: Int32.Type) throws(DeserializationError) -> Int32
     
     @_lifetime(self: copy self)
-    mutating func deserialize(_ hint: Int64.Type) throws(DeserializationError) -> Int64
+    mutating func deserialize(_ type: Int64.Type) throws(DeserializationError) -> Int64
     
     @_lifetime(self: copy self)
-    mutating func deserialize(_ hint: Int128.Type) throws(DeserializationError) -> Int128
+    mutating func deserialize(_ type: Int128.Type) throws(DeserializationError) -> Int128
     
     @_lifetime(self: copy self)
-    mutating func deserialize(_ hint: UInt.Type) throws(DeserializationError) -> UInt
+    mutating func deserialize(_ type: UInt.Type) throws(DeserializationError) -> UInt
     
     @_lifetime(self: copy self)
-    mutating func deserialize(_ hint: UInt8.Type) throws(DeserializationError) -> UInt8
+    mutating func deserialize(_ type: UInt8.Type) throws(DeserializationError) -> UInt8
     
     @_lifetime(self: copy self)
-    mutating func deserialize(_ hint: UInt16.Type) throws(DeserializationError) -> UInt16
+    mutating func deserialize(_ type: UInt16.Type) throws(DeserializationError) -> UInt16
     
     @_lifetime(self: copy self)
-    mutating func deserialize(_ hint: UInt32.Type) throws(DeserializationError) -> UInt32
+    mutating func deserialize(_ type: UInt32.Type) throws(DeserializationError) -> UInt32
     
     @_lifetime(self: copy self)
-    mutating func deserialize(_ hint: UInt64.Type) throws(DeserializationError) -> UInt64
+    mutating func deserialize(_ type: UInt64.Type) throws(DeserializationError) -> UInt64
     
     @_lifetime(self: copy self)
-    mutating func deserialize(_ hint: UInt128.Type) throws(DeserializationError) -> UInt128
+    mutating func deserialize(_ type: UInt128.Type) throws(DeserializationError) -> UInt128
     
     @_lifetime(self: copy self)
-    mutating func deserialize(_ hint: Float.Type) throws(DeserializationError) -> Float
+    mutating func deserialize(_ type: Float.Type) throws(DeserializationError) -> Float
     
+#if !((os(macOS) || targetEnvironment(macCatalyst)) && arch(x86_64)) // Float16 is unavailable on Intel Macs
     @_lifetime(self: copy self)
-    mutating func deserialize(_ hint: Double.Type) throws(DeserializationError) -> Double
+    mutating func deserialize(_ type: Float16.Type) throws(DeserializationError) -> Float16
+#endif
+
+    @_lifetime(self: copy self)
+    mutating func deserialize(_ type: Double.Type) throws(DeserializationError) -> Double
     
     @_lifetime(self: copy self)
     mutating func deserialize(_: String.Type) throws(DeserializationError) -> String
     
     @_lifetime(self: copy self)
+    @_lifetime(copy self)
     mutating func deserializeString<V: DeserializationStringVisitor & ~Copyable & ~Escapable>(_ visitor: borrowing V) throws(DeserializationError) -> V.DeserializedValue
     
     @_lifetime(self: copy self)
-    mutating func deserializeBytes<V: DeserializationBytesVisitor>(visitor: V) throws(DeserializationError) -> V.DeserializedValue
+    @_lifetime(copy self)
+    mutating func deserializeBytes<V: DeserializationBytesVisitor>(_ visitor: V) throws(DeserializationError) -> V.DeserializedValue
     
     @_lifetime(self: copy self)
     mutating func deserializeNumber() throws(DeserializationError) -> JSONPrimitive.Number
@@ -248,6 +248,7 @@ public protocol JSONDeserializerProtocol: CommonDeserializer & ~Escapable where
     mutating func deserializeOptional(_ closure: (inout Self) throws(DeserializationError) -> Void) throws(DeserializationError)
     
     @_lifetime(self: copy self)
+    @_lifetime(copy self)
     mutating func deserializeAny<V: JSONDeserializationVisitor & ~Copyable & ~Escapable>(_ visitor: borrowing V) throws(DeserializationError) -> V.DeserializedValue
     
     @_lifetime(self: copy self)
@@ -275,11 +276,22 @@ public protocol JSONDeserializerProtocol: CommonDeserializer & ~Escapable where
 // MARK: - Convenience Extensions
 
 extension JSONDeserializerProtocol where Self: ~Escapable {
+#if !((os(macOS) || targetEnvironment(macCatalyst)) && arch(x86_64)) // Float16 is unavailable on Intel Macs
+    @_lifetime(self: copy self)
+    public mutating func deserialize(_ type: Float16.Type) throws(DeserializationError) -> Float16 {
+        let float = try deserialize(Float.self)
+        guard let result = Float16(deserialization: float) else {
+            throw Float16.notRepresentableError(float, at: structurePath)
+        }
+        return result
+    }
+#endif
+
     /// Convenience: deserialize a value using the provided context.
     @_lifetime(self: copy self)
     @inline(__always)
     @_alwaysEmitIntoClient
-    public mutating func deserialize<T: JSONDeserializableWithContext & ~Copyable>(with context: inout T.JSONDeserializationContext) throws(DeserializationError) -> T {
+    public mutating func deserialize<T: JSONDeserializableWithContext & ~Copyable>(context: inout T.JSONDeserializationContext) throws(DeserializationError) -> T {
         try T.deserialize(from: &self, context: &context)
     }
     
@@ -319,15 +331,20 @@ extension JSONDeserializerProtocol where Self: ~Escapable {
 
 public protocol JSONDeserializationVisitor: DeserializationBoolVisitor, DeserializationNumberVisitor, DeserializationStringVisitor, ~Copyable, ~Escapable {
     @_lifetime(deserializer: copy deserializer)
+    @_lifetime(immortal)
     func visit(deserializer: inout some JSONDictionaryDeserializer & ~Escapable) throws(DeserializationError) -> DeserializedValue
     @_lifetime(deserializer: copy deserializer)
+    @_lifetime(immortal)
     func visit(deserializer: inout some JSONArrayDeserializer & ~Escapable) throws(DeserializationError) -> DeserializedValue
 
     // TODO: Should these be in a JSON-specific refinement of DeserializationNumberVisitor?
     var prefersArbitraryPrecisionNumbers: Bool { get }
+    @_lifetime(immortal)
     func visitArbitraryPrecisionNumber(_ span: UTF8Span) throws(DeserializationError) -> DeserializedValue
+    @_lifetime(immortal)
     func visitArbitraryPrecisionNumber(_ string: String) throws(DeserializationError) -> DeserializedValue
 
+    @_lifetime(immortal)
     func visitNone() throws(DeserializationError) -> DeserializedValue
 }
 
@@ -457,6 +474,16 @@ extension Float: JSONDeserializable {
     }
 }
 
+#if !((os(macOS) || targetEnvironment(macCatalyst)) && arch(x86_64)) // Float16 is unavailable on Intel Macs
+extension Float16: JSONDeserializable {
+    @inline(__always)
+    @_alwaysEmitIntoClient
+    public static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+        return try deserializer.deserialize(Self.self)
+    }
+}
+#endif
+
 extension Double: JSONDeserializable {
     @inline(__always)
     @_alwaysEmitIntoClient
@@ -481,7 +508,16 @@ extension Array: JSONDeserializable where Element: JSONDeserializable {
     @inline(__always)
     @_alwaysEmitIntoClient
     public static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
-        return try deserializer.deserialize(Self.self, sizeHint: 0)
+        try deserializer.deserializeArray { arrayDeserializer throws(DeserializationError) in
+            var result = [Element]()
+            if let hint = arrayDeserializer.capacityHint {
+                result.reserveCapacity(hint)
+            }
+            try arrayDeserializer.deserializeEachElement { elementDeserializer throws(DeserializationError) in
+                result.append(try elementDeserializer.deserialize(Element.self))
+            }
+            return result
+        }
     }
 }
 
@@ -489,7 +525,19 @@ extension Dictionary: JSONDeserializable where Key: StructureKeyRepresentable, V
     @inline(__always)
     @_alwaysEmitIntoClient
     public static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
-        return try deserializer.deserialize(Self.self, sizeHint: 0)
+        try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
+            var result = [Key: Value]()
+            if let hint = structDeserializer.capacityHint {
+                result.reserveCapacity(hint)
+            }
+            var key: Key? = nil
+            try structDeserializer.deserializeEachKey { keyDeserializer throws(DeserializationError) in
+                key = try keyDeserializer.deserializeString(Key.serializationStringKeyVisitor)
+            } andValue: { valueDeserializer throws(DeserializationError) in
+                result[key!] = try valueDeserializer.deserialize(Value.self)
+            }
+            return result
+        }
     }
 }
 

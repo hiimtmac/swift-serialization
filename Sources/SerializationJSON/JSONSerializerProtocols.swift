@@ -52,7 +52,7 @@ public extension JSONOptimizedSerializationField where Self: JSONOptimizedDeseri
 extension String: JSONSerializable {
     @inlinable
     public func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
-        try serializer.serializeString(self)
+        try serializer.serialize(self)
     }
 }
 
@@ -146,6 +146,15 @@ extension Float: JSONSerializable {
         try serializer.serialize(self)
     }
 }
+
+#if !((os(macOS) || targetEnvironment(macCatalyst)) && arch(x86_64)) // Float16 is unavailable on Intel Macs
+extension Float16: JSONSerializable {
+    @inlinable
+    public func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+        try serializer.serialize(self)
+    }
+}
+#endif
 
 extension Double: JSONSerializable {
     @inlinable

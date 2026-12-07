@@ -104,17 +104,22 @@ public protocol CommonSerializer: ~Copyable, ~Escapable {
     mutating func serialize(_ value: UInt128) throws(SerializationError)
     @_lifetime(self: copy self)
     mutating func serialize(_ value: Float) throws(SerializationError)
+#if !((os(macOS) || targetEnvironment(macCatalyst)) && arch(x86_64)) // Float16 is unavailable on Intel Macs
+    /// Serializes a half-precision value. The default implementation serializes it as a `Float`.
+    @_lifetime(self: copy self)
+    mutating func serialize(_ value: Float16) throws(SerializationError)
+#endif
     @_lifetime(self: copy self)
     mutating func serialize(_ value: Double) throws(SerializationError)
     
     /// Serializes a string value.
     ///
-    /// The default implementation calls `serialize(_:UTF8Span)`.
+    /// The default implementation calls `serializeString(_:UTF8Span)`.
     ///
     /// - parameter string: The string to serialize..
     /// - throws: TBD
     @_lifetime(self: copy self)
-    mutating func serializeString(_ string: String) throws(SerializationError)
+    mutating func serialize(_ string: String) throws(SerializationError)
     
     /// Serializes `UTF8Span` as a string.
     ///
@@ -130,15 +135,14 @@ public protocol CommonSerializer: ~Copyable, ~Escapable {
     /// `ArraySerializer.serialize()`inside the closure for each element in the sequence.
     ///
     /// - parameter bytes: The sequence of bytes to serialize.
-    /// - parameter byteCount: A hint indicating the exact number of bytes
-    /// in the sequence. A non-nil value should always be passed if and only if the exact number
-    /// is known. Some serialization formats serialize this in advance of a byte sequence,
-    /// so providing an incorrect value may result in undefined behavior, including potential
-    /// data corruption in the resulting payload. Providing no value may result in the data
-    /// being copied first before serialization.
+    /// - parameter byteCount: The exact number of bytes in the sequence, if known. Some
+    /// serialization formats serialize this in advance of a byte sequence, so an incorrect value
+    /// may result in a malformed payload, or the serializer may throw an error. Passing `nil` may
+    /// cause the data to be copied first before serialization, or the serializer may throw an error if
+    /// its format requires the count.
     /// - throws: TBD
     @_lifetime(self: copy self)
-    mutating func serializeBytes(_ bytes: some Sequence<UInt8>, count: Int?) throws(SerializationError)
+    mutating func serializeBytes(_ bytes: some Sequence<UInt8>, byteCount: Int?) throws(SerializationError)
     
     /// Serializes a `RawSpan`as bytes, in whatever representation
     /// is best for the format implemented by the serializer.
@@ -147,18 +151,30 @@ public protocol CommonSerializer: ~Copyable, ~Escapable {
     /// - throws: TBD
     @_lifetime(self: copy self)
     mutating func serializeBytes(_ span: RawSpan) throws(SerializationError)
-    
+
+    /// Serializes bytes generated directly into the serializer's output.
+    ///
+    /// The default implementation stages the bytes in a temporary buffer and calls
+    /// `serializeBytes(_: RawSpan)`.
+    ///
+    /// - parameter capacity: An upper bound on the number of bytes `body` appends. The
+    /// bytes serialized are those in the span when `body` returns.
+    /// - parameter body: A closure that appends at most `capacity` bytes to the span.
+    /// - throws: `SerializationError` if `body` throws or the serializer does not support bytes.
+    @_lifetime(self: copy self)
+    mutating func serializeBytes(capacity: Int, initializingWith body: (inout OutputRawSpan) throws(SerializationError) -> Void) throws(SerializationError)
+
     /// Serializes a struct's fields.
     ///
-    /// - parameter count: A hint indicating the exact number of struct fields that will be
-    /// serialized. A non-nil value should always be passed if and only if the exact number is
-    /// known. Some serialization formats serialize this in advance of the struct contents, so
-    /// providing an incorrect value may result in undefined behavior, including potential data
-    /// corruption in the resulting payload. Providing no value may result in the struct values copied first before serialization.
+    /// - parameter fieldCount: The exact number of fields that will be serialized, if known. Some
+    /// serialization formats serialize this in advance of the struct contents, so an incorrect value
+    /// may result in a malformed payload, or the serializer may throw an error. Passing `nil` may
+    /// cause the fields to be buffered first before serialization, or the serializer may throw an error
+    /// if its format requires the count.
     /// - parameter closure: A closure in which the struct's fields are serialized.
     /// - throws: TBD
     @_lifetime(self: copy self)
-    mutating func serializeStructFields(count: Int?, _ closure: (inout StructSerializer) throws(SerializationError) -> Void) throws(SerializationError)
+    mutating func serializeStruct(fieldCount: Int?, _ closure: (inout StructSerializer) throws(SerializationError) -> Void) throws(SerializationError)
 
     /// Serializes a dictionary of keys and values.
     ///
@@ -167,54 +183,39 @@ public protocol CommonSerializer: ~Copyable, ~Escapable {
     /// serialized data. For example, if you desire a particular ordering of keys in the output, the
     /// closure passed to this function should serialize the key-value pairs in that order.
     ///
-    /// - parameter elementCount: A hint indicating the exact number of key-value
-    /// pairs in the dictionary. A non-nil value should always be passed if and only if the exact
-    /// number is known. Some serialization formats serialize this in advance of the dictionary
-    /// contents, so providing an incorrect value may result in undefined behavior, including
-    /// potential data corruption in the resulting payload. Providing no value may result in the
-    /// dictionary contents being copied first before serialization.
+    /// - parameter pairCount: The exact number of key-value pairs that will be serialized, if
+    /// known. Some serialization formats serialize this in advance of the dictionary contents, so an
+    /// incorrect value may result in a malformed payload, or the serializer may throw an error.
+    /// Passing `nil` may cause the contents to be buffered first before serialization, or the serializer
+    /// may throw an error if its format requires the count.
     /// - parameter closure: A closure in which the dictionary's contents are serialized.
     /// - throws: TBD
     @_lifetime(self: copy self)
-    mutating func serializeDictionary(elementCount: Int?, _ closure: (inout DictionarySerializer) throws(SerializationError) -> Void) throws(SerializationError)
+    mutating func serializeDictionary(pairCount: Int?, _ closure: (inout DictionarySerializer) throws(SerializationError) -> Void) throws(SerializationError)
     
-    /// Serializes a dictionary of keys and values.
-    ///
-    /// The default implementation calls `self.serializeDictionary` with the dictionary's
-    /// element cout and serializes key-value pairs in an unpredicable order.
-    ///
-    /// - parameter dictionary: The dictionary to serialize
-    /// - throws: TBD
-    @_lifetime(self: copy self)
-    mutating func serializeDictionary<Key: StructureKeyRepresentable, Value: CommonSerializable>(_ dictionary: [Key:Value]) throws(SerializationError)
         
     /// Serializes an array of values.
     ///
-    /// - parameter elementCount: A hint indicating the exact number of elements
-    /// in the array. A non-nil value should always be passed if and only if the exact number
-    /// is known. Some serialization formats serialize this in advance of the array contents,
-    /// so providing an incorrect value may result in undefined behavior, including potential
-    /// data corruption in the resulting payload. Providing no value may result in the array
-    /// contents being copied first before serialization.
+    /// - parameter elementCount: The exact number of elements that will be serialized, if known.
+    /// Some serialization formats serialize this in advance of the array contents, so an incorrect
+    /// value may result in a malformed payload, or the serializer may throw an error. Passing `nil`
+    /// may cause the contents to be buffered first before serialization, or the serializer may throw an
+    /// error if its format requires the count.
     /// - parameter closure: A closure in which the array's contents are serialized in
     /// order.
     /// - throws: TBD
     @_lifetime(self: copy self)
     mutating func serializeArray(elementCount: Int?, _ closure: (inout ArraySerializer) throws(SerializationError) -> Void) throws(SerializationError)
     
-    /// Serializes an array of values.
+    /// Serializes contiguous elements as an array.
     ///
-    /// - parameter elementCount: A hint indicating the exact number of elements
-    /// in the array. A non-nil value should always be passed if and only if the exact number
-    /// is known. Some serialization formats serialize this in advance of the array contents,
-    /// so providing an incorrect value may result in undefined behavior, including potential
-    /// data corruption in the resulting payload. Providing no value may result in the array
-    /// contents being copied first before serialization.
-    /// - parameter closure: A closure in which the array's contents are serialized in
-    /// order.
+    /// The default implementation calls `serializeArray(elementCount:_:)` and serializes each element.
+    /// Serializers can override this to serialize the elements more efficiently than one at a time.
+    ///
+    /// - parameter elements: The elements to serialize.
     /// - throws: TBD
     @_lifetime(self: copy self)
-    mutating func serializeArray<Element: CommonSerializable>(_ array: [Element]) throws(SerializationError)
+    mutating func serialize<Element: CommonSerializable & ~Copyable>(_ elements: Span<Element>) throws(SerializationError)
     
     /// Serializes an enum case with no associated values.
     ///
@@ -264,8 +265,8 @@ public protocol CommonSerializer: ~Copyable, ~Escapable {
     /// - parameter field: The field of the enum case.
     /// - parameter associatedValueCount: The number of associated values
     /// that will be serialized. Some serialization formats serialize this in advance of the struct
-    /// contents; providing an incorrect value may result in undefined behavior, including potential
-    /// data corruption in the resulting payload.
+    /// contents; providing an incorrect value may result in a malformed payload, or the serializer
+    /// may throw an error.
     /// - parameter closure: A closure in which the associated values are serialized in order.
     /// - throws: TBD
     @_lifetime(self: copy self)
@@ -286,8 +287,8 @@ public protocol CommonSerializer: ~Copyable, ~Escapable {
     /// - parameter name: The name of the enum case.
     /// - parameter associatedValueCount: The number of associated values
     /// that will be serialized. Some serialization formats serialize this in advance of the struct
-    /// contents; providing an incorrect value may result in undefined behavior, including potential
-    /// data corruption in the resulting payload.
+    /// contents; providing an incorrect value may result in a malformed payload, or the serializer
+    /// may throw an error.
     /// - parameter closure: A closure in which the associated values are serialized in order.
     /// - throws: TBD
     @_lifetime(self: copy self)
@@ -303,22 +304,40 @@ public protocol CommonSerializer: ~Copyable, ~Escapable {
 }
 
 public extension CommonSerializer where Self: ~Copyable & ~Escapable {
+#if !((os(macOS) || targetEnvironment(macCatalyst)) && arch(x86_64)) // Float16 is unavailable on Intel Macs
     @_alwaysEmitIntoClient
     @inline(__always)
     @_lifetime(self: copy self)
-    mutating func serializeBytes(_ bytes: some Sequence<UInt8>, count: Int?) throws(SerializationError) {
-        try serializeArray(elementCount: count) { arraySerializer throws(SerializationError) in
+    mutating func serialize(_ value: Float16) throws(SerializationError) {
+        try serialize(Float(value))
+    }
+#endif
+
+    @_alwaysEmitIntoClient
+    @inline(__always)
+    @_lifetime(self: copy self)
+    mutating func serializeBytes(_ bytes: some Sequence<UInt8>, byteCount: Int?) throws(SerializationError) {
+        try serializeArray(elementCount: byteCount) { arraySerializer throws(SerializationError) in
             for byte in bytes {
                 try arraySerializer.serialize(byte)
             }
         }
     }
     
+    @_lifetime(self: copy self)
+    mutating func serializeBytes(capacity: Int, initializingWith body: (inout OutputRawSpan) throws(SerializationError) -> Void) throws(SerializationError) {
+        precondition(capacity >= 0, "Negative capacity")
+        try withTemporaryAllocation(byteCount: capacity, alignment: 1) { (output: inout OutputRawSpan) throws(SerializationError) in
+            try body(&output)
+            try self.serializeBytes(output.bytes)
+        }
+    }
+
     @_alwaysEmitIntoClient
     @inline(__always)
     @_lifetime(self: copy self)
     mutating func serializeDictionary<Key: StructureKeyRepresentable, Value: CommonSerializable>(_ dictionary: [Key:Value]) throws(SerializationError) {
-        try serializeDictionary(elementCount: dictionary.count) { dictSerializer throws(SerializationError) in
+        try serializeDictionary(pairCount: dictionary.count) { dictSerializer throws(SerializationError) in
             for (key, value) in dictionary {
                 try key.withSerializationStringUTF8Span { keySpan throws(SerializationError) in
                     try dictSerializer.serialize(key: keySpan, value: value)
@@ -330,10 +349,10 @@ public extension CommonSerializer where Self: ~Copyable & ~Escapable {
     @_alwaysEmitIntoClient
     @inline(__always)
     @_lifetime(self: copy self)
-    mutating func serializeArray<Element: CommonSerializable>(_ array: [Element]) throws(SerializationError) {
-        try serializeArray(elementCount: array.count) { arraySerializer throws(SerializationError) in
-            for element in array {
-                try arraySerializer.serialize(element)
+    mutating func serialize<Element: CommonSerializable & ~Copyable>(_ elements: Span<Element>) throws(SerializationError) {
+        try serializeArray(elementCount: elements.count) { arraySerializer throws(SerializationError) in
+            for i in elements.indices {
+                try arraySerializer.serialize(elements[i])
             }
         }
     }
@@ -444,25 +463,38 @@ extension CommonSerializer where Self: ~Copyable & ~Escapable {
     }
 }
 
-/// A type that can serialize a string-based dictionary based on "common"
-/// data types into a native format for external representation.
-public protocol CommonDictionarySerializer: ~Copyable, ~Escapable {
-    associatedtype KeySerializer: CommonSerializer & ~Copyable & ~Escapable
+/// What struct and dictionary serializers have in common: values keyed by text. Every keyed `serialize`
+/// overload funnels into the one `UTF8Span`-keyed requirement; `String` and `SerializationField` keys are
+/// conveniences that convert to it. "String" here means UTF-8 text, not `Swift.String` (as with
+/// `DeserializationStringVisitor`).
+public protocol CommonStringKeyedSerializer: ~Copyable, ~Escapable {
     associatedtype ValueSerializer: CommonSerializer & ~Copyable & ~Escapable
-    
-    @_lifetime(self: copy self)
-    mutating func serializeKey(keySerializer: (inout KeySerializer) throws(SerializationError) -> Void, valueSerializer: (inout ValueSerializer) throws(SerializationError) -> Void) throws(SerializationError)
-    
-    @_lifetime(self: copy self)
-    mutating func serialize(key: String, valueSerializer: (inout ValueSerializer) throws(SerializationError) -> Void) throws(SerializationError)
-    
+
     @_lifetime(self: copy self)
     mutating func serialize(key: UTF8Span, valueSerializer: (inout ValueSerializer) throws(SerializationError) -> Void) throws(SerializationError)
-    
+
     var structurePath: StructurePath { get }
 }
 
-public extension CommonDictionarySerializer where Self: ~Copyable & ~Escapable {
+/// A type that can serialize a string-based dictionary based on "common"
+/// data types into a native format for external representation.
+public protocol CommonDictionarySerializer: CommonStringKeyedSerializer, ~Copyable, ~Escapable {
+    associatedtype KeySerializer: CommonSerializer & ~Copyable & ~Escapable
+
+    @_lifetime(self: copy self)
+    mutating func serializeKey(_ keySerializer: (inout KeySerializer) throws(SerializationError) -> Void, andValue valueSerializer: (inout ValueSerializer) throws(SerializationError) -> Void) throws(SerializationError)
+}
+
+/// A type that can serialize a struct type based on "common" data types into a native format for
+/// external representation.
+public protocol CommonStructSerializer: CommonStringKeyedSerializer, ~Copyable, ~Escapable {
+    // Requirement so an serializer can use a field's precomputed key. The default funnels to `serialize(key:valueSerializer:)`.
+    @_lifetime(self: copy self)
+    mutating func serialize(field: some SerializationField, valueSerializer: (inout ValueSerializer) throws(SerializationError) -> Void) throws(SerializationError)
+}
+
+// Written once for both struct and dictionary serializers.
+public extension CommonStringKeyedSerializer where Self: ~Copyable & ~Escapable {
     @inline(__always)
     @_alwaysEmitIntoClient
     @_lifetime(self: copy self)
@@ -474,32 +506,16 @@ public extension CommonDictionarySerializer where Self: ~Copyable & ~Escapable {
     @_alwaysEmitIntoClient
     @_lifetime(self: copy self)
     mutating func serialize(key: String, value: borrowing some CommonSerializable & ~Copyable) throws(SerializationError) {
-        try self.serialize(key: key) { serializer throws(SerializationError) in try serializer.serialize(value) }
+        try self.serialize(key: key.utf8Span) { serializer throws(SerializationError) in try serializer.serialize(value) }
     }
-    
-    // TODO: This overload is a workaround for the inability for serializers to dynamically cast to particular Copyable types.
-    @inline(__always)
-    @_alwaysEmitIntoClient
-    @_lifetime(self: copy self)
-    mutating func serialize(key: String, value: some CommonSerializable & Copyable) throws(SerializationError) {
-        try self.serialize(key: key) { serializer throws(SerializationError) in try serializer.serialize(value) }
-    }
-    
+
     @inline(__always)
     @_alwaysEmitIntoClient
     @_lifetime(self: copy self)
     mutating func serialize(key: UTF8Span, value: borrowing some CommonSerializable & ~Copyable) throws(SerializationError) {
         try self.serialize(key: key) { serializer throws(SerializationError) in try serializer.serialize(value) }
     }
-    
-    // TODO: This overload is a workaround for the inability for serializers to dynamically cast to particular Copyable types.
-    @inline(__always)
-    @_alwaysEmitIntoClient
-    @_lifetime(self: copy self)
-    mutating func serialize(key: UTF8Span, value: some CommonSerializable) throws(SerializationError) {
-        try self.serialize(key: key) { serializer throws(SerializationError) in try serializer.serialize(value) }
-    }
-    
+
 #if !hasFeature(Embedded)
     @_disfavoredOverload
     @inline(__always)
@@ -508,34 +524,18 @@ public extension CommonDictionarySerializer where Self: ~Copyable & ~Escapable {
     mutating func serialize(key: String, value: some Encodable) throws(SerializationError) {
         try self.serialize(key: key) { serializer throws(SerializationError) in try serializer.serialize(value) }
     }
-#endif
-}
 
-/// A type that can serialize a struct type based on "common" data types into a native format for
-/// external representation.
-public protocol CommonStructSerializer: ~Copyable, ~Escapable {
-    associatedtype ValueSerializer: CommonSerializer & ~Copyable & ~Escapable
-    
-    @_lifetime(self: copy self)
-    mutating func serialize(field: some SerializationField, valueSerializer: (inout ValueSerializer) throws(SerializationError) -> Void) throws(SerializationError)
-    
-    @_lifetime(self: copy self)
-    mutating func serialize(key: String, valueSerializer: (inout ValueSerializer) throws(SerializationError) -> Void) throws(SerializationError)
-    
-    @_lifetime(self: copy self)
-    mutating func serialize(key: UTF8Span, valueSerializer: (inout ValueSerializer) throws(SerializationError) -> Void) throws(SerializationError)
-    
-    var structurePath: StructurePath { get }
-}
-
-public extension CommonStructSerializer where Self: ~Copyable & ~Escapable {
+    @_disfavoredOverload
     @inline(__always)
     @_alwaysEmitIntoClient
     @_lifetime(self: copy self)
-    mutating func serialize(key: String, valueSerializer: (inout ValueSerializer) throws(SerializationError) -> Void) throws(SerializationError) {
-        try self.serialize(key: key.utf8Span, valueSerializer: valueSerializer)
+    mutating func serialize(key: UTF8Span, value: some Encodable) throws(SerializationError) {
+        try self.serialize(key: key) { serializer throws(SerializationError) in try serializer.serialize(value) }
     }
-    
+#endif
+}
+
+public extension CommonStructSerializer where Self: ~Copyable & ~Escapable {
     @inline(__always)
     @_alwaysEmitIntoClient
     @_lifetime(self: copy self)
@@ -553,65 +553,7 @@ public extension CommonStructSerializer where Self: ~Copyable & ~Escapable {
             try self.serialize(key: span) { serializer throws(SerializationError) in try serializer.serialize(value) }
         }
     }
-    
-    @inline(__always)
-    @_alwaysEmitIntoClient
-    @_lifetime(self: copy self)
-    mutating func serialize(key: String, value: borrowing some CommonSerializable & ~Copyable) throws(SerializationError) {
-        try self.serialize(key: key.utf8Span) { serializer throws(SerializationError) in try serializer.serialize(value) }
-    }
-    
-    @inline(__always)
-    @_alwaysEmitIntoClient
-    @_lifetime(self: copy self)
-    mutating func serialize(key: UTF8Span, value: borrowing some CommonSerializable & ~Copyable) throws(SerializationError) {
-        try self.serialize(key: key) { serializer throws(SerializationError) in try serializer.serialize(value) }
-    }
-    
-#if !hasFeature(Embedded)
-    @_disfavoredOverload
-    @inline(__always)
-    @_alwaysEmitIntoClient
-    @_lifetime(self: copy self)
-    mutating func serialize(field: some SerializationField, value: some Encodable) throws(SerializationError) {
-        try field.withUTF8Span { span throws(SerializationError) in
-            try self.serialize(key: span) { serializer throws(SerializationError) in try serializer.serialize(value) }
-        }
-    }
-    
-    @_disfavoredOverload
-    @inline(__always)
-    @_alwaysEmitIntoClient
-    @_lifetime(self: copy self)
-    mutating func serialize(key: String, value: some Encodable) throws(SerializationError) {
-        try self.serialize(key: key) { serializer throws(SerializationError) in try serializer.serialize(value) }
-    }
-#endif
-}
 
-// To avoid duplicate implementations for types that conform to both.
-public extension CommonStructSerializer where Self: CommonDictionarySerializer & ~Copyable & ~Escapable {
-    @inline(__always)
-    @_alwaysEmitIntoClient
-    @_lifetime(self: copy self)
-    mutating func serialize(key: String, valueSerializer: (inout ValueSerializer) throws(SerializationError) -> Void) throws(SerializationError) {
-        try self.serialize(key: key.utf8Span, valueSerializer: valueSerializer)
-    }
-    
-    @inline(__always)
-    @_alwaysEmitIntoClient
-    @_lifetime(self: copy self)
-    mutating func serialize(key: String, value: borrowing some CommonSerializable & ~Copyable) throws(SerializationError) {
-        try self.serialize(key: key) { serializer throws(SerializationError) in try serializer.serialize(value) }
-    }
-    
-    @inline(__always)
-    @_alwaysEmitIntoClient
-    @_lifetime(self: copy self)
-    mutating func serialize(key: UTF8Span, value: borrowing some CommonSerializable & ~Copyable) throws(SerializationError) {
-        try self.serialize(key: key) { serializer throws(SerializationError) in try serializer.serialize(value) }
-    }
-    
 #if !hasFeature(Embedded)
     @_disfavoredOverload
     @inline(__always)
@@ -621,14 +563,6 @@ public extension CommonStructSerializer where Self: CommonDictionarySerializer &
         try field.withUTF8Span { span throws(SerializationError) in
             try self.serialize(key: span) { serializer throws(SerializationError) in try serializer.serialize(value) }
         }
-    }
-    
-    @_disfavoredOverload
-    @inline(__always)
-    @_alwaysEmitIntoClient
-    @_lifetime(self: copy self)
-    mutating func serialize(key: String, value: some Encodable) throws(SerializationError) {
-        try self.serialize(key: key) { serializer throws(SerializationError) in try serializer.serialize(value) }
     }
 #endif
 }
@@ -705,15 +639,15 @@ public extension CommonSerializer where Self: ~Copyable & ~Escapable {
     @_lifetime(self: copy self)
     mutating func serialize(_ value: Double) throws(SerializationError) { throw SerializationError.unsupportedSerializationType("Double") }
     @_lifetime(self: copy self)
-    mutating func serializeString(_ string: String) throws(SerializationError) { throw SerializationError.unsupportedSerializationType("string") }
+    mutating func serialize(_ string: String) throws(SerializationError) { throw SerializationError.unsupportedSerializationType("string") }
     @_lifetime(self: copy self)
     mutating func serializeString(_ span: UTF8Span) throws(SerializationError) { throw SerializationError.unsupportedSerializationType("string (UTF8Span)") }
     @_lifetime(self: copy self)
     mutating func serializeBytes(_ span: RawSpan) throws(SerializationError) { throw SerializationError.unsupportedSerializationType("bytes") }
     @_lifetime(self: copy self)
-    mutating func serializeStructFields(count: Int?, _ closure: (inout StructSerializer) throws(SerializationError) -> Void) throws(SerializationError) -> Void { throw SerializationError.unsupportedSerializationType("struct") }
+    mutating func serializeStruct(fieldCount: Int?, _ closure: (inout StructSerializer) throws(SerializationError) -> Void) throws(SerializationError) -> Void { throw SerializationError.unsupportedSerializationType("struct") }
     @_lifetime(self: copy self)
-    mutating func serializeDictionary(elementCount: Int?, _ closure: (inout DictionarySerializer) throws(SerializationError) -> Void) throws(SerializationError) -> Void { throw SerializationError.unsupportedSerializationType("dictionary") }
+    mutating func serializeDictionary(pairCount: Int?, _ closure: (inout DictionarySerializer) throws(SerializationError) -> Void) throws(SerializationError) -> Void { throw SerializationError.unsupportedSerializationType("dictionary") }
     @_lifetime(self: copy self)
     mutating func serializeArray(elementCount: Int?, _ closure: (inout ArraySerializer) throws(SerializationError) -> Void) throws(SerializationError) -> Void { throw SerializationError.unsupportedSerializationType("array") }
     @_lifetime(self: copy self)
