@@ -1772,6 +1772,14 @@ struct JSONEncodingDecodingTests {
     //        }
     //    }
     
+    @Test func invalidUTF8AfterStringEscape() throws {
+        let document = #""City:\nZürich""#
+        let data = try #require(document.data(using: .isoLatin1))
+        #expect(throws: CodingError.Decoding.self) {
+            try NewJSONDecoder().decode(String.self, from: data)
+        }
+    }
+
     @Test func invalidKeyUTF8() {
         // {"key[255]":"value"}
         // The invalid UTF-8 byte sequence in the key should trigger a thrown error, not a crash.
