@@ -14,21 +14,21 @@ import SwiftSyntaxMacros
 import SwiftSyntaxMacrosTestSupport
 import SwiftSyntaxMacrosGenericTestSupport
 import Testing
-import NewCodableMacros
+import SerializationMacros
 
 let testMacros: [String: Macro.Type] = [
-    "JSONEncodable": JSONEncodableMacro.self,
-    "CodingKey": CodingKeyMacro.self,
-    "DecodableAlias": DecodableAliasMacro.self,
+    "JSONSerializable": JSONSerializableMacro.self,
+    "SerializedName": SerializedNameMacro.self,
+    "DeserializationAlias": DeserializationAliasMacro.self,
 ]
 
-@Suite("@JSONEncodable Macro")
-struct JSONEncodableMacroTests {
+@Suite("@JSONSerializable Macro")
+struct JSONSerializableMacroTests {
 
     @Test func basicStruct() {
         AssertMacroExpansion(
             """
-            @JSONEncodable
+            @JSONSerializable
             struct Person {
                 let name: String
                 let age: Int
@@ -41,7 +41,7 @@ struct JSONEncodableMacroTests {
             }
 
             extension Person {
-                enum JSONCodingFields: JSONOptimizedEncodingField {
+                enum JSONFields: JSONOptimizedSerializationField {
                     case name
                     case age
 
@@ -57,11 +57,11 @@ struct JSONEncodableMacroTests {
                 }
             }
 
-            extension Person: JSONEncodable {
-                func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
-                    try encoder.encodeStructFields(count: 2) { structEncoder throws(CodingError.Encoding) in
-                        try structEncoder.encode(field: JSONCodingFields.name, value: self.name)
-                        try structEncoder.encode(field: JSONCodingFields.age, value: self.age)
+            extension Person: JSONSerializable {
+                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+                    try serializer.serializeStructFields(count: 2) { structSerializer throws(SerializationError) in
+                        try structSerializer.serialize(field: JSONFields.name, value: self.name)
+                        try structSerializer.serialize(field: JSONFields.age, value: self.age)
                     }
                 }
             }
@@ -70,12 +70,12 @@ struct JSONEncodableMacroTests {
         )
     }
 
-    @Test func customCodingKey() {
+    @Test func customSerializedName() {
         AssertMacroExpansion(
             """
-            @JSONEncodable
+            @JSONSerializable
             struct Post {
-                @CodingKey("date_published") let publishDate: String
+                @SerializedName("date_published") let publishDate: String
                 let title: String
             }
             """,
@@ -86,7 +86,7 @@ struct JSONEncodableMacroTests {
             }
 
             extension Post {
-                enum JSONCodingFields: JSONOptimizedEncodingField {
+                enum JSONFields: JSONOptimizedSerializationField {
                     case publishDate
                     case title
 
@@ -102,11 +102,11 @@ struct JSONEncodableMacroTests {
                 }
             }
 
-            extension Post: JSONEncodable {
-                func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
-                    try encoder.encodeStructFields(count: 2) { structEncoder throws(CodingError.Encoding) in
-                        try structEncoder.encode(field: JSONCodingFields.publishDate, value: self.publishDate)
-                        try structEncoder.encode(field: JSONCodingFields.title, value: self.title)
+            extension Post: JSONSerializable {
+                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+                    try serializer.serializeStructFields(count: 2) { structSerializer throws(SerializationError) in
+                        try structSerializer.serialize(field: JSONFields.publishDate, value: self.publishDate)
+                        try structSerializer.serialize(field: JSONFields.title, value: self.title)
                     }
                 }
             }
@@ -118,7 +118,7 @@ struct JSONEncodableMacroTests {
     @Test func optionalProperty() {
         AssertMacroExpansion(
             """
-            @JSONEncodable
+            @JSONSerializable
             struct Item {
                 let name: String
                 let rating: Double?
@@ -131,7 +131,7 @@ struct JSONEncodableMacroTests {
             }
 
             extension Item {
-                enum JSONCodingFields: JSONOptimizedEncodingField {
+                enum JSONFields: JSONOptimizedSerializationField {
                     case name
                     case rating
 
@@ -147,11 +147,11 @@ struct JSONEncodableMacroTests {
                 }
             }
 
-            extension Item: JSONEncodable {
-                func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
-                    try encoder.encodeStructFields(count: 2) { structEncoder throws(CodingError.Encoding) in
-                        try structEncoder.encode(field: JSONCodingFields.name, value: self.name)
-                        try structEncoder.encode(field: JSONCodingFields.rating, value: self.rating)
+            extension Item: JSONSerializable {
+                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+                    try serializer.serializeStructFields(count: 2) { structSerializer throws(SerializationError) in
+                        try structSerializer.serialize(field: JSONFields.name, value: self.name)
+                        try structSerializer.serialize(field: JSONFields.rating, value: self.rating)
                     }
                 }
             }
@@ -163,7 +163,7 @@ struct JSONEncodableMacroTests {
     @Test func computedPropertySkipped() {
         AssertMacroExpansion(
             """
-            @JSONEncodable
+            @JSONSerializable
             struct Thing {
                 let name: String
                 var displayName: String {
@@ -180,7 +180,7 @@ struct JSONEncodableMacroTests {
             }
 
             extension Thing {
-                enum JSONCodingFields: JSONOptimizedEncodingField {
+                enum JSONFields: JSONOptimizedSerializationField {
                     case name
 
                     @_transparent
@@ -193,10 +193,10 @@ struct JSONEncodableMacroTests {
                 }
             }
 
-            extension Thing: JSONEncodable {
-                func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
-                    try encoder.encodeStructFields(count: 1) { structEncoder throws(CodingError.Encoding) in
-                        try structEncoder.encode(field: JSONCodingFields.name, value: self.name)
+            extension Thing: JSONSerializable {
+                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+                    try serializer.serializeStructFields(count: 1) { structSerializer throws(SerializationError) in
+                        try structSerializer.serialize(field: JSONFields.name, value: self.name)
                     }
                 }
             }
@@ -208,7 +208,7 @@ struct JSONEncodableMacroTests {
     @Test func staticPropertySkipped() {
         AssertMacroExpansion(
             """
-            @JSONEncodable
+            @JSONSerializable
             struct Config {
                 static let defaultName = "test"
                 let name: String
@@ -221,7 +221,7 @@ struct JSONEncodableMacroTests {
             }
 
             extension Config {
-                enum JSONCodingFields: JSONOptimizedEncodingField {
+                enum JSONFields: JSONOptimizedSerializationField {
                     case name
 
                     @_transparent
@@ -234,10 +234,10 @@ struct JSONEncodableMacroTests {
                 }
             }
 
-            extension Config: JSONEncodable {
-                func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
-                    try encoder.encodeStructFields(count: 1) { structEncoder throws(CodingError.Encoding) in
-                        try structEncoder.encode(field: JSONCodingFields.name, value: self.name)
+            extension Config: JSONSerializable {
+                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+                    try serializer.serializeStructFields(count: 1) { structSerializer throws(SerializationError) in
+                        try structSerializer.serialize(field: JSONFields.name, value: self.name)
                     }
                 }
             }
@@ -249,7 +249,7 @@ struct JSONEncodableMacroTests {
     @Test func errorOnNonStruct() {
         AssertMacroExpansion(
             """
-            @JSONEncodable
+            @JSONSerializable
             class NotAStruct {
                 let name: String = ""
             }
@@ -260,7 +260,7 @@ struct JSONEncodableMacroTests {
             }
             """,
             diagnostics: [
-                DiagnosticSpec(message: "@JSONEncodable can only be applied to structs or enums", line: 1, column: 1)
+                DiagnosticSpec(message: "@JSONSerializable can only be applied to structs or enums", line: 1, column: 1)
             ],
             macros: testMacros
         )
@@ -269,7 +269,7 @@ struct JSONEncodableMacroTests {
     @Test func emptyStruct() {
         AssertMacroExpansion(
             """
-            @JSONEncodable
+            @JSONSerializable
             struct Empty {
             }
             """,
@@ -277,9 +277,9 @@ struct JSONEncodableMacroTests {
             struct Empty {
             }
 
-            extension Empty: JSONEncodable {
-                func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
-                    try encoder.encodeStructFields(count: 0) { _ throws(CodingError.Encoding) in
+            extension Empty: JSONSerializable {
+                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+                    try serializer.serializeStructFields(count: 0) { _ throws(SerializationError) in
                     }
                 }
             }
@@ -291,7 +291,7 @@ struct JSONEncodableMacroTests {
     @Test func lazyVarSkipped() {
         AssertMacroExpansion(
             """
-            @JSONEncodable
+            @JSONSerializable
             struct Cached {
                 let name: String
                 lazy var uppercasedName: String = name.uppercased()
@@ -304,7 +304,7 @@ struct JSONEncodableMacroTests {
             }
 
             extension Cached {
-                enum JSONCodingFields: JSONOptimizedEncodingField {
+                enum JSONFields: JSONOptimizedSerializationField {
                     case name
 
                     @_transparent
@@ -317,10 +317,10 @@ struct JSONEncodableMacroTests {
                 }
             }
 
-            extension Cached: JSONEncodable {
-                func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
-                    try encoder.encodeStructFields(count: 1) { structEncoder throws(CodingError.Encoding) in
-                        try structEncoder.encode(field: JSONCodingFields.name, value: self.name)
+            extension Cached: JSONSerializable {
+                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+                    try serializer.serializeStructFields(count: 1) { structSerializer throws(SerializationError) in
+                        try structSerializer.serialize(field: JSONFields.name, value: self.name)
                     }
                 }
             }
@@ -332,7 +332,7 @@ struct JSONEncodableMacroTests {
     @Test func propertyWithDefaultValue() {
         AssertMacroExpansion(
             """
-            @JSONEncodable
+            @JSONSerializable
             struct WithDefault {
                 let name: String = "default"
                 let age: Int
@@ -345,7 +345,7 @@ struct JSONEncodableMacroTests {
             }
             
             extension WithDefault {
-                enum JSONCodingFields: JSONOptimizedEncodingField {
+                enum JSONFields: JSONOptimizedSerializationField {
                     case name
                     case age
 
@@ -361,11 +361,11 @@ struct JSONEncodableMacroTests {
                 }
             }
 
-            extension WithDefault: JSONEncodable {
-                func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
-                    try encoder.encodeStructFields(count: 2) { structEncoder throws(CodingError.Encoding) in
-                        try structEncoder.encode(field: JSONCodingFields.name, value: self.name)
-                        try structEncoder.encode(field: JSONCodingFields.age, value: self.age)
+            extension WithDefault: JSONSerializable {
+                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+                    try serializer.serializeStructFields(count: 2) { structSerializer throws(SerializationError) in
+                        try structSerializer.serialize(field: JSONFields.name, value: self.name)
+                        try structSerializer.serialize(field: JSONFields.age, value: self.age)
                     }
                 }
             }
@@ -374,12 +374,12 @@ struct JSONEncodableMacroTests {
         )
     }
 
-    @Test func decodableAliasIgnoredForEncodingOnly() {
+    @Test func deserializableAliasIgnoredForSerializationOnly() {
         AssertMacroExpansion(
             """
-            @JSONEncodable
+            @JSONSerializable
             struct User {
-                @DecodableAlias("user_name", "username") let userName: String
+                @DeserializationAlias("user_name", "username") let userName: String
                 let age: Int
             }
             """,
@@ -390,7 +390,7 @@ struct JSONEncodableMacroTests {
             }
 
             extension User {
-                enum JSONCodingFields: JSONOptimizedEncodingField {
+                enum JSONFields: JSONOptimizedSerializationField {
                     case userName
                     case age
 
@@ -406,11 +406,11 @@ struct JSONEncodableMacroTests {
                 }
             }
 
-            extension User: JSONEncodable {
-                func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
-                    try encoder.encodeStructFields(count: 2) { structEncoder throws(CodingError.Encoding) in
-                        try structEncoder.encode(field: JSONCodingFields.userName, value: self.userName)
-                        try structEncoder.encode(field: JSONCodingFields.age, value: self.age)
+            extension User: JSONSerializable {
+                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+                    try serializer.serializeStructFields(count: 2) { structSerializer throws(SerializationError) in
+                        try structSerializer.serialize(field: JSONFields.userName, value: self.userName)
+                        try structSerializer.serialize(field: JSONFields.age, value: self.age)
                     }
                 }
             }
@@ -422,7 +422,7 @@ struct JSONEncodableMacroTests {
     @Test func propertyWithObservers() {
         AssertMacroExpansion(
             """
-            @JSONEncodable
+            @JSONSerializable
             struct Observed {
                 var count: Int {
                     didSet { print(count) }
@@ -439,7 +439,7 @@ struct JSONEncodableMacroTests {
             }
 
             extension Observed {
-                enum JSONCodingFields: JSONOptimizedEncodingField {
+                enum JSONFields: JSONOptimizedSerializationField {
                     case count
                     case name
 
@@ -455,11 +455,11 @@ struct JSONEncodableMacroTests {
                 }
             }
 
-            extension Observed: JSONEncodable {
-                func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
-                    try encoder.encodeStructFields(count: 2) { structEncoder throws(CodingError.Encoding) in
-                        try structEncoder.encode(field: JSONCodingFields.count, value: self.count)
-                        try structEncoder.encode(field: JSONCodingFields.name, value: self.name)
+            extension Observed: JSONSerializable {
+                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+                    try serializer.serializeStructFields(count: 2) { structSerializer throws(SerializationError) in
+                        try structSerializer.serialize(field: JSONFields.count, value: self.count)
+                        try structSerializer.serialize(field: JSONFields.name, value: self.name)
                     }
                 }
             }
@@ -471,7 +471,7 @@ struct JSONEncodableMacroTests {
     @Test func publicStructEmitsPublicMembers() {
         AssertMacroExpansion(
             """
-            @JSONEncodable
+            @JSONSerializable
             public struct Person {
                 public let name: String
             }
@@ -482,7 +482,7 @@ struct JSONEncodableMacroTests {
             }
 
             extension Person {
-                enum JSONCodingFields: JSONOptimizedEncodingField {
+                enum JSONFields: JSONOptimizedSerializationField {
                     case name
 
                     @_transparent
@@ -495,10 +495,10 @@ struct JSONEncodableMacroTests {
                 }
             }
 
-            extension Person: JSONEncodable {
-                public func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
-                    try encoder.encodeStructFields(count: 1) { structEncoder throws(CodingError.Encoding) in
-                        try structEncoder.encode(field: JSONCodingFields.name, value: self.name)
+            extension Person: JSONSerializable {
+                public func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+                    try serializer.serializeStructFields(count: 1) { structSerializer throws(SerializationError) in
+                        try structSerializer.serialize(field: JSONFields.name, value: self.name)
                     }
                 }
             }
@@ -512,7 +512,7 @@ struct JSONEncodableMacroTests {
     @Test func enumNoAssociatedValues() {
         AssertMacroExpansion(
             """
-            @JSONEncodable
+            @JSONSerializable
             enum Direction {
                 case north
                 case south
@@ -529,7 +529,7 @@ struct JSONEncodableMacroTests {
             }
 
             extension Direction {
-                enum JSONCodingFields: JSONOptimizedEncodingField {
+                enum JSONFields: JSONOptimizedSerializationField {
                     case north
                     case south
                     case east
@@ -551,17 +551,17 @@ struct JSONEncodableMacroTests {
                 }
             }
 
-            extension Direction: JSONEncodable {
-                func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
+            extension Direction: JSONSerializable {
+                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
                     switch self {
                     case .north:
-                        try encoder.encodeEnumCase(JSONCodingFields.north)
+                        try serializer.serializeEnumCase(JSONFields.north)
                     case .south:
-                        try encoder.encodeEnumCase(JSONCodingFields.south)
+                        try serializer.serializeEnumCase(JSONFields.south)
                     case .east:
-                        try encoder.encodeEnumCase(JSONCodingFields.east)
+                        try serializer.serializeEnumCase(JSONFields.east)
                     case .west:
-                        try encoder.encodeEnumCase(JSONCodingFields.west)
+                        try serializer.serializeEnumCase(JSONFields.west)
                     }
                 }
             }
@@ -573,7 +573,7 @@ struct JSONEncodableMacroTests {
     @Test func enumWithLabeledAssociatedValues() {
         AssertMacroExpansion(
             """
-            @JSONEncodable
+            @JSONSerializable
             enum Shape {
                 case circle(radius: Double)
                 case rectangle(width: Int, height: Int)
@@ -586,7 +586,7 @@ struct JSONEncodableMacroTests {
             }
 
             extension Shape {
-                enum JSONCodingFields: JSONOptimizedEncodingField {
+                enum JSONFields: JSONOptimizedSerializationField {
                     case circle
                     case rectangle
 
@@ -600,7 +600,7 @@ struct JSONEncodableMacroTests {
                         }
                     }
 
-                    enum CircleFields: JSONOptimizedEncodingField {
+                    enum CircleFields: JSONOptimizedSerializationField {
                         case radius
 
                         @_transparent
@@ -612,7 +612,7 @@ struct JSONEncodableMacroTests {
                         }
                     }
 
-                    enum RectangleFields: JSONOptimizedEncodingField {
+                    enum RectangleFields: JSONOptimizedSerializationField {
                         case width
                         case height
 
@@ -629,17 +629,17 @@ struct JSONEncodableMacroTests {
                 }
             }
 
-            extension Shape: JSONEncodable {
-                func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
+            extension Shape: JSONSerializable {
+                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
                     switch self {
                     case .circle(let radius):
-                        try encoder.encodeEnumCase(JSONCodingFields.circle, associatedValueCount: 1) { valueEncoder throws(CodingError.Encoding) in
-                            try valueEncoder.encode(field: JSONCodingFields.CircleFields.radius, value: radius)
+                        try serializer.serializeEnumCase(JSONFields.circle, associatedValueCount: 1) { valueSerializer throws(SerializationError) in
+                            try valueSerializer.serialize(field: JSONFields.CircleFields.radius, value: radius)
                         }
                     case .rectangle(let width, let height):
-                        try encoder.encodeEnumCase(JSONCodingFields.rectangle, associatedValueCount: 2) { valueEncoder throws(CodingError.Encoding) in
-                            try valueEncoder.encode(field: JSONCodingFields.RectangleFields.width, value: width)
-                            try valueEncoder.encode(field: JSONCodingFields.RectangleFields.height, value: height)
+                        try serializer.serializeEnumCase(JSONFields.rectangle, associatedValueCount: 2) { valueSerializer throws(SerializationError) in
+                            try valueSerializer.serialize(field: JSONFields.RectangleFields.width, value: width)
+                            try valueSerializer.serialize(field: JSONFields.RectangleFields.height, value: height)
                         }
                     }
                 }
@@ -652,7 +652,7 @@ struct JSONEncodableMacroTests {
     @Test func enumMixedCases() {
         AssertMacroExpansion(
             """
-            @JSONEncodable
+            @JSONSerializable
             enum Result {
                 case success(value: String)
                 case failure
@@ -665,7 +665,7 @@ struct JSONEncodableMacroTests {
             }
 
             extension Result {
-                enum JSONCodingFields: JSONOptimizedEncodingField {
+                enum JSONFields: JSONOptimizedSerializationField {
                     case success
                     case failure
 
@@ -679,7 +679,7 @@ struct JSONEncodableMacroTests {
                         }
                     }
 
-                    enum SuccessFields: JSONOptimizedEncodingField {
+                    enum SuccessFields: JSONOptimizedSerializationField {
                         case value
 
                         @_transparent
@@ -693,15 +693,15 @@ struct JSONEncodableMacroTests {
                 }
             }
 
-            extension Result: JSONEncodable {
-                func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
+            extension Result: JSONSerializable {
+                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
                     switch self {
                     case .success(let value):
-                        try encoder.encodeEnumCase(JSONCodingFields.success, associatedValueCount: 1) { valueEncoder throws(CodingError.Encoding) in
-                            try valueEncoder.encode(field: JSONCodingFields.SuccessFields.value, value: value)
+                        try serializer.serializeEnumCase(JSONFields.success, associatedValueCount: 1) { valueSerializer throws(SerializationError) in
+                            try valueSerializer.serialize(field: JSONFields.SuccessFields.value, value: value)
                         }
                     case .failure:
-                        try encoder.encodeEnumCase(JSONCodingFields.failure)
+                        try serializer.serializeEnumCase(JSONFields.failure)
                     }
                 }
             }
@@ -713,7 +713,7 @@ struct JSONEncodableMacroTests {
     @Test func enumWithUnlabeledAssociatedValues() {
         AssertMacroExpansion(
             """
-            @JSONEncodable
+            @JSONSerializable
             enum Wrapper {
                 case single(Int)
                 case pair(String, Int)
@@ -726,7 +726,7 @@ struct JSONEncodableMacroTests {
             }
 
             extension Wrapper {
-                enum JSONCodingFields: JSONOptimizedEncodingField {
+                enum JSONFields: JSONOptimizedSerializationField {
                     case single
                     case pair
 
@@ -740,7 +740,7 @@ struct JSONEncodableMacroTests {
                         }
                     }
 
-                    enum SingleFields: JSONOptimizedEncodingField {
+                    enum SingleFields: JSONOptimizedSerializationField {
                         case _0
 
                         @_transparent
@@ -752,7 +752,7 @@ struct JSONEncodableMacroTests {
                         }
                     }
 
-                    enum PairFields: JSONOptimizedEncodingField {
+                    enum PairFields: JSONOptimizedSerializationField {
                         case _0
                         case _1
 
@@ -769,17 +769,17 @@ struct JSONEncodableMacroTests {
                 }
             }
 
-            extension Wrapper: JSONEncodable {
-                func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
+            extension Wrapper: JSONSerializable {
+                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
                     switch self {
                     case .single(let _0):
-                        try encoder.encodeEnumCase(JSONCodingFields.single, associatedValueCount: 1) { valueEncoder throws(CodingError.Encoding) in
-                            try valueEncoder.encode(field: JSONCodingFields.SingleFields._0, value: _0)
+                        try serializer.serializeEnumCase(JSONFields.single, associatedValueCount: 1) { valueSerializer throws(SerializationError) in
+                            try valueSerializer.serialize(field: JSONFields.SingleFields._0, value: _0)
                         }
                     case .pair(let _0, let _1):
-                        try encoder.encodeEnumCase(JSONCodingFields.pair, associatedValueCount: 2) { valueEncoder throws(CodingError.Encoding) in
-                            try valueEncoder.encode(field: JSONCodingFields.PairFields._0, value: _0)
-                            try valueEncoder.encode(field: JSONCodingFields.PairFields._1, value: _1)
+                        try serializer.serializeEnumCase(JSONFields.pair, associatedValueCount: 2) { valueSerializer throws(SerializationError) in
+                            try valueSerializer.serialize(field: JSONFields.PairFields._0, value: _0)
+                            try valueSerializer.serialize(field: JSONFields.PairFields._1, value: _1)
                         }
                     }
                 }
@@ -789,12 +789,12 @@ struct JSONEncodableMacroTests {
         )
     }
 
-    @Test func enumWithCustomCodingKey() {
+    @Test func enumWithCustomSerializedName() {
         AssertMacroExpansion(
             """
-            @JSONEncodable
+            @JSONSerializable
             enum Status {
-                @CodingKey("in_progress") case inProgress
+                @SerializedName("in_progress") case inProgress
                 case done
             }
             """,
@@ -805,7 +805,7 @@ struct JSONEncodableMacroTests {
             }
 
             extension Status {
-                enum JSONCodingFields: JSONOptimizedEncodingField {
+                enum JSONFields: JSONOptimizedSerializationField {
                     case inProgress
                     case done
 
@@ -821,13 +821,13 @@ struct JSONEncodableMacroTests {
                 }
             }
 
-            extension Status: JSONEncodable {
-                func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
+            extension Status: JSONSerializable {
+                func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
                     switch self {
                     case .inProgress:
-                        try encoder.encodeEnumCase(JSONCodingFields.inProgress)
+                        try serializer.serializeEnumCase(JSONFields.inProgress)
                     case .done:
-                        try encoder.encodeEnumCase(JSONCodingFields.done)
+                        try serializer.serializeEnumCase(JSONFields.done)
                     }
                 }
             }

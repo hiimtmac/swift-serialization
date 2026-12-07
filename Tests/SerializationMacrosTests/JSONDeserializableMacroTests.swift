@@ -14,15 +14,15 @@ import SwiftSyntaxMacros
 import SwiftSyntaxMacrosTestSupport
 import SwiftSyntaxMacrosGenericTestSupport
 import Testing
-import NewCodableMacros
+import SerializationMacros
 
-@Suite("@JSONDecodable Macro")
-struct JSONDecodableMacroTests {
+@Suite("@JSONDeserializable Macro")
+struct JSONDeserializableMacroTests {
 
     @Test func basicStruct() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             struct Person {
                 let name: String
                 let age: Int
@@ -35,7 +35,7 @@ struct JSONDecodableMacroTests {
             }
 
             extension Person {
-                enum JSONCodingFields: JSONOptimizedDecodingField {
+                enum JSONFields: JSONOptimizedDeserializationField {
                     case name
                     case age
                     case unknown
@@ -52,7 +52,7 @@ struct JSONDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> JSONCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> JSONFields {
                         switch UTF8SpanComparator(key) {
                         case "name":
                             .name
@@ -65,43 +65,43 @@ struct JSONDecodableMacroTests {
                 }
             }
 
-            extension Person: JSONDecodable {
-                static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Person {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension Person: JSONDeserializable {
+                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Person {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var name: String?
                         var age: Int?
-                        var _codingField: JSONCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(JSONCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: JSONFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .name:
-                                name = try valueDecoder.decode(String.self)
+                                name = try valueDeserializer.deserialize(String.self)
                             case .age:
-                                age = try valueDecoder.decode(Int.self)
+                                age = try valueDeserializer.deserialize(Int.self)
                             case .unknown:
                                 break
                             }
                         }
                         guard let name else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
                         }
                         guard let age else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'age'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'age'")
                         }
                         return Person(name: name, age: age)
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func optionalProperty() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             struct Item {
                 let name: String
                 let rating: Double?
@@ -114,7 +114,7 @@ struct JSONDecodableMacroTests {
             }
 
             extension Item {
-                enum JSONCodingFields: JSONOptimizedDecodingField {
+                enum JSONFields: JSONOptimizedDeserializationField {
                     case name
                     case rating
                     case unknown
@@ -131,7 +131,7 @@ struct JSONDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> JSONCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> JSONFields {
                         switch UTF8SpanComparator(key) {
                         case "name":
                             .name
@@ -144,40 +144,40 @@ struct JSONDecodableMacroTests {
                 }
             }
 
-            extension Item: JSONDecodable {
-                static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Item {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension Item: JSONDeserializable {
+                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Item {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var name: String?
                         var rating: Double?
-                        var _codingField: JSONCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(JSONCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: JSONFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .name:
-                                name = try valueDecoder.decode(String.self)
+                                name = try valueDeserializer.deserialize(String.self)
                             case .rating:
-                                rating = try valueDecoder.decode(Double?.self)
+                                rating = try valueDeserializer.deserialize(Double?.self)
                             case .unknown:
                                 break
                             }
                         }
                         guard let name else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
                         }
                         return Item(name: name, rating: rating)
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func allOptionalProperties() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             struct Preferences {
                 let theme: String?
                 let fontSize: Int?
@@ -190,7 +190,7 @@ struct JSONDecodableMacroTests {
             }
 
             extension Preferences {
-                enum JSONCodingFields: JSONOptimizedDecodingField {
+                enum JSONFields: JSONOptimizedDeserializationField {
                     case theme
                     case fontSize
                     case unknown
@@ -207,7 +207,7 @@ struct JSONDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> JSONCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> JSONFields {
                         switch UTF8SpanComparator(key) {
                         case "theme":
                             .theme
@@ -220,20 +220,20 @@ struct JSONDecodableMacroTests {
                 }
             }
 
-            extension Preferences: JSONDecodable {
-                static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Preferences {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension Preferences: JSONDeserializable {
+                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Preferences {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var theme: String?
                         var fontSize: Int?
-                        var _codingField: JSONCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(JSONCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: JSONFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .theme:
-                                theme = try valueDecoder.decode(String?.self)
+                                theme = try valueDeserializer.deserialize(String?.self)
                             case .fontSize:
-                                fontSize = try valueDecoder.decode(Int?.self)
+                                fontSize = try valueDeserializer.deserialize(Int?.self)
                             case .unknown:
                                 break
                             }
@@ -243,16 +243,16 @@ struct JSONDecodableMacroTests {
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
-    @Test func customCodingKey() {
+    @Test func customSerializedName() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             struct Post {
-                @CodingKey("date_published") let publishDate: String
+                @SerializedName("date_published") let publishDate: String
                 let title: String
             }
             """,
@@ -263,7 +263,7 @@ struct JSONDecodableMacroTests {
             }
 
             extension Post {
-                enum JSONCodingFields: JSONOptimizedDecodingField {
+                enum JSONFields: JSONOptimizedDeserializationField {
                     case publishDate
                     case title
                     case unknown
@@ -280,7 +280,7 @@ struct JSONDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> JSONCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> JSONFields {
                         switch UTF8SpanComparator(key) {
                         case "date_published":
                             .publishDate
@@ -293,43 +293,43 @@ struct JSONDecodableMacroTests {
                 }
             }
 
-            extension Post: JSONDecodable {
-                static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Post {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension Post: JSONDeserializable {
+                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Post {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var publishDate: String?
                         var title: String?
-                        var _codingField: JSONCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(JSONCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: JSONFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .publishDate:
-                                publishDate = try valueDecoder.decode(String.self)
+                                publishDate = try valueDeserializer.deserialize(String.self)
                             case .title:
-                                title = try valueDecoder.decode(String.self)
+                                title = try valueDeserializer.deserialize(String.self)
                             case .unknown:
                                 break
                             }
                         }
                         guard let publishDate else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'date_published'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'date_published'")
                         }
                         guard let title else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'title'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'title'")
                         }
                         return Post(publishDate: publishDate, title: title)
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func computedPropertySkipped() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             struct Thing {
                 let name: String
                 var displayName: String {
@@ -346,7 +346,7 @@ struct JSONDecodableMacroTests {
             }
 
             extension Thing {
-                enum JSONCodingFields: JSONOptimizedDecodingField {
+                enum JSONFields: JSONOptimizedDeserializationField {
                     case name
                     case unknown
 
@@ -360,7 +360,7 @@ struct JSONDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> JSONCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> JSONFields {
                         switch UTF8SpanComparator(key) {
                         case "name":
                             .name
@@ -371,37 +371,37 @@ struct JSONDecodableMacroTests {
                 }
             }
 
-            extension Thing: JSONDecodable {
-                static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Thing {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension Thing: JSONDeserializable {
+                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Thing {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var name: String?
-                        var _codingField: JSONCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(JSONCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: JSONFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .name:
-                                name = try valueDecoder.decode(String.self)
+                                name = try valueDeserializer.deserialize(String.self)
                             case .unknown:
                                 break
                             }
                         }
                         guard let name else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
                         }
                         return Thing(name: name)
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func staticPropertySkipped() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             struct Config {
                 static let defaultName = "test"
                 let name: String
@@ -414,7 +414,7 @@ struct JSONDecodableMacroTests {
             }
 
             extension Config {
-                enum JSONCodingFields: JSONOptimizedDecodingField {
+                enum JSONFields: JSONOptimizedDeserializationField {
                     case name
                     case unknown
 
@@ -428,7 +428,7 @@ struct JSONDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> JSONCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> JSONFields {
                         switch UTF8SpanComparator(key) {
                         case "name":
                             .name
@@ -439,37 +439,37 @@ struct JSONDecodableMacroTests {
                 }
             }
 
-            extension Config: JSONDecodable {
-                static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Config {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension Config: JSONDeserializable {
+                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Config {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var name: String?
-                        var _codingField: JSONCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(JSONCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: JSONFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .name:
-                                name = try valueDecoder.decode(String.self)
+                                name = try valueDeserializer.deserialize(String.self)
                             case .unknown:
                                 break
                             }
                         }
                         guard let name else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
                         }
                         return Config(name: name)
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func lazyVarSkipped() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             struct Cached {
                 let name: String
                 lazy var uppercasedName: String = name.uppercased()
@@ -482,7 +482,7 @@ struct JSONDecodableMacroTests {
             }
             
             extension Cached {
-                enum JSONCodingFields: JSONOptimizedDecodingField {
+                enum JSONFields: JSONOptimizedDeserializationField {
                     case name
                     case unknown
 
@@ -496,7 +496,7 @@ struct JSONDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> JSONCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> JSONFields {
                         switch UTF8SpanComparator(key) {
                         case "name":
                             .name
@@ -507,37 +507,37 @@ struct JSONDecodableMacroTests {
                 }
             }
 
-            extension Cached: JSONDecodable {
-                static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Cached {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension Cached: JSONDeserializable {
+                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Cached {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var name: String?
-                        var _codingField: JSONCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(JSONCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: JSONFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .name:
-                                name = try valueDecoder.decode(String.self)
+                                name = try valueDeserializer.deserialize(String.self)
                             case .unknown:
                                 break
                             }
                         }
                         guard let name else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
                         }
                         return Cached(name: name)
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func emptyStruct() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             struct Empty {
             }
             """,
@@ -545,22 +545,22 @@ struct JSONDecodableMacroTests {
             struct Empty {
             }
 
-            extension Empty: JSONDecodable {
-                static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Empty {
-                    try decoder.decodeStruct { _ throws(CodingError.Decoding) in
+            extension Empty: JSONDeserializable {
+                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Empty {
+                    try deserializer.deserializeStruct { _ throws(DeserializationError) in
                         Empty()
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func errorOnNonStruct() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             class NotAStruct {
                 let name: String = ""
             }
@@ -571,16 +571,16 @@ struct JSONDecodableMacroTests {
             }
             """,
             diagnostics: [
-                DiagnosticSpec(message: "@JSONDecodable can only be applied to structs or enums", line: 1, column: 1)
+                DiagnosticSpec(message: "@JSONDeserializable can only be applied to structs or enums", line: 1, column: 1)
             ],
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func propertyWithoutTypeAnnotation() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             struct Bad {
                 let name = "default"
             }
@@ -591,20 +591,20 @@ struct JSONDecodableMacroTests {
             }
             """,
             diagnostics: [
-                DiagnosticSpec(message: "@JSONDecodable requires all stored properties to have explicit type annotations", line: 3, column: 9)
+                DiagnosticSpec(message: "@JSONDeserializable requires all stored properties to have explicit type annotations", line: 3, column: 9)
             ],
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func defaultValue() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             struct Config {
                 let name: String
-                @CodableDefault("en") let locale: String
-                @CodableDefault(0) let retryCount: Int
+                @DeserializationDefault("en") let locale: String
+                @DeserializationDefault(0) let retryCount: Int
             }
             """,
             expandedSource: """
@@ -615,7 +615,7 @@ struct JSONDecodableMacroTests {
             }
 
             extension Config {
-                enum JSONCodingFields: JSONOptimizedDecodingField {
+                enum JSONFields: JSONOptimizedDeserializationField {
                     case name
                     case locale
                     case retryCount
@@ -635,7 +635,7 @@ struct JSONDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> JSONCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> JSONFields {
                         switch UTF8SpanComparator(key) {
                         case "name":
                             .name
@@ -650,46 +650,46 @@ struct JSONDecodableMacroTests {
                 }
             }
 
-            extension Config: JSONDecodable {
-                static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Config {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension Config: JSONDeserializable {
+                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Config {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var name: String?
                         var locale: String?
                         var retryCount: Int?
-                        var _codingField: JSONCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(JSONCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: JSONFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .name:
-                                name = try valueDecoder.decode(String.self)
+                                name = try valueDeserializer.deserialize(String.self)
                             case .locale:
-                                locale = try valueDecoder.decode(String.self)
+                                locale = try valueDeserializer.deserialize(String.self)
                             case .retryCount:
-                                retryCount = try valueDecoder.decode(Int.self)
+                                retryCount = try valueDeserializer.deserialize(Int.self)
                             case .unknown:
                                 break
                             }
                         }
                         guard let name else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
                         }
                         return Config(name: name, locale: locale ?? "en", retryCount: retryCount ?? 0)
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func allDefaultValues() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             struct Defaults {
-                @CodableDefault("hello") let greeting: String
-                @CodableDefault(false) let verbose: Bool
+                @DeserializationDefault("hello") let greeting: String
+                @DeserializationDefault(false) let verbose: Bool
             }
             """,
             expandedSource: """
@@ -699,7 +699,7 @@ struct JSONDecodableMacroTests {
             }
 
             extension Defaults {
-                enum JSONCodingFields: JSONOptimizedDecodingField {
+                enum JSONFields: JSONOptimizedDeserializationField {
                     case greeting
                     case verbose
                     case unknown
@@ -716,7 +716,7 @@ struct JSONDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> JSONCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> JSONFields {
                         switch UTF8SpanComparator(key) {
                         case "greeting":
                             .greeting
@@ -729,20 +729,20 @@ struct JSONDecodableMacroTests {
                 }
             }
 
-            extension Defaults: JSONDecodable {
-                static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Defaults {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension Defaults: JSONDeserializable {
+                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Defaults {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var greeting: String?
                         var verbose: Bool?
-                        var _codingField: JSONCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(JSONCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: JSONFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .greeting:
-                                greeting = try valueDecoder.decode(String.self)
+                                greeting = try valueDeserializer.deserialize(String.self)
                             case .verbose:
-                                verbose = try valueDecoder.decode(Bool.self)
+                                verbose = try valueDeserializer.deserialize(Bool.self)
                             case .unknown:
                                 break
                             }
@@ -752,16 +752,16 @@ struct JSONDecodableMacroTests {
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
-    @Test func defaultWithCodingKey() {
+    @Test func defaultWithSerializedName() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             struct Setting {
-                @CodingKey("max_retries") @CodableDefault(3) let maxRetries: Int
+                @SerializedName("max_retries") @DeserializationDefault(3) let maxRetries: Int
             }
             """,
             expandedSource: """
@@ -770,7 +770,7 @@ struct JSONDecodableMacroTests {
             }
 
             extension Setting {
-                enum JSONCodingFields: JSONOptimizedDecodingField {
+                enum JSONFields: JSONOptimizedDeserializationField {
                     case maxRetries
                     case unknown
 
@@ -784,7 +784,7 @@ struct JSONDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> JSONCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> JSONFields {
                         switch UTF8SpanComparator(key) {
                         case "max_retries":
                             .maxRetries
@@ -795,17 +795,17 @@ struct JSONDecodableMacroTests {
                 }
             }
 
-            extension Setting: JSONDecodable {
-                static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Setting {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension Setting: JSONDeserializable {
+                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Setting {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var maxRetries: Int?
-                        var _codingField: JSONCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(JSONCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: JSONFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .maxRetries:
-                                maxRetries = try valueDecoder.decode(Int.self)
+                                maxRetries = try valueDeserializer.deserialize(Int.self)
                             case .unknown:
                                 break
                             }
@@ -815,16 +815,16 @@ struct JSONDecodableMacroTests {
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func defaultOnOptionalProperty() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             struct Prefs {
-                @CodableDefault("en") let locale: String?
+                @DeserializationDefault("en") let locale: String?
             }
             """,
             expandedSource: """
@@ -833,7 +833,7 @@ struct JSONDecodableMacroTests {
             }
 
             extension Prefs {
-                enum JSONCodingFields: JSONOptimizedDecodingField {
+                enum JSONFields: JSONOptimizedDeserializationField {
                     case locale
                     case unknown
 
@@ -847,7 +847,7 @@ struct JSONDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> JSONCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> JSONFields {
                         switch UTF8SpanComparator(key) {
                         case "locale":
                             .locale
@@ -858,17 +858,17 @@ struct JSONDecodableMacroTests {
                 }
             }
 
-            extension Prefs: JSONDecodable {
-                static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Prefs {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension Prefs: JSONDeserializable {
+                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Prefs {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var locale: String?
-                        var _codingField: JSONCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(JSONCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: JSONFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .locale:
-                                locale = try valueDecoder.decode(String?.self)
+                                locale = try valueDeserializer.deserialize(String?.self)
                             case .unknown:
                                 break
                             }
@@ -878,16 +878,16 @@ struct JSONDecodableMacroTests {
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func defaultWithArbitraryExpression() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             struct WithExpr {
-                @CodableDefault([]) let tags: [String]
+                @DeserializationDefault([]) let tags: [String]
             }
             """,
             expandedSource: """
@@ -896,7 +896,7 @@ struct JSONDecodableMacroTests {
             }
 
             extension WithExpr {
-                enum JSONCodingFields: JSONOptimizedDecodingField {
+                enum JSONFields: JSONOptimizedDeserializationField {
                     case tags
                     case unknown
 
@@ -910,7 +910,7 @@ struct JSONDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> JSONCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> JSONFields {
                         switch UTF8SpanComparator(key) {
                         case "tags":
                             .tags
@@ -921,17 +921,17 @@ struct JSONDecodableMacroTests {
                 }
             }
 
-            extension WithExpr: JSONDecodable {
-                static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> WithExpr {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension WithExpr: JSONDeserializable {
+                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> WithExpr {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var tags: [String]?
-                        var _codingField: JSONCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(JSONCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: JSONFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .tags:
-                                tags = try valueDecoder.decode([String].self)
+                                tags = try valueDeserializer.deserialize([String].self)
                             case .unknown:
                                 break
                             }
@@ -941,16 +941,16 @@ struct JSONDecodableMacroTests {
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func aliasBasic() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             struct User {
-                @DecodableAlias("user_name") let userName: String
+                @DeserializationAlias("user_name") let userName: String
                 let age: Int
             }
             """,
@@ -961,7 +961,7 @@ struct JSONDecodableMacroTests {
             }
 
             extension User {
-                enum JSONCodingFields: JSONOptimizedDecodingField {
+                enum JSONFields: JSONOptimizedDeserializationField {
                     case userName
                     case age
                     case unknown
@@ -978,7 +978,7 @@ struct JSONDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> JSONCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> JSONFields {
                         switch UTF8SpanComparator(key) {
                         case "userName":
                             .userName
@@ -993,45 +993,45 @@ struct JSONDecodableMacroTests {
                 }
             }
 
-            extension User: JSONDecodable {
-                static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> User {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension User: JSONDeserializable {
+                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> User {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var userName: String?
                         var age: Int?
-                        var _codingField: JSONCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(JSONCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: JSONFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .userName:
-                                userName = try valueDecoder.decode(String.self)
+                                userName = try valueDeserializer.deserialize(String.self)
                             case .age:
-                                age = try valueDecoder.decode(Int.self)
+                                age = try valueDeserializer.deserialize(Int.self)
                             case .unknown:
                                 break
                             }
                         }
                         guard let userName else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'userName'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'userName'")
                         }
                         guard let age else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'age'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'age'")
                         }
                         return User(userName: userName, age: age)
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
-    @Test func aliasCombinedWithCodingKey() {
+    @Test func aliasCombinedWithSerializedName() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             struct User {
-                @CodingKey("user_name") @DecodableAlias("username") let userName: String
+                @SerializedName("user_name") @DeserializationAlias("username") let userName: String
             }
             """,
             expandedSource: """
@@ -1040,7 +1040,7 @@ struct JSONDecodableMacroTests {
             }
 
             extension User {
-                enum JSONCodingFields: JSONOptimizedDecodingField {
+                enum JSONFields: JSONOptimizedDeserializationField {
                     case userName
                     case unknown
 
@@ -1054,7 +1054,7 @@ struct JSONDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> JSONCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> JSONFields {
                         switch UTF8SpanComparator(key) {
                         case "user_name":
                             .userName
@@ -1067,39 +1067,39 @@ struct JSONDecodableMacroTests {
                 }
             }
 
-            extension User: JSONDecodable {
-                static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> User {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension User: JSONDeserializable {
+                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> User {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var userName: String?
-                        var _codingField: JSONCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(JSONCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: JSONFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .userName:
-                                userName = try valueDecoder.decode(String.self)
+                                userName = try valueDeserializer.deserialize(String.self)
                             case .unknown:
                                 break
                             }
                         }
                         guard let userName else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'user_name'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'user_name'")
                         }
                         return User(userName: userName)
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func aliasMultiple() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             struct User {
-                @DecodableAlias("a", "b", "c") let name: String
+                @DeserializationAlias("a", "b", "c") let name: String
             }
             """,
             expandedSource: """
@@ -1108,7 +1108,7 @@ struct JSONDecodableMacroTests {
             }
 
             extension User {
-                enum JSONCodingFields: JSONOptimizedDecodingField {
+                enum JSONFields: JSONOptimizedDeserializationField {
                     case name
                     case unknown
 
@@ -1122,7 +1122,7 @@ struct JSONDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> JSONCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> JSONFields {
                         switch UTF8SpanComparator(key) {
                         case "name":
                             .name
@@ -1139,37 +1139,37 @@ struct JSONDecodableMacroTests {
                 }
             }
 
-            extension User: JSONDecodable {
-                static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> User {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension User: JSONDeserializable {
+                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> User {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var name: String?
-                        var _codingField: JSONCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(JSONCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: JSONFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .name:
-                                name = try valueDecoder.decode(String.self)
+                                name = try valueDeserializer.deserialize(String.self)
                             case .unknown:
                                 break
                             }
                         }
                         guard let name else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
                         }
                         return User(name: name)
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func publicStructEmitsPublicMembers() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             public struct Person {
                 public let name: String
             }
@@ -1180,7 +1180,7 @@ struct JSONDecodableMacroTests {
             }
 
             extension Person {
-                enum JSONCodingFields: JSONOptimizedDecodingField {
+                enum JSONFields: JSONOptimizedDeserializationField {
                     case name
                     case unknown
 
@@ -1194,7 +1194,7 @@ struct JSONDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> JSONCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> JSONFields {
                         switch UTF8SpanComparator(key) {
                         case "name":
                             .name
@@ -1205,30 +1205,30 @@ struct JSONDecodableMacroTests {
                 }
             }
 
-            extension Person: JSONDecodable {
-                public static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Person {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension Person: JSONDeserializable {
+                public static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Person {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var name: String?
-                        var _codingField: JSONCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(JSONCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: JSONFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .name:
-                                name = try valueDecoder.decode(String.self)
+                                name = try valueDeserializer.deserialize(String.self)
                             case .unknown:
                                 break
                             }
                         }
                         guard let name else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
                         }
                         return Person(name: name)
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
@@ -1237,7 +1237,7 @@ struct JSONDecodableMacroTests {
     @Test func enumNoAssociatedValues() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             enum Direction {
                 case north
                 case south
@@ -1254,7 +1254,7 @@ struct JSONDecodableMacroTests {
             }
 
             extension Direction {
-                enum JSONCodingFields: JSONOptimizedDecodingField {
+                enum JSONFields: JSONOptimizedDeserializationField {
                     case north
                     case south
                     case east
@@ -1274,7 +1274,7 @@ struct JSONDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> JSONCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> JSONFields {
                         switch UTF8SpanComparator(key) {
                         case "north":
                             .north
@@ -1285,19 +1285,19 @@ struct JSONDecodableMacroTests {
                         case "west":
                             .west
                         default:
-                            throw CodingError.unknownKey(key)
+                            throw DeserializationError.unknownKey(key)
                         }
                     }
                 }
             }
 
-            extension Direction: JSONDecodable {
-                static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Direction {
-                    var _codingField: JSONCodingFields?
-                    return try decoder.decodeEnumCase { fieldDecoder throws(CodingError.Decoding) in
-                        _codingField = try fieldDecoder.decode(JSONCodingFields.self)
-                    } associatedValues: { valuesDecoder throws(CodingError.Decoding) in
-                        return switch _codingField! {
+            extension Direction: JSONDeserializable {
+                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Direction {
+                    var _serializationField: JSONFields?
+                    return try deserializer.deserializeEnumCase { fieldDeserializer throws(DeserializationError) in
+                        _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
+                    } associatedValues: { valuesDeserializer throws(DeserializationError) in
+                        return switch _serializationField! {
                         case .north:
                             .north
                         case .south:
@@ -1311,14 +1311,14 @@ struct JSONDecodableMacroTests {
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func enumWithLabeledAssociatedValues() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             enum Shape {
                 case circle(radius: Double)
                 case rectangle(width: Int, height: Int)
@@ -1331,7 +1331,7 @@ struct JSONDecodableMacroTests {
             }
 
             extension Shape {
-                enum JSONCodingFields: JSONOptimizedDecodingField {
+                enum JSONFields: JSONOptimizedDeserializationField {
                     case circle
                     case rectangle
 
@@ -1345,18 +1345,18 @@ struct JSONDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> JSONCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> JSONFields {
                         switch UTF8SpanComparator(key) {
                         case "circle":
                             .circle
                         case "rectangle":
                             .rectangle
                         default:
-                            throw CodingError.unknownKey(key)
+                            throw DeserializationError.unknownKey(key)
                         }
                     }
 
-                    enum CircleFields: JSONOptimizedDecodingField {
+                    enum CircleFields: JSONOptimizedDeserializationField {
                         case radius
 
                         @_transparent
@@ -1367,34 +1367,34 @@ struct JSONDecodableMacroTests {
                             }
                         }
 
-                        static func field(for key: UTF8Span) throws(CodingError.Decoding) -> CircleFields {
+                        static func field(for key: UTF8Span) throws(DeserializationError) -> CircleFields {
                             switch UTF8SpanComparator(key) {
                             case "radius":
                                 .radius
                             default:
-                                throw CodingError.unknownKey(key)
+                                throw DeserializationError.unknownKey(key)
                             }
                         }
 
-                        static func decode(from decoder: inout some JSONDictionaryDecoder & ~Escapable) throws(CodingError.Decoding) -> Shape {
+                        static func deserialize(from deserializer: inout some JSONDictionaryDeserializer & ~Escapable) throws(DeserializationError) -> Shape {
                             var radius: Double?
                             var _field: CircleFields?
-                            try decoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                                _field = try fieldDecoder.decode(CircleFields.self)
-                            } andValue: { valueDecoder throws(CodingError.Decoding) in
+                            try deserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                                _field = try fieldDeserializer.deserialize(CircleFields.self)
+                            } andValue: { valueDeserializer throws(DeserializationError) in
                                 switch _field! {
                                 case .radius:
-                                    radius = try valueDecoder.decode(Double.self)
+                                    radius = try valueDeserializer.deserialize(Double.self)
                                 }
                             }
                             guard let radius else {
-                                throw CodingError.dataCorrupted(debugDescription: "Missing required fields")
+                                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
                             }
                             return .circle(radius: radius)
                         }
                     }
 
-                    enum RectangleFields: JSONOptimizedDecodingField {
+                    enum RectangleFields: JSONOptimizedDeserializationField {
                         case width
                         case height
 
@@ -1408,33 +1408,33 @@ struct JSONDecodableMacroTests {
                             }
                         }
 
-                        static func field(for key: UTF8Span) throws(CodingError.Decoding) -> RectangleFields {
+                        static func field(for key: UTF8Span) throws(DeserializationError) -> RectangleFields {
                             switch UTF8SpanComparator(key) {
                             case "width":
                                 .width
                             case "height":
                                 .height
                             default:
-                                throw CodingError.unknownKey(key)
+                                throw DeserializationError.unknownKey(key)
                             }
                         }
 
-                        static func decode(from decoder: inout some JSONDictionaryDecoder & ~Escapable) throws(CodingError.Decoding) -> Shape {
+                        static func deserialize(from deserializer: inout some JSONDictionaryDeserializer & ~Escapable) throws(DeserializationError) -> Shape {
                             var width: Int?
                             var height: Int?
                             var _field: RectangleFields?
-                            try decoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                                _field = try fieldDecoder.decode(RectangleFields.self)
-                            } andValue: { valueDecoder throws(CodingError.Decoding) in
+                            try deserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                                _field = try fieldDeserializer.deserialize(RectangleFields.self)
+                            } andValue: { valueDeserializer throws(DeserializationError) in
                                 switch _field! {
                                 case .width:
-                                    width = try valueDecoder.decode(Int.self)
+                                    width = try valueDeserializer.deserialize(Int.self)
                                 case .height:
-                                    height = try valueDecoder.decode(Int.self)
+                                    height = try valueDeserializer.deserialize(Int.self)
                                 }
                             }
                             guard let width, let height else {
-                                throw CodingError.dataCorrupted(debugDescription: "Missing required fields")
+                                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
                             }
                             return .rectangle(width: width, height: height)
                         }
@@ -1442,30 +1442,30 @@ struct JSONDecodableMacroTests {
                 }
             }
 
-            extension Shape: JSONDecodable {
-                static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Shape {
-                    var _codingField: JSONCodingFields?
-                    return try decoder.decodeEnumCase { fieldDecoder throws(CodingError.Decoding) in
-                        _codingField = try fieldDecoder.decode(JSONCodingFields.self)
-                    } associatedValues: { valuesDecoder throws(CodingError.Decoding) in
-                        return switch _codingField! {
+            extension Shape: JSONDeserializable {
+                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Shape {
+                    var _serializationField: JSONFields?
+                    return try deserializer.deserializeEnumCase { fieldDeserializer throws(DeserializationError) in
+                        _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
+                    } associatedValues: { valuesDeserializer throws(DeserializationError) in
+                        return switch _serializationField! {
                         case .circle:
-                            try JSONCodingFields.CircleFields.decode(from: &valuesDecoder)
+                            try JSONFields.CircleFields.deserialize(from: &valuesDeserializer)
                         case .rectangle:
-                            try JSONCodingFields.RectangleFields.decode(from: &valuesDecoder)
+                            try JSONFields.RectangleFields.deserialize(from: &valuesDeserializer)
                         }
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func enumMixedCases() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             enum Result {
                 case success(value: String)
                 case failure
@@ -1478,7 +1478,7 @@ struct JSONDecodableMacroTests {
             }
 
             extension Result {
-                enum JSONCodingFields: JSONOptimizedDecodingField {
+                enum JSONFields: JSONOptimizedDeserializationField {
                     case success
                     case failure
 
@@ -1492,18 +1492,18 @@ struct JSONDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> JSONCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> JSONFields {
                         switch UTF8SpanComparator(key) {
                         case "success":
                             .success
                         case "failure":
                             .failure
                         default:
-                            throw CodingError.unknownKey(key)
+                            throw DeserializationError.unknownKey(key)
                         }
                     }
 
-                    enum SuccessFields: JSONOptimizedDecodingField {
+                    enum SuccessFields: JSONOptimizedDeserializationField {
                         case value
 
                         @_transparent
@@ -1514,28 +1514,28 @@ struct JSONDecodableMacroTests {
                             }
                         }
 
-                        static func field(for key: UTF8Span) throws(CodingError.Decoding) -> SuccessFields {
+                        static func field(for key: UTF8Span) throws(DeserializationError) -> SuccessFields {
                             switch UTF8SpanComparator(key) {
                             case "value":
                                 .value
                             default:
-                                throw CodingError.unknownKey(key)
+                                throw DeserializationError.unknownKey(key)
                             }
                         }
 
-                        static func decode(from decoder: inout some JSONDictionaryDecoder & ~Escapable) throws(CodingError.Decoding) -> Result {
+                        static func deserialize(from deserializer: inout some JSONDictionaryDeserializer & ~Escapable) throws(DeserializationError) -> Result {
                             var value: String?
                             var _field: SuccessFields?
-                            try decoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                                _field = try fieldDecoder.decode(SuccessFields.self)
-                            } andValue: { valueDecoder throws(CodingError.Decoding) in
+                            try deserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                                _field = try fieldDeserializer.deserialize(SuccessFields.self)
+                            } andValue: { valueDeserializer throws(DeserializationError) in
                                 switch _field! {
                                 case .value:
-                                    value = try valueDecoder.decode(String.self)
+                                    value = try valueDeserializer.deserialize(String.self)
                                 }
                             }
                             guard let value else {
-                                throw CodingError.dataCorrupted(debugDescription: "Missing required fields")
+                                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
                             }
                             return .success(value: value)
                         }
@@ -1543,15 +1543,15 @@ struct JSONDecodableMacroTests {
                 }
             }
 
-            extension Result: JSONDecodable {
-                static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Result {
-                    var _codingField: JSONCodingFields?
-                    return try decoder.decodeEnumCase { fieldDecoder throws(CodingError.Decoding) in
-                        _codingField = try fieldDecoder.decode(JSONCodingFields.self)
-                    } associatedValues: { valuesDecoder throws(CodingError.Decoding) in
-                        return switch _codingField! {
+            extension Result: JSONDeserializable {
+                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Result {
+                    var _serializationField: JSONFields?
+                    return try deserializer.deserializeEnumCase { fieldDeserializer throws(DeserializationError) in
+                        _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
+                    } associatedValues: { valuesDeserializer throws(DeserializationError) in
+                        return switch _serializationField! {
                         case .success:
-                            try JSONCodingFields.SuccessFields.decode(from: &valuesDecoder)
+                            try JSONFields.SuccessFields.deserialize(from: &valuesDeserializer)
                         case .failure:
                             .failure
                         }
@@ -1559,14 +1559,14 @@ struct JSONDecodableMacroTests {
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func enumWithUnlabeledAssociatedValues() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             enum Wrapper {
                 case single(Int)
                 case pair(String, Int)
@@ -1579,7 +1579,7 @@ struct JSONDecodableMacroTests {
             }
 
             extension Wrapper {
-                enum JSONCodingFields: JSONOptimizedDecodingField {
+                enum JSONFields: JSONOptimizedDeserializationField {
                     case single
                     case pair
 
@@ -1593,18 +1593,18 @@ struct JSONDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> JSONCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> JSONFields {
                         switch UTF8SpanComparator(key) {
                         case "single":
                             .single
                         case "pair":
                             .pair
                         default:
-                            throw CodingError.unknownKey(key)
+                            throw DeserializationError.unknownKey(key)
                         }
                     }
 
-                    enum SingleFields: JSONOptimizedDecodingField {
+                    enum SingleFields: JSONOptimizedDeserializationField {
                         case _0
 
                         @_transparent
@@ -1615,34 +1615,34 @@ struct JSONDecodableMacroTests {
                             }
                         }
 
-                        static func field(for key: UTF8Span) throws(CodingError.Decoding) -> SingleFields {
+                        static func field(for key: UTF8Span) throws(DeserializationError) -> SingleFields {
                             switch UTF8SpanComparator(key) {
                             case "_0":
                                 ._0
                             default:
-                                throw CodingError.unknownKey(key)
+                                throw DeserializationError.unknownKey(key)
                             }
                         }
 
-                        static func decode(from decoder: inout some JSONDictionaryDecoder & ~Escapable) throws(CodingError.Decoding) -> Wrapper {
+                        static func deserialize(from deserializer: inout some JSONDictionaryDeserializer & ~Escapable) throws(DeserializationError) -> Wrapper {
                             var _0: Int?
                             var _field: SingleFields?
-                            try decoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                                _field = try fieldDecoder.decode(SingleFields.self)
-                            } andValue: { valueDecoder throws(CodingError.Decoding) in
+                            try deserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                                _field = try fieldDeserializer.deserialize(SingleFields.self)
+                            } andValue: { valueDeserializer throws(DeserializationError) in
                                 switch _field! {
                                 case ._0:
-                                    _0 = try valueDecoder.decode(Int.self)
+                                    _0 = try valueDeserializer.deserialize(Int.self)
                                 }
                             }
                             guard let _0 else {
-                                throw CodingError.dataCorrupted(debugDescription: "Missing required fields")
+                                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
                             }
                             return .single(_0)
                         }
                     }
 
-                    enum PairFields: JSONOptimizedDecodingField {
+                    enum PairFields: JSONOptimizedDeserializationField {
                         case _0
                         case _1
 
@@ -1656,33 +1656,33 @@ struct JSONDecodableMacroTests {
                             }
                         }
 
-                        static func field(for key: UTF8Span) throws(CodingError.Decoding) -> PairFields {
+                        static func field(for key: UTF8Span) throws(DeserializationError) -> PairFields {
                             switch UTF8SpanComparator(key) {
                             case "_0":
                                 ._0
                             case "_1":
                                 ._1
                             default:
-                                throw CodingError.unknownKey(key)
+                                throw DeserializationError.unknownKey(key)
                             }
                         }
 
-                        static func decode(from decoder: inout some JSONDictionaryDecoder & ~Escapable) throws(CodingError.Decoding) -> Wrapper {
+                        static func deserialize(from deserializer: inout some JSONDictionaryDeserializer & ~Escapable) throws(DeserializationError) -> Wrapper {
                             var _0: String?
                             var _1: Int?
                             var _field: PairFields?
-                            try decoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                                _field = try fieldDecoder.decode(PairFields.self)
-                            } andValue: { valueDecoder throws(CodingError.Decoding) in
+                            try deserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                                _field = try fieldDeserializer.deserialize(PairFields.self)
+                            } andValue: { valueDeserializer throws(DeserializationError) in
                                 switch _field! {
                                 case ._0:
-                                    _0 = try valueDecoder.decode(String.self)
+                                    _0 = try valueDeserializer.deserialize(String.self)
                                 case ._1:
-                                    _1 = try valueDecoder.decode(Int.self)
+                                    _1 = try valueDeserializer.deserialize(Int.self)
                                 }
                             }
                             guard let _0, let _1 else {
-                                throw CodingError.dataCorrupted(debugDescription: "Missing required fields")
+                                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
                             }
                             return .pair(_0, _1)
                         }
@@ -1690,32 +1690,32 @@ struct JSONDecodableMacroTests {
                 }
             }
 
-            extension Wrapper: JSONDecodable {
-                static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Wrapper {
-                    var _codingField: JSONCodingFields?
-                    return try decoder.decodeEnumCase { fieldDecoder throws(CodingError.Decoding) in
-                        _codingField = try fieldDecoder.decode(JSONCodingFields.self)
-                    } associatedValues: { valuesDecoder throws(CodingError.Decoding) in
-                        return switch _codingField! {
+            extension Wrapper: JSONDeserializable {
+                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Wrapper {
+                    var _serializationField: JSONFields?
+                    return try deserializer.deserializeEnumCase { fieldDeserializer throws(DeserializationError) in
+                        _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
+                    } associatedValues: { valuesDeserializer throws(DeserializationError) in
+                        return switch _serializationField! {
                         case .single:
-                            try JSONCodingFields.SingleFields.decode(from: &valuesDecoder)
+                            try JSONFields.SingleFields.deserialize(from: &valuesDeserializer)
                         case .pair:
-                            try JSONCodingFields.PairFields.decode(from: &valuesDecoder)
+                            try JSONFields.PairFields.deserialize(from: &valuesDeserializer)
                         }
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
-    @Test func enumWithCustomCodingKey() {
+    @Test func enumWithCustomSerializedName() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             enum Status {
-                @CodingKey("in_progress") case inProgress
+                @SerializedName("in_progress") case inProgress
                 case done
             }
             """,
@@ -1726,7 +1726,7 @@ struct JSONDecodableMacroTests {
             }
 
             extension Status {
-                enum JSONCodingFields: JSONOptimizedDecodingField {
+                enum JSONFields: JSONOptimizedDeserializationField {
                     case inProgress
                     case done
 
@@ -1740,26 +1740,26 @@ struct JSONDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> JSONCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> JSONFields {
                         switch UTF8SpanComparator(key) {
                         case "in_progress":
                             .inProgress
                         case "done":
                             .done
                         default:
-                            throw CodingError.unknownKey(key)
+                            throw DeserializationError.unknownKey(key)
                         }
                     }
                 }
             }
 
-            extension Status: JSONDecodable {
-                static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Status {
-                    var _codingField: JSONCodingFields?
-                    return try decoder.decodeEnumCase { fieldDecoder throws(CodingError.Decoding) in
-                        _codingField = try fieldDecoder.decode(JSONCodingFields.self)
-                    } associatedValues: { valuesDecoder throws(CodingError.Decoding) in
-                        return switch _codingField! {
+            extension Status: JSONDeserializable {
+                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Status {
+                    var _serializationField: JSONFields?
+                    return try deserializer.deserializeEnumCase { fieldDeserializer throws(DeserializationError) in
+                        _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
+                    } associatedValues: { valuesDeserializer throws(DeserializationError) in
+                        return switch _serializationField! {
                         case .inProgress:
                             .inProgress
                         case .done:
@@ -1769,16 +1769,16 @@ struct JSONDecodableMacroTests {
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
-    @Test func enumWithDecodableAlias() {
+    @Test func enumWithDeserializableAlias() {
         AssertMacroExpansion(
             """
-            @JSONDecodable
+            @JSONDeserializable
             enum Status {
-                @DecodableAlias("in-progress") @CodingKey("in_progress") case inProgress
+                @DeserializationAlias("in-progress") @SerializedName("in_progress") case inProgress
                 case done
             }
             """,
@@ -1789,7 +1789,7 @@ struct JSONDecodableMacroTests {
             }
 
             extension Status {
-                enum JSONCodingFields: JSONOptimizedDecodingField {
+                enum JSONFields: JSONOptimizedDeserializationField {
                     case inProgress
                     case done
 
@@ -1803,7 +1803,7 @@ struct JSONDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> JSONCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> JSONFields {
                         switch UTF8SpanComparator(key) {
                         case "in_progress":
                             .inProgress
@@ -1812,19 +1812,19 @@ struct JSONDecodableMacroTests {
                         case "done":
                             .done
                         default:
-                            throw CodingError.unknownKey(key)
+                            throw DeserializationError.unknownKey(key)
                         }
                     }
                 }
             }
 
-            extension Status: JSONDecodable {
-                static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Status {
-                    var _codingField: JSONCodingFields?
-                    return try decoder.decodeEnumCase { fieldDecoder throws(CodingError.Decoding) in
-                        _codingField = try fieldDecoder.decode(JSONCodingFields.self)
-                    } associatedValues: { valuesDecoder throws(CodingError.Decoding) in
-                        return switch _codingField! {
+            extension Status: JSONDeserializable {
+                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Status {
+                    var _serializationField: JSONFields?
+                    return try deserializer.deserializeEnumCase { fieldDeserializer throws(DeserializationError) in
+                        _serializationField = try fieldDeserializer.deserialize(JSONFields.self)
+                    } associatedValues: { valuesDeserializer throws(DeserializationError) in
+                        return switch _serializationField! {
                         case .inProgress:
                             .inProgress
                         case .done:
@@ -1834,14 +1834,14 @@ struct JSONDecodableMacroTests {
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 }
 
-private let decodableTestMacros: [String: Macro.Type] = [
-    "JSONDecodable": JSONDecodableMacro.self,
-    "CodingKey": CodingKeyMacro.self,
-    "CodableDefault": CodableDefaultMacro.self,
-    "DecodableAlias": DecodableAliasMacro.self,
+private let deserializableTestMacros: [String: Macro.Type] = [
+    "JSONDeserializable": JSONDeserializableMacro.self,
+    "SerializedName": SerializedNameMacro.self,
+    "DeserializationDefault": DeserializationDefaultMacro.self,
+    "DeserializationAlias": DeserializationAliasMacro.self,
 ]

@@ -17,55 +17,56 @@ import FoundationEssentials
 #elseif FOUNDATION_FRAMEWORK
 import Foundation
 #endif
-import NewCodable
+import Serialization
+import SerializationJSON
 
-protocol CommonTopLevelEncoder: ~Copyable {
-    func encode(_ value: borrowing some CommonEncodable & ~Copyable) throws(CodingError.Encoding) -> Data
+protocol CommonTopLevelSerializer: ~Copyable {
+    func serialize(_ value: borrowing some CommonSerializable & ~Copyable) throws(SerializationError) -> Data
 }
 
-protocol JSONTopLevelEncoder: ~Copyable {
-    func encode(_ value: borrowing some JSONEncodable & ~Copyable) throws(CodingError.Encoding) -> Data
+protocol JSONTopLevelSerializer: ~Copyable {
+    func serialize(_ value: borrowing some JSONSerializable & ~Copyable) throws(SerializationError) -> Data
 }
 
-protocol CommonTopLevelDecoder: ~Copyable {
-    func decode<T: CommonDecodable>(_ type: T.Type, from data: Data) throws(CodingError.Decoding) -> T
+protocol CommonTopLevelDeserializer: ~Copyable {
+    func deserialize<T: CommonDeserializable>(_ type: T.Type, from data: Data) throws(DeserializationError) -> T
 }
 
-protocol JSONTopLevelDecoder: ~Copyable {
-    func decode<T: JSONDecodable>(_ type: T.Type, from data: Data) throws(CodingError.Decoding) -> T
+protocol JSONTopLevelDeserializer: ~Copyable {
+    func deserialize<T: JSONDeserializable>(_ type: T.Type, from data: Data) throws(DeserializationError) -> T
 }
 
-extension NewJSONEncoder: CommonTopLevelEncoder { }
-extension NewJSONEncoder: JSONTopLevelEncoder { }
-extension NewJSONDecoder: CommonTopLevelDecoder { }
-extension NewJSONDecoder: JSONTopLevelDecoder { }
+extension JSONSerializer: CommonTopLevelSerializer { }
+extension JSONSerializer: JSONTopLevelSerializer { }
+extension JSONDeserializer: CommonTopLevelDeserializer { }
+extension JSONDeserializer: JSONTopLevelDeserializer { }
 
 
-struct NewCodableTests {
+struct SerializationTests {
     @Test func arbitraryPrecisionNumbers() throws {
         let data = Data("1234567890.000000000000000001e9999999999999999".utf8)
-        struct Test: JSONDecodable {
+        struct Test: JSONDeserializable {
             let numberStr: String
 
-            static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Test {
-                let number = try decoder.decodeNumber()
+            static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Test {
+                let number = try deserializer.deserializeNumber()
                 return .init(numberStr: number.extendedPrecisionRepresentation)
             }
         }
         
-        let decoder = NewJSONDecoder()
-        let result = try decoder.decode(Test.self, from: data)
+        let deserializer = JSONDeserializer()
+        let result = try deserializer.deserialize(Test.self, from: data)
         #expect(result.numberStr == "1234567890.000000000000000001e9999999999999999")
     }
     
-    @Test func dataDecoding() throws {
+    @Test func dataDeserialization() throws {
         let json = Data("[0, 1, 2, 3]".utf8)
-        let decoder = NewJSONDecoder()
-        let data = try decoder.decode(Data.self, from: json)
+        let deserializer = JSONDeserializer()
+        let data = try deserializer.deserialize(Data.self, from: json)
         #expect(data == Data([0, 1, 2, 3]))
     }
      
-    @Test func embeddedCodable() throws {
+    @Test func embeddedRoundTrip() throws {
         let json = Data("""
             {
                 "name": "John",
@@ -73,19 +74,19 @@ struct NewCodableTests {
             }
             """.utf8)
         
-        struct Person: JSONDecodable, Equatable {
+        struct Person: JSONDeserializable, Equatable {
             let name: String
             let address: Address
             
-            enum CodingFields: Int, JSONOptimizedDecodingField, EncodingField {
+            enum Fields: Int, JSONOptimizedDeserializationField, SerializationField {
                 case name
                 case address
                 
-                static func field(for key: UTF8Span) throws(CodingError.Decoding) -> Self {
+                static func field(for key: UTF8Span) throws(DeserializationError) -> Self {
                     switch UTF8SpanComparator(key) {
                     case "name": .name
                     case "address": .address
-                    default: throw CodingError.unknownKey(key)
+                    default: throw DeserializationError.unknownKey(key)
                     }
                 }
                 
@@ -103,17 +104,17 @@ struct NewCodableTests {
                 let state: String
             }
             
-            static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Person {
-                try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Person {
+                try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var name: String?
                     var address: Address?
                     
-                    try structDecoder.decodeEachKeyAndValue { key, valueDecoder throws(CodingError.Decoding) in
+                    try structDeserializer.deserializeEachKeyAndValue { key, valueDeserializer throws(DeserializationError) in
                         switch key {
                         case "name": 
-                            name = try valueDecoder.decode(String.self)
+                            name = try valueDeserializer.deserialize(String.self)
                         case "address": 
-                            address = try valueDecoder.decode(Address.self)
+                            address = try valueDeserializer.deserialize(Address.self)
                         default: 
                             break // Skip unknown keys
                         }
@@ -121,15 +122,15 @@ struct NewCodableTests {
                     }
                     
                     guard let name, let address else {
-                        throw CodingError.dataCorrupted(debugDescription: "Missing required fields")
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
                     }
                     return Person(name: name, address: address)
                 }
             }
         }
         
-        let decoder = NewJSONDecoder()
-        let person = try decoder.decode(Person.self, from: json)
+        let deserializer = JSONDeserializer()
+        let person = try deserializer.deserialize(Person.self, from: json)
         
         let expected = Person(
             name: "John", 
@@ -138,7 +139,7 @@ struct NewCodableTests {
         #expect(person == expected)
     }
     
-    @Test func standardDecodableInteroperability() throws {
+    @Test func standardDeserializableInteroperability() throws {
         let json = Data("""
             {
                 "title": "My Blog Post",
@@ -151,7 +152,7 @@ struct NewCodableTests {
             }
             """.utf8)
         
-        // Standard Decodable types that don't conform to CommonDecodable
+        // Standard Decodable types that don't conform to CommonDeserializable
         struct Author: Decodable, Equatable {
             let name: String
             let email: String
@@ -167,33 +168,33 @@ struct NewCodableTests {
             let text: String
         }
         
-        // A CommonDecodable type that contains standard Decodable types
-        struct BlogPost: CommonDecodable, Equatable {
+        // A CommonDeserializable type that contains standard Decodable types
+        struct BlogPost: CommonDeserializable, Equatable {
             let title: String
             let author: Author
             let metadata: Metadata
             let comments: [Comment]
             
-            static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> BlogPost {
-                try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> BlogPost {
+                try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var title: String?
                     var author: Author?
                     var metadata: Metadata?
                     var comments: [Comment]?
                     
-                    try structDecoder.decodeEachKeyAndValue { key, valueDecoder throws(CodingError.Decoding) in
+                    try structDeserializer.deserializeEachKeyAndValue { key, valueDeserializer throws(DeserializationError) in
                         switch key {
                         case "title":
-                            title = try valueDecoder.decode(String.self)
+                            title = try valueDeserializer.deserialize(String.self)
                         case "author":
-                            // This should use our new decode<D: Decodable> method!
-                            author = try valueDecoder.decode(Author.self)
+                            // This should use our new deserialize<D: Decodable> method!
+                            author = try valueDeserializer.deserialize(Author.self)
                         case "metadata":
-                            // This should use our new decode<D: Decodable> method!
-                            metadata = try valueDecoder.decode(Metadata.self)
+                            // This should use our new deserialize<D: Decodable> method!
+                            metadata = try valueDeserializer.deserialize(Metadata.self)
                         case "comments":
-                            // This should use our new decode<D: Decodable> method for the array elements!
-                            comments = try valueDecoder.decode([Comment].self)
+                            // This should use our new deserialize<D: Decodable> method for the array elements!
+                            comments = try valueDeserializer.deserialize([Comment].self)
                         default:
                             break // Skip unknown keys
                         }
@@ -201,15 +202,15 @@ struct NewCodableTests {
                     }
                     
                     guard let title, let author, let metadata, let comments else {
-                        throw CodingError.dataCorrupted(debugDescription: "Missing required fields")
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
                     }
                     return BlogPost(title: title, author: author, metadata: metadata, comments: comments)
                 }
             }
         }
         
-        let decoder = NewJSONDecoder()
-        let blogPost = try decoder.decode(BlogPost.self, from: json)
+        let deserializer = JSONDeserializer()
+        let blogPost = try deserializer.deserialize(BlogPost.self, from: json)
         
         let expectedPost = BlogPost(
             title: "My Blog Post",
@@ -224,7 +225,7 @@ struct NewCodableTests {
         #expect(blogPost == expectedPost)
     }
     
-    @Test func standardDecodableWithPrimitives() throws {
+    @Test func standardDeserializableWithPrimitives() throws {
         let json = Data("""
             {
                 "user": { "id": 42, "active": true },
@@ -244,25 +245,25 @@ struct NewCodableTests {
             let theme: String
         }
         
-        struct Report: CommonDecodable, Equatable {
+        struct Report: CommonDeserializable, Equatable {
             let user: User
             let scores: [Double]
             let settings: Settings
             
-            static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> Report {
-                try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Report {
+                try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var user: User?
                     var scores: [Double]?
                     var settings: Settings?
                     
-                    try structDecoder.decodeEachKeyAndValue { key, valueDecoder throws(CodingError.Decoding) in
+                    try structDeserializer.deserializeEachKeyAndValue { key, valueDeserializer throws(DeserializationError) in
                         switch key {
                         case "user":
-                            user = try valueDecoder.decode(User.self)
+                            user = try valueDeserializer.deserialize(User.self)
                         case "scores":
-                            scores = try valueDecoder.decode([Double].self, sizeHint: 0)
+                            scores = try valueDeserializer.deserialize([Double].self, sizeHint: 0)
                         case "settings":
-                            settings = try valueDecoder.decode(Settings.self)
+                            settings = try valueDeserializer.deserialize(Settings.self)
                         default:
                             break
                         }
@@ -270,15 +271,15 @@ struct NewCodableTests {
                     }
                     
                     guard let user, let scores, let settings else {
-                        throw CodingError.dataCorrupted(debugDescription: "Missing required fields")
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
                     }
                     return Report(user: user, scores: scores, settings: settings)
                 }
             }
         }
         
-        let decoder = NewJSONDecoder()
-        let report = try decoder.decode(Report.self, from: json)
+        let deserializer = JSONDeserializer()
+        let report = try deserializer.deserialize(Report.self, from: json)
         
         let expectedReport = Report(
             user: User(id: 42, active: true),
@@ -295,7 +296,7 @@ struct NewCodableTests {
          struct Person {
              let name: String
              
-             @CodingDirective(.flatten)
+             @SerializationDirective(.flatten)
              let address: Address
              
              @Codable
@@ -306,61 +307,61 @@ struct NewCodableTests {
          }
          => { "name" : "Joe", "city" : "Cupertino", "state": "CA" }
          */
-        struct Person: JSONDecodable, Equatable {
+        struct Person: JSONDeserializable, Equatable {
             let name: String
             let address: Address
             
-            struct Address: JSONDecodable, Equatable {
+            struct Address: JSONDeserializable, Equatable {
                 let city: String
                 let state: String
                 
-                static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Address {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+                static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Address {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var city: String?
                         var state: String?
                         
-                        try structDecoder.decodeEachKeyAndValue { key, valueDecoder throws(CodingError.Decoding) in
+                        try structDeserializer.deserializeEachKeyAndValue { key, valueDeserializer throws(DeserializationError) in
                             switch key {
-                            case "city": city = try valueDecoder.decode(String.self)
-                            case "state": state = try valueDecoder.decode(String.self)
+                            case "city": city = try valueDeserializer.deserialize(String.self)
+                            case "state": state = try valueDeserializer.deserialize(String.self)
                             default: return // SKip unknown.
                             }
                         }
-                        guard let city, let state else { throw CodingError.dataCorrupted(debugDescription: "Missing required fields") }
+                        guard let city, let state else { throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields") }
                         return Person.Address(city: city, state: state)
                     }
                 }
             }
                         
-            static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Person {
-                try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Person {
+                try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     let requiredFields = 1
                     var requiredFieldsSeen = 0
                     
                     var name: String?
-                    var intermediateStorage = structDecoder.prepareIntermediateValueStorage()
+                    var intermediateStorage = structDeserializer.prepareIntermediateValueStorage()
 
-                    try structDecoder.decodeEachKeyAndValue { key, valueDecoder throws(CodingError.Decoding) in
+                    try structDeserializer.deserializeEachKeyAndValue { key, valueDeserializer throws(DeserializationError) in
                         switch key {
                         case "name":
-                            name = try valueDecoder.decode(String.self)
+                            name = try valueDeserializer.deserialize(String.self)
                             requiredFieldsSeen += 1
                         default:
-                            intermediateStorage.append((key: key, value: try valueDecoder.decodeJSONPrimitive()))
+                            intermediateStorage.append((key: key, value: try valueDeserializer.deserializeJSONPrimitive()))
                         }
                         // Stop if we've parsed only the fields needed for this type.
                         return requiredFieldsSeen == requiredFields && intermediateStorage.isEmpty
                     }
-                    guard let name else { throw CodingError.dataCorrupted(debugDescription: "Missing 'name' field") }
+                    guard let name else { throw DeserializationError.dataCorrupted(debugDescription: "Missing 'name' field") }
                     
                     let address: Address
                     if requiredFields == requiredFieldsSeen, intermediateStorage.isEmpty {
-                        address = try structDecoder.withWrappingDecoder { wrappingDecoder throws(CodingError.Decoding) in
-                            try wrappingDecoder.decode(Address.self)
+                        address = try structDeserializer.withWrappingDeserializer { wrappingDeserializer throws(DeserializationError) in
+                            try wrappingDeserializer.deserialize(Address.self)
                         }
                     } else {
-                        var decoder = JSONPrimitiveDecoder(keysAndValues: intermediateStorage, codingPath: structDecoder.codingPath)
-                        address = try decoder.decode(Address.self)
+                        var deserializer = JSONPrimitiveDeserializer(keysAndValues: intermediateStorage, structurePath: structDeserializer.structurePath)
+                        address = try deserializer.deserialize(Address.self)
                     }
                     
                     return Person(name: name, address: address)
@@ -371,8 +372,8 @@ struct NewCodableTests {
         let json = Data("""
             { "name" : "Joe", "city" : "Cupertino", "state": "CA" }
             """.utf8)
-        let decoder = NewJSONDecoder()
-        let result = try decoder.decode(Person.self, from: json)
+        let deserializer = JSONDeserializer()
+        let result = try deserializer.deserialize(Person.self, from: json)
         
         let expectation = Person(name: "Joe", address: .init(city: "Cupertino", state: "CA"))
         #expect(result == expectation)
@@ -380,29 +381,29 @@ struct NewCodableTests {
         let json_outOfOrder = Data("""
             { "city" : "Cupertino", "state": "CA", "name" : "Joe" }
             """.utf8)
-        let result_outOfOrder = try decoder.decode(Person.self, from: json_outOfOrder)
+        let result_outOfOrder = try deserializer.deserialize(Person.self, from: json_outOfOrder)
         #expect(result_outOfOrder == expectation)
     }
     
-    // TODO: Update with New CommonDecodable conformance.
+    // TODO: Update with New CommonDeserializable conformance.
     @Test func testEnums() throws {
-        enum Tests: Codable, JSONDecodable/*, CommonDecodable*/, Equatable {
+        enum Tests: Codable, JSONDeserializable/*, CommonDeserializable*/, Equatable {
             case allUntagged(Int, Int, Int)
             case someTagged(first: Int, Int, Int)
             case allTagged(first: Int, second: Int, third: Int)
             case singleUntagged(Int)
             
-            enum AllUntaggedFields: Int, JSONOptimizedDecodingField {
+            enum AllUntaggedFields: Int, JSONOptimizedDeserializationField {
                 case _0 = 0
                 case _1
                 case _2
                 
-                static func field(for key: UTF8Span) throws(CodingError.Decoding) -> Self {
+                static func field(for key: UTF8Span) throws(DeserializationError) -> Self {
                     switch UTF8SpanComparator(key) {
                     case "_0": ._0
                     case "_1": ._1
                     case "_2": ._2
-                    default: throw CodingError.unknownKey(key)
+                    default: throw DeserializationError.unknownKey(key)
                     }
                 }
                 
@@ -416,17 +417,17 @@ struct NewCodableTests {
                 }
             }
             
-            enum SomeTaggedFields: Int, JSONOptimizedDecodingField {
+            enum SomeTaggedFields: Int, JSONOptimizedDeserializationField {
                 case first = 0
                 case _1
                 case _2
                 
-                static func field(for key: UTF8Span) throws(CodingError.Decoding) -> Self {
+                static func field(for key: UTF8Span) throws(DeserializationError) -> Self {
                     switch UTF8SpanComparator(key) {
                     case "first": .first
                     case "_1": ._1
                     case "_2": ._2
-                    default: throw CodingError.unknownKey(key)
+                    default: throw DeserializationError.unknownKey(key)
                     }
                 }
                 
@@ -440,17 +441,17 @@ struct NewCodableTests {
                 }
             }
             
-            enum AllTaggedFields: Int, JSONOptimizedDecodingField {
+            enum AllTaggedFields: Int, JSONOptimizedDeserializationField {
                 case first = 0
                 case second
                 case third
                 
-                static func field(for key: UTF8Span) throws(CodingError.Decoding) -> Self {
+                static func field(for key: UTF8Span) throws(DeserializationError) -> Self {
                     switch UTF8SpanComparator(key) {
                     case "first": .first
                     case "second": .second
                     case "third": .third
-                    default: throw CodingError.unknownKey(key)
+                    default: throw DeserializationError.unknownKey(key)
                     }
                 }
                 
@@ -464,13 +465,13 @@ struct NewCodableTests {
                 }
             }
             
-            enum SingleUntaggedFields: Int, JSONOptimizedDecodingField {
+            enum SingleUntaggedFields: Int, JSONOptimizedDeserializationField {
                 case _0 = 0
                 
-                static func field(for key: UTF8Span) throws(CodingError.Decoding) -> Self {
+                static func field(for key: UTF8Span) throws(DeserializationError) -> Self {
                     switch UTF8SpanComparator(key) {
                     case "_0": ._0
-                    default: throw CodingError.unknownKey(key)
+                    default: throw DeserializationError.unknownKey(key)
                     }
                 }
                 
@@ -482,19 +483,19 @@ struct NewCodableTests {
                 }
             }
             
-            enum CodingFields: Int, JSONOptimizedDecodingField, EncodingField {
+            enum Fields: Int, JSONOptimizedDeserializationField, SerializationField {
                 case allUntagged
                 case someTagged
                 case allTagged
                 case singleUntagged
                 
-                static func field(for key: UTF8Span) throws(CodingError.Decoding) -> Self {
+                static func field(for key: UTF8Span) throws(DeserializationError) -> Self {
                     switch UTF8SpanComparator(key) {
                     case "allUntagged": .allUntagged
                     case "someTagged": .someTagged
                     case "allTagged": .allTagged
                     case "singleUntagged": .singleUntagged
-                    default: throw CodingError.unknownKey(key)
+                    default: throw DeserializationError.unknownKey(key)
                     }
                 }
                 
@@ -509,92 +510,92 @@ struct NewCodableTests {
                 }
             }
             
-            static func decodeAllUntagged(from decoder: inout some JSONDictionaryDecoder & ~Escapable) throws(CodingError.Decoding) -> Tests {
+            static func deserializeAllUntagged(from deserializer: inout some JSONDictionaryDeserializer & ~Escapable) throws(DeserializationError) -> Tests {
                 var _0: Int?
                 var _1: Int?
                 var _2: Int?
                 var key: AllUntaggedFields?
-                try decoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                    key = try fieldDecoder.decode(AllUntaggedFields.self)
-                } andValue: { valueDecoder throws(CodingError.Decoding) in
+                try deserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                    key = try fieldDeserializer.deserialize(AllUntaggedFields.self)
+                } andValue: { valueDeserializer throws(DeserializationError) in
                     switch key! {
-                    case ._0: _0 = try valueDecoder.decode(Int.self)
-                    case ._1: _1 = try valueDecoder.decode(Int.self)
-                    case ._2: _2 = try valueDecoder.decode(Int.self)
+                    case ._0: _0 = try valueDeserializer.deserialize(Int.self)
+                    case ._1: _1 = try valueDeserializer.deserialize(Int.self)
+                    case ._2: _2 = try valueDeserializer.deserialize(Int.self)
                     }
                 }
                 guard let _0, let _1, let _2 else {
-                    throw CodingError.dataCorrupted(debugDescription: "Missing required fields")
+                    throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
                 }
                 return .allUntagged(_0, _1, _2)
             }
             
-            static func decodeSomeTagged(from decoder: inout some JSONDictionaryDecoder & ~Escapable) throws(CodingError.Decoding) -> Tests {
+            static func deserializeSomeTagged(from deserializer: inout some JSONDictionaryDeserializer & ~Escapable) throws(DeserializationError) -> Tests {
                 var first: Int?
                 var _1: Int?
                 var _2: Int?
                 var key: SomeTaggedFields?
-                try decoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                    key = try fieldDecoder.decode(SomeTaggedFields.self)
-                } andValue: { valueDecoder throws(CodingError.Decoding) in
+                try deserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                    key = try fieldDeserializer.deserialize(SomeTaggedFields.self)
+                } andValue: { valueDeserializer throws(DeserializationError) in
                     switch key! {
-                    case .first: first = try valueDecoder.decode(Int.self)
-                    case ._1: _1 = try valueDecoder.decode(Int.self)
-                    case ._2: _2 = try valueDecoder.decode(Int.self)
+                    case .first: first = try valueDeserializer.deserialize(Int.self)
+                    case ._1: _1 = try valueDeserializer.deserialize(Int.self)
+                    case ._2: _2 = try valueDeserializer.deserialize(Int.self)
                     }
                 }
                 guard let first, let _1, let _2 else {
-                    throw CodingError.dataCorrupted(debugDescription: "Missing required fields")
+                    throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
                 }
                 return .someTagged(first: first, _1, _2)
             }
             
-            static func decodeAllTagged(from decoder: inout some JSONDictionaryDecoder & ~Escapable) throws(CodingError.Decoding) -> Tests {
+            static func deserializeAllTagged(from deserializer: inout some JSONDictionaryDeserializer & ~Escapable) throws(DeserializationError) -> Tests {
                 var first: Int?
                 var second: Int?
                 var third: Int?
                 var key: AllTaggedFields?
-                try decoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                    key = try fieldDecoder.decode(AllTaggedFields.self)
-                } andValue: { valueDecoder throws(CodingError.Decoding) in
+                try deserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                    key = try fieldDeserializer.deserialize(AllTaggedFields.self)
+                } andValue: { valueDeserializer throws(DeserializationError) in
                     switch key! {
-                    case .first: first = try valueDecoder.decode(Int.self)
-                    case .second: second = try valueDecoder.decode(Int.self)
-                    case .third: third = try valueDecoder.decode(Int.self)
+                    case .first: first = try valueDeserializer.deserialize(Int.self)
+                    case .second: second = try valueDeserializer.deserialize(Int.self)
+                    case .third: third = try valueDeserializer.deserialize(Int.self)
                     }
                 }
                 guard let first, let second, let third else {
-                    throw CodingError.dataCorrupted(debugDescription: "Missing required fields")
+                    throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
                 }
                 return .allTagged(first: first, second: second, third: third)
             }
             
-            static func decodeSingleUntagged(from decoder: inout some JSONDictionaryDecoder & ~Escapable) throws(CodingError.Decoding) -> Tests {
+            static func deserializeSingleUntagged(from deserializer: inout some JSONDictionaryDeserializer & ~Escapable) throws(DeserializationError) -> Tests {
                 var _0: Int?
                 var key: SingleUntaggedFields?
-                try decoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                    key = try fieldDecoder.decode(SingleUntaggedFields.self)
-                } andValue: { valueDecoder throws(CodingError.Decoding) in
+                try deserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                    key = try fieldDeserializer.deserialize(SingleUntaggedFields.self)
+                } andValue: { valueDeserializer throws(DeserializationError) in
                     switch key! {
-                    case ._0: _0 = try valueDecoder.decode(Int.self)
+                    case ._0: _0 = try valueDeserializer.deserialize(Int.self)
                     }
                 }
                 guard let _0 else {
-                    throw CodingError.dataCorrupted(debugDescription: "Missing required fields")
+                    throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
                 }
                 return .singleUntagged(_0)
             }
             
-            static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Tests {
-                var _codingField: CodingFields?
-                return try decoder.decodeEnumCase { fieldDecoder throws(CodingError.Decoding) in
-                    _codingField = try fieldDecoder.decode(CodingFields.self)
-                } associatedValues: { valuesDecoder throws(CodingError.Decoding) in
-                    return switch _codingField! {
-                    case .allUntagged: try decodeAllUntagged(from: &valuesDecoder)
-                    case .someTagged: try decodeSomeTagged(from: &valuesDecoder)
-                    case .allTagged: try decodeAllTagged(from: &valuesDecoder)
-                    case .singleUntagged: try decodeSingleUntagged(from: &valuesDecoder)
+            static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Tests {
+                var _serializationField: Fields?
+                return try deserializer.deserializeEnumCase { fieldDeserializer throws(DeserializationError) in
+                    _serializationField = try fieldDeserializer.deserialize(Fields.self)
+                } associatedValues: { valuesDeserializer throws(DeserializationError) in
+                    return switch _serializationField! {
+                    case .allUntagged: try deserializeAllUntagged(from: &valuesDeserializer)
+                    case .someTagged: try deserializeSomeTagged(from: &valuesDeserializer)
+                    case .allTagged: try deserializeAllTagged(from: &valuesDeserializer)
+                    case .singleUntagged: try deserializeSingleUntagged(from: &valuesDeserializer)
                     }
                 }
             }
@@ -610,30 +611,30 @@ struct NewCodableTests {
         let enc = JSONEncoder()
         let result = try enc.encode(tests)
         
-        let decoder = NewJSONDecoder()
-        let decoded = try decoder.decode([Tests].self, from: result)
-        #expect(decoded == tests)
+        let deserializer = JSONDeserializer()
+        let deserialized = try deserializer.deserialize([Tests].self, from: result)
+        #expect(deserialized == tests)
         
-        // TODO: Exercise the CommonDecodable implementation.
-        let commonDecoded = try decoder.decode([Tests].self, from: result)
-        #expect(commonDecoded == tests)
+        // TODO: Exercise the CommonDeserializable implementation.
+        let commonDeserialized = try deserializer.deserialize([Tests].self, from: result)
+        #expect(commonDeserialized == tests)
         
-        enum NoAssociatedType: Codable, JSONDecodable, Equatable {
+        enum NoAssociatedType: Codable, JSONDeserializable, Equatable {
             case one
             case two
             case three
             
-            enum CodingFields: Int, JSONOptimizedDecodingField {
+            enum Fields: Int, JSONOptimizedDeserializationField {
                 case one
                 case two
                 case three
                 
-                static func field(for key: UTF8Span) throws(CodingError.Decoding) -> Self {
+                static func field(for key: UTF8Span) throws(DeserializationError) -> Self {
                     switch UTF8SpanComparator(key) {
                     case "one": .one
                     case "two": .two
                     case "three": .three
-                    default: throw CodingError.unknownKey(key)
+                    default: throw DeserializationError.unknownKey(key)
                     }
                 }
                 
@@ -647,12 +648,12 @@ struct NewCodableTests {
                 }
             }
             
-            static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> NoAssociatedType {
-                var _codingField: CodingFields?
-                return try decoder.decodeEnumCase { fieldDecoder throws(CodingError.Decoding) in
-                    _codingField = try fieldDecoder.decode(CodingFields.self)
-                } associatedValues: { valuesDecoder throws(CodingError.Decoding) in
-                    return switch _codingField! {
+            static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> NoAssociatedType {
+                var _serializationField: Fields?
+                return try deserializer.deserializeEnumCase { fieldDeserializer throws(DeserializationError) in
+                    _serializationField = try fieldDeserializer.deserialize(Fields.self)
+                } associatedValues: { valuesDeserializer throws(DeserializationError) in
+                    return switch _serializationField! {
                     case .one: .one
                     case .two: .two
                     case .three: .three
@@ -664,7 +665,7 @@ struct NewCodableTests {
         let result2 = try enc.encode(tests2)
         #expect(String(data: result2, encoding: .utf8)! == #"[{"one":{}},{"two":{}},{"three":{}}]"#)
         
-        enum NoAssociatedType_String: String, Codable, JSONCodable {
+        enum NoAssociatedType_String: String, Codable, JSONSerializable, JSONDeserializable {
             case one
             case two
             case three
@@ -672,7 +673,7 @@ struct NewCodableTests {
         let result3 = try enc.encode([NoAssociatedType_String.one])
         #expect(String(data: result3, encoding: .utf8)! == #"["one"]"#)
         
-        enum NoAssociatedType_Int: Int, Codable, JSONCodable {
+        enum NoAssociatedType_Int: Int, Codable, JSONSerializable, JSONDeserializable {
             case one = 1
             case two
             case three
@@ -684,80 +685,80 @@ struct NewCodableTests {
     @Test func testInternallyTaggedEnum() throws {
         /*
          @Codable
-         @CodingDirective(.internallyTagged(key: "case"))
+         @SerializationDirective(.internallyTagged(key: "case"))
          enum InternallyTagged {
          case foo(label: String)
          }
          */
         
-        enum InternallyTagged: JSONDecodable, Equatable {
+        enum InternallyTagged: JSONDeserializable, Equatable {
             case foo(label: String)
             case bar(other: String)
             
-            static func decodeFoo(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> InternallyTagged {
-                try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            static func deserializeFoo(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> InternallyTagged {
+                try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var label: String?
-                    try structDecoder.decodeEachKeyAndValue { key, valueDecoder throws(CodingError.Decoding) in
-                        guard key == "label" else { throw CodingError.unknownKey(key.utf8Span) }
-                        label = try valueDecoder.decode(String.self)
+                    try structDeserializer.deserializeEachKeyAndValue { key, valueDeserializer throws(DeserializationError) in
+                        guard key == "label" else { throw DeserializationError.unknownKey(key.utf8Span) }
+                        label = try valueDeserializer.deserialize(String.self)
                         return ()
                     }
-                    guard let label else { throw CodingError.dataCorrupted(debugDescription: "Missing enum associated values") }
+                    guard let label else { throw DeserializationError.dataCorrupted(debugDescription: "Missing enum associated values") }
                     return .foo(label: label)
                 }
             }
             
-            static func decodeBar(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> InternallyTagged {
-                try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            static func deserializeBar(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> InternallyTagged {
+                try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var other: String?
-                    try structDecoder.decodeEachKeyAndValue { key, valueDecoder throws(CodingError.Decoding) in
-                        guard key == "other" else { throw CodingError.unknownKey(key.utf8Span) }
-                        other = try valueDecoder.decode(String.self)
+                    try structDeserializer.deserializeEachKeyAndValue { key, valueDeserializer throws(DeserializationError) in
+                        guard key == "other" else { throw DeserializationError.unknownKey(key.utf8Span) }
+                        other = try valueDeserializer.deserialize(String.self)
                         return ()
                     }
-                    guard let other else { throw CodingError.dataCorrupted(debugDescription: "Missing enum associated values") }
+                    guard let other else { throw DeserializationError.dataCorrupted(debugDescription: "Missing enum associated values") }
                     return .bar(other: other)
                 }
             }
             
-            static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> InternallyTagged {
-                try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
-                    var decodedCase: String?
-                    var contents = structDecoder.prepareIntermediateValueStorage()
+            static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> InternallyTagged {
+                try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
+                    var deserializedCase: String?
+                    var contents = structDeserializer.prepareIntermediateValueStorage()
                     
-                    try structDecoder.decodeEachKeyAndValue { key, valueDecoder throws(CodingError.Decoding) in
+                    try structDeserializer.deserializeEachKeyAndValue { key, valueDeserializer throws(DeserializationError) in
                         switch key {
                         case "case":
-                            decodedCase = try valueDecoder.decode(String.self)
-                            return contents.isEmpty // If it's empty, then we can reuse the decoder.
+                            deserializedCase = try valueDeserializer.deserialize(String.self)
+                            return contents.isEmpty // If it's empty, then we can reuse the deserializer.
                         default:
-                            contents.append((key: key, value: try valueDecoder.decodeJSONPrimitive()))
+                            contents.append((key: key, value: try valueDeserializer.deserializeJSONPrimitive()))
                             return false // Keep going.
                         }
                     }
-                    guard let decodedCase else {
-                        throw CodingError.dataCorrupted(debugDescription: "Missing enum case")
+                    guard let deserializedCase else {
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing enum case")
                     }
-                    let unknownError = CodingError.unknownKey(decodedCase.utf8Span)
+                    let unknownError = DeserializationError.unknownKey(deserializedCase.utf8Span)
                     // TODO: It'd be nice to figure out how to encapsulate this.
                     if contents.isEmpty {
-                        return try structDecoder.withWrappingDecoder { wrappingDecoder throws(CodingError.Decoding) in
-                            switch decodedCase {
+                        return try structDeserializer.withWrappingDeserializer { wrappingDeserializer throws(DeserializationError) in
+                            switch deserializedCase {
                             case "foo":
-                                try decodeFoo(from: &wrappingDecoder)
+                                try deserializeFoo(from: &wrappingDeserializer)
                             case "bar":
-                                try decodeBar(from: &wrappingDecoder)
+                                try deserializeBar(from: &wrappingDeserializer)
                             default:
                                 throw unknownError
                             }
                         }
                     } else {
-                        var valueDecoder = JSONPrimitiveDecoder(keysAndValues: contents, codingPath: structDecoder.codingPath)
-                        switch decodedCase {
+                        var valueDeserializer = JSONPrimitiveDeserializer(keysAndValues: contents, structurePath: structDeserializer.structurePath)
+                        switch deserializedCase {
                         case "foo":
-                            return try decodeFoo(from: &valueDecoder)
+                            return try deserializeFoo(from: &valueDeserializer)
                         case "bar":
-                            return try decodeBar(from: &valueDecoder)
+                            return try deserializeBar(from: &valueDeserializer)
                         default:
                             throw unknownError
                         }
@@ -770,32 +771,33 @@ struct NewCodableTests {
         let json_inOrder = Data("""
 [ { "case" : "foo", "label" : "hello" }, { "case" : "bar", "other" : "42" } ]
 """.utf8)
-        let decoder = NewJSONDecoder()
-        let inOrder = try decoder.decode([InternallyTagged].self, from: json_inOrder)
+        let deserializer = JSONDeserializer()
+        let inOrder = try deserializer.deserialize([InternallyTagged].self, from: json_inOrder)
         #expect(inOrder == expected)
         
         let json_outOfOrder = Data("""
 [ { "label" : "hello", "case" : "foo" }, { "other" : "42", "case" : "bar" } ]
 """.utf8)
-        let outOfOrder = try decoder.decode([InternallyTagged].self, from: json_outOfOrder)
+        let outOfOrder = try deserializer.deserialize([InternallyTagged].self, from: json_outOfOrder)
         #expect(outOfOrder == expected)
     }
     
     @Test func testDefaultValue() throws {
         let emptyJSON = Data("{}".utf8)
-        let decoder = NewJSONDecoder()
-        let result = try decoder.decode(CodableStructWithDefaultedProperty.self, from: emptyJSON)
+        let deserializer = JSONDeserializer()
+        let result = try deserializer.deserialize(RoundTripStructWithDefaultedProperty.self, from: emptyJSON)
         #expect(result.bar == "hello")
     }
     
     @Test func testAliases() throws {
         let qux = Data("{ \"qux\" : \"hello\" }".utf8)
-        let decoder = NewJSONDecoder()
-        let result = try decoder.decode(CodableStructWithAliasedProperty.self, from: qux)
+        let deserializer = JSONDeserializer()
+        let result = try deserializer.deserialize(RoundTripStructWithAliasedProperty.self, from: qux)
         #expect(result.bar == "hello")
     }
     
-    @JSONCodable
+    @JSONSerializable
+    @JSONDeserializable
     struct Person: Equatable {
             let name: String
             let address: Address
@@ -807,19 +809,19 @@ struct NewCodableTests {
             }
         }
         
-    @Test func testEmbeddedEncodableForJSON() throws {
+    @Test func testEmbeddedSerializableForJSON() throws {
         let testValue = Person(
             name: "John",
             address: .init(city: "Cupertino", state: "CA", zip: 95014)
         )
         
-        let data = try NewJSONEncoder().encode(testValue)
-        let redecoded = try NewJSONDecoder().decode(Person.self, from: data)
-        #expect(testValue == redecoded)
+        let data = try JSONSerializer().serialize(testValue)
+        let redeserialized = try JSONDeserializer().deserialize(Person.self, from: data)
+        #expect(testValue == redeserialized)
     }
     
-    @Test func testEmbeddedEncodableForCommon() throws {
-        struct PersonCommon: CommonCodable, Equatable {
+    @Test func testEmbeddedSerializableForCommon() throws {
+        struct PersonCommon: CommonSerializable, CommonDeserializable, Equatable {
             let name: String
             let address: Address
             
@@ -829,24 +831,24 @@ struct NewCodableTests {
                 let zip: Int
             }
             
-            func encode(to encoder: inout some CommonEncoder & ~Copyable & ~Escapable) throws(CodingError.Encoding) {
-                try encoder.encodeDictionary(elementCount: 2) { dictEncoder throws(CodingError.Encoding) in
-                    try dictEncoder.encode(key: "name", value: name)
-                    try dictEncoder.encode(key: "address", value: address)
+            func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                try serializer.serializeDictionary(elementCount: 2) { dictSerializer throws(SerializationError) in
+                    try dictSerializer.serialize(key: "name", value: name)
+                    try dictSerializer.serialize(key: "address", value: address)
                 }
             }
             
-            static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> PersonCommon {
-                try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> PersonCommon {
+                try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var name: String?
                     var address: Address?
                     
-                    try structDecoder.decodeEachKeyAndValue { key, valueDecoder throws(CodingError.Decoding) in
+                    try structDeserializer.deserializeEachKeyAndValue { key, valueDeserializer throws(DeserializationError) in
                         switch key {
                         case "name":
-                            name = try valueDecoder.decode(String.self)
+                            name = try valueDeserializer.deserialize(String.self)
                         case "address":
-                            address = try valueDecoder.decode(Address.self)
+                            address = try valueDeserializer.deserialize(Address.self)
                         default:
                             break // Skip unknown keys
                         }
@@ -854,7 +856,7 @@ struct NewCodableTests {
                     }
                     
                     guard let name, let address else {
-                        throw CodingError.dataCorrupted(debugDescription: "Missing required fields")
+                        throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
                     }
                     return PersonCommon(name: name, address: address)
                 }
@@ -866,14 +868,14 @@ struct NewCodableTests {
             address: .init(city: "Cupertino", state: "CA", zip: 95014)
         )
         
-        let data = try NewJSONEncoder().encode(testValue)
-        let redecoded = try NewJSONDecoder().decode(PersonCommon.self, from: data)
-        #expect(testValue == redecoded)
+        let data = try JSONSerializer().serialize(testValue)
+        let redeserialized = try JSONDeserializer().deserialize(PersonCommon.self, from: data)
+        #expect(testValue == redeserialized)
     }
     
-    @Test func testEncodeEnums() throws {
-        enum Tests: JSONEncodable, Decodable, Equatable {
-            enum CaseDecodingFields: Int, JSONOptimizedEncodingField {
+    @Test func testSerializeEnums() throws {
+        enum Tests: JSONSerializable, Decodable, Equatable {
+            enum CaseDeserializationFields: Int, JSONOptimizedSerializationField {
                 case allUntagged
                 case someTagged
                 case allTagged
@@ -888,10 +890,10 @@ struct NewCodableTests {
                     }
                 }
             }
-            func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
+            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
                 switch self {
                 case .allUntagged(let _0, let _1, let _2):
-                    enum DecodingFields: Int, JSONOptimizedEncodingField {
+                    enum DeserializationFields: Int, JSONOptimizedSerializationField {
                         case _0
                         case _1
                         case _2
@@ -904,14 +906,14 @@ struct NewCodableTests {
                             }
                         }
                     }
-                    // TODO: Bring back the ability to encode the field directly?
-                    try encoder.encodeEnumCase(CaseDecodingFields.allUntagged, associatedValueCount: 3) { valueEncoder throws(CodingError.Encoding) in
-                        try valueEncoder.encode(field: DecodingFields._0, value: _0)
-                        try valueEncoder.encode(field: DecodingFields._1, value: _1)
-                        try valueEncoder.encode(field: DecodingFields._2, value: _2)
+                    // TODO: Bring back the ability to serialize the field directly?
+                    try serializer.serializeEnumCase(CaseDeserializationFields.allUntagged, associatedValueCount: 3) { valueSerializer throws(SerializationError) in
+                        try valueSerializer.serialize(field: DeserializationFields._0, value: _0)
+                        try valueSerializer.serialize(field: DeserializationFields._1, value: _1)
+                        try valueSerializer.serialize(field: DeserializationFields._2, value: _2)
                     }
                 case .someTagged(let first, let _1, let _2):
-                    enum DecodingFields: Int, JSONOptimizedEncodingField {
+                    enum DeserializationFields: Int, JSONOptimizedSerializationField {
                         case first
                         case _1
                         case _2
@@ -924,13 +926,13 @@ struct NewCodableTests {
                             }
                         }
                     }
-                    try encoder.encodeEnumCase(CaseDecodingFields.someTagged, associatedValueCount: 3) { valueEncoder throws(CodingError.Encoding) in
-                        try valueEncoder.encode(field: DecodingFields.first, value: first)
-                        try valueEncoder.encode(field: DecodingFields._1, value: _1)
-                        try valueEncoder.encode(field: DecodingFields._2, value: _2)
+                    try serializer.serializeEnumCase(CaseDeserializationFields.someTagged, associatedValueCount: 3) { valueSerializer throws(SerializationError) in
+                        try valueSerializer.serialize(field: DeserializationFields.first, value: first)
+                        try valueSerializer.serialize(field: DeserializationFields._1, value: _1)
+                        try valueSerializer.serialize(field: DeserializationFields._2, value: _2)
                     }
                 case .allTagged(let first, let second, let third):
-                    enum DecodingFields: Int, JSONOptimizedEncodingField {
+                    enum DeserializationFields: Int, JSONOptimizedSerializationField {
                         case first
                         case second
                         case third
@@ -943,18 +945,18 @@ struct NewCodableTests {
                             }
                         }
                     }
-                    try encoder.encodeEnumCase(CaseDecodingFields.allTagged, associatedValueCount: 3) { valueEncoder throws(CodingError.Encoding) in
-                        try valueEncoder.encode(field: DecodingFields.first, value: first)
-                        try valueEncoder.encode(field: DecodingFields.second, value: second)
-                        try valueEncoder.encode(field: DecodingFields.third, value: third)
+                    try serializer.serializeEnumCase(CaseDeserializationFields.allTagged, associatedValueCount: 3) { valueSerializer throws(SerializationError) in
+                        try valueSerializer.serialize(field: DeserializationFields.first, value: first)
+                        try valueSerializer.serialize(field: DeserializationFields.second, value: second)
+                        try valueSerializer.serialize(field: DeserializationFields.third, value: third)
                     }
                 case .singleUntagged(let _0):
-                    enum DecodingFields: Int, JSONOptimizedEncodingField {
+                    enum DeserializationFields: Int, JSONOptimizedSerializationField {
                         case _0
                         var staticString: StaticString { "_0" }
                     }
-                    try encoder.encodeEnumCase(CaseDecodingFields.singleUntagged, associatedValueCount: 1) { valueEncoder throws(CodingError.Encoding) in
-                        try valueEncoder.encode(field: DecodingFields._0, value: _0)
+                    try serializer.serializeEnumCase(CaseDeserializationFields.singleUntagged, associatedValueCount: 1) { valueSerializer throws(SerializationError) in
+                        try valueSerializer.serialize(field: DeserializationFields._0, value: _0)
                     }
                 }
             }
@@ -972,11 +974,11 @@ struct NewCodableTests {
             Tests.singleUntagged(42),
         ]
         
-        let encoder = NewJSONEncoder()
-        let data = try encoder.encode(tests)
+        let serializer = JSONSerializer()
+        let data = try serializer.serialize(tests)
         
-        let decoded = try JSONDecoder().decode([Tests].self, from: data)
-        #expect(decoded == tests)
+        let deserialized = try JSONDecoder().decode([Tests].self, from: data)
+        #expect(deserialized == tests)
     }
     
     @Test func testIntegerKeyDictionary() throws {
@@ -985,28 +987,28 @@ struct NewCodableTests {
         {"42":42}
         """
         
-        let encoded = try NewJSONEncoder().encode(dict)
-        #expect(expected == String(data: encoded, encoding: .utf8)!)
+        let serialized = try JSONSerializer().serialize(dict)
+        #expect(expected == String(data: serialized, encoding: .utf8)!)
         
-        let decoded = try NewJSONDecoder().decode([Int:Int].self, from: encoded)
-        #expect(dict == decoded)
+        let deserialized = try JSONDeserializer().deserialize([Int:Int].self, from: serialized)
+        #expect(dict == deserialized)
     }
     
-    @Test func testCodingStringKeyRepresentableDictionary() throws {
-        enum Foo: CodingStringKeyRepresentable, Equatable {
+    @Test func testSerializationStringKeyRepresentableDictionary() throws {
+        enum Foo: StructureKeyRepresentable, Equatable {
             case foo
             
-            struct KeyDecodingVisitor: DecodingStringVisitor {
-                typealias DecodedValue = Foo
-                func visitUTF8Bytes(_ span: UTF8Span) throws(CodingError.Decoding) -> Foo {
+            struct KeyDeserializationVisitor: DeserializationStringVisitor {
+                typealias DeserializedValue = Foo
+                func visitUTF8Bytes(_ span: UTF8Span) throws(DeserializationError) -> Foo {
                     #expect(String(copying: span) == "foo")
                     return .foo
                 }
             }
             
-            static var codingStringKeyVisitor: KeyDecodingVisitor { .init() }
+            static var serializationStringKeyVisitor: KeyDeserializationVisitor { .init() }
             
-            func withCodingStringUTF8Span<R, E>(_ body: (UTF8Span) throws(E) -> R) throws(E) -> R where E : Error {
+            func withSerializationStringUTF8Span<R, E>(_ body: (UTF8Span) throws(E) -> R) throws(E) -> R where E : Error {
                 try body("foo".utf8Span)
             }
         }
@@ -1016,19 +1018,19 @@ struct NewCodableTests {
         {"foo":42}
         """
         
-        let encoded = try NewJSONEncoder().encode(dict)
-        #expect(expected == String(data: encoded, encoding: .utf8)!)
+        let serialized = try JSONSerializer().serialize(dict)
+        #expect(expected == String(data: serialized, encoding: .utf8)!)
         
-        let decoded = try NewJSONDecoder().decode([Foo:Int].self, from: encoded)
-        #expect(dict == decoded)
+        let deserialized = try JSONDeserializer().deserialize([Foo:Int].self, from: serialized)
+        #expect(dict == deserialized)
     }
     
     @Test func testJSONPrimitiveNumber() throws {
-        let decoder = NewJSONDecoder()
+        let deserializer = JSONDeserializer()
         
         // Test positive integer
         let positiveInt = Data("42".utf8)
-        let positiveValue = try decoder.decode(JSONPrimitive.self, from: positiveInt)
+        let positiveValue = try deserializer.deserialize(JSONPrimitive.self, from: positiveInt)
         guard case .number(let positiveNumber) = positiveValue else {
             Issue.record("Expected number")
             return
@@ -1041,7 +1043,7 @@ struct NewCodableTests {
         
         // Test negative integer
         let negativeInt = Data("-42".utf8)
-        let negativeValue = try decoder.decode(JSONPrimitive.self, from: negativeInt)
+        let negativeValue = try deserializer.deserialize(JSONPrimitive.self, from: negativeInt)
         guard case .number(let negativeNumber) = negativeValue else {
             Issue.record("Expected number")
             return
@@ -1053,7 +1055,7 @@ struct NewCodableTests {
         
         // Test Int64.max
         let int64Max = Data("9223372036854775807".utf8)
-        let int64MaxValue = try decoder.decode(JSONPrimitive.self, from: int64Max)
+        let int64MaxValue = try deserializer.deserialize(JSONPrimitive.self, from: int64Max)
         guard case .number(let int64MaxNumber) = int64MaxValue else {
             Issue.record("Expected number")
             return
@@ -1064,7 +1066,7 @@ struct NewCodableTests {
         
         // Test Int64.min
         let int64Min = Data("-9223372036854775808".utf8)
-        let int64MinValue = try decoder.decode(JSONPrimitive.self, from: int64Min)
+        let int64MinValue = try deserializer.deserialize(JSONPrimitive.self, from: int64Min)
         guard case .number(let int64MinNumber) = int64MinValue else {
             Issue.record("Expected number")
             return
@@ -1074,7 +1076,7 @@ struct NewCodableTests {
         
         // Test UInt64.max
         let uint64Max = Data("18446744073709551615".utf8)
-        let uint64MaxValue = try decoder.decode(JSONPrimitive.self, from: uint64Max)
+        let uint64MaxValue = try deserializer.deserialize(JSONPrimitive.self, from: uint64Max)
         guard case .number(let uint64MaxNumber) = uint64MaxValue else {
             Issue.record("Expected number")
             return
@@ -1084,7 +1086,7 @@ struct NewCodableTests {
         
         // Test floating point (with space workaround for EOF issue)
         let floatingPoint = Data("3.14159 ".utf8)
-        let floatingValue = try decoder.decode(JSONPrimitive.self, from: floatingPoint)
+        let floatingValue = try deserializer.deserialize(JSONPrimitive.self, from: floatingPoint)
         guard case .number(let floatingNumber) = floatingValue else {
             Issue.record("Expected number")
             return
@@ -1095,7 +1097,7 @@ struct NewCodableTests {
         
         // Test zero
         let zero = Data("0".utf8)
-        let zeroValue = try decoder.decode(JSONPrimitive.self, from: zero)
+        let zeroValue = try deserializer.deserialize(JSONPrimitive.self, from: zero)
         guard case .number(let zeroNumber) = zeroValue else {
             Issue.record("Expected number")
             return
@@ -1107,7 +1109,7 @@ struct NewCodableTests {
         
         // Test scientific notation
         let scientific = Data("1.5e2 ".utf8)
-        let scientificValue = try decoder.decode(JSONPrimitive.self, from: scientific)
+        let scientificValue = try deserializer.deserialize(JSONPrimitive.self, from: scientific)
         guard case .number(let scientificNumber) = scientificValue else {
             Issue.record("Expected number")
             return
@@ -1118,7 +1120,7 @@ struct NewCodableTests {
         
         // Test negative scientific notation
         let negativeScientific = Data("-2.5e-3 ".utf8)
-        let negativeScientificValue = try decoder.decode(JSONPrimitive.self, from: negativeScientific)
+        let negativeScientificValue = try deserializer.deserialize(JSONPrimitive.self, from: negativeScientific)
         guard case .number(let negativeScientificNumber) = negativeScientificValue else {
             Issue.record("Expected number")
             return
@@ -1129,7 +1131,7 @@ struct NewCodableTests {
         
         // Test arbitrary precision (very large exponent)
         let arbitraryPrecision = Data("1234567890.000000000000000001e9999999999999999".utf8)
-        let arbitraryValue = try decoder.decode(JSONPrimitive.self, from: arbitraryPrecision)
+        let arbitraryValue = try deserializer.deserialize(JSONPrimitive.self, from: arbitraryPrecision)
         guard case .number(let arbitraryNumber) = arbitraryValue else {
             Issue.record("Expected number")
             return
@@ -1138,7 +1140,7 @@ struct NewCodableTests {
         
         // Test negative zero
         let negativeZero = Data("-0".utf8)
-        let negativeZeroValue = try decoder.decode(JSONPrimitive.self, from: negativeZero)
+        let negativeZeroValue = try deserializer.deserialize(JSONPrimitive.self, from: negativeZero)
         guard case .number(let negativeZeroNumber) = negativeZeroValue else {
             Issue.record("Expected number")
             return
@@ -1148,7 +1150,7 @@ struct NewCodableTests {
         
         // Test very small decimal
         let verySmall = Data("0.0000000001 ".utf8)
-        let verySmallValue = try decoder.decode(JSONPrimitive.self, from: verySmall)
+        let verySmallValue = try deserializer.deserialize(JSONPrimitive.self, from: verySmall)
         guard case .number(let verySmallNumber) = verySmallValue else {
             Issue.record("Expected number")
             return
@@ -1159,7 +1161,7 @@ struct NewCodableTests {
         
         // Test large scientific notation positive exponent
         let largeScientific = Data("1.23e10 ".utf8)
-        let largeScientificValue = try decoder.decode(JSONPrimitive.self, from: largeScientific)
+        let largeScientificValue = try deserializer.deserialize(JSONPrimitive.self, from: largeScientific)
         guard case .number(let largeScientificNumber) = largeScientificValue else {
             Issue.record("Expected number")
             return
@@ -1171,104 +1173,104 @@ struct NewCodableTests {
     
     @Test func testNumberVisitor() throws {
         // Test visitor that tracks which number type was visited
-        struct NumberTypeVisitor: JSONDecodingVisitor {
+        struct NumberTypeVisitor: JSONDeserializationVisitor {
             enum NumberType: Equatable {
                 case int64(Int64)
                 case uint64(UInt64)
                 case double(Double)
             }
             
-            typealias DecodedValue = NumberType
+            typealias DeserializedValue = NumberType
             
             var prefersArbitraryPrecisionNumbers: Bool { false }
             
-            // DecodingNumberVisitor requirements
-            func visit(_ integer: Int64) throws(CodingError.Decoding) -> NumberType {
+            // DeserializationNumberVisitor requirements
+            func visit(_ integer: Int64) throws(DeserializationError) -> NumberType {
                 .int64(integer)
             }
             
-            func visit(_ integer: UInt64) throws(CodingError.Decoding) -> NumberType {
+            func visit(_ integer: UInt64) throws(DeserializationError) -> NumberType {
                 .uint64(integer)
             }
             
-            func visit(_ double: Double) throws(CodingError.Decoding) -> NumberType {
+            func visit(_ double: Double) throws(DeserializationError) -> NumberType {
                 .double(double)
             }
             
-            // DecodingBoolVisitor requirement
-            func visit(_ bool: Bool) throws(CodingError.Decoding) -> NumberType {
+            // DeserializationBoolVisitor requirement
+            func visit(_ bool: Bool) throws(DeserializationError) -> NumberType {
                 fatalError("Not testing booleans")
             }
             
-            // DecodingStringVisitor requirement
-            func visitUTF8Bytes(_ span: UTF8Span) throws(CodingError.Decoding) -> NumberType {
+            // DeserializationStringVisitor requirement
+            func visitUTF8Bytes(_ span: UTF8Span) throws(DeserializationError) -> NumberType {
                 fatalError("Not testing strings")
             }
             
-            // JSONDecodingVisitor requirements
-            func visit(decoder: inout some JSONDictionaryDecoder & ~Escapable) throws(CodingError.Decoding) -> NumberType {
+            // JSONDeserializationVisitor requirements
+            func visit(deserializer: inout some JSONDictionaryDeserializer & ~Escapable) throws(DeserializationError) -> NumberType {
                 fatalError("Not testing dictionaries")
             }
             
-            func visit(decoder: inout some JSONArrayDecoder & ~Escapable) throws(CodingError.Decoding) -> NumberType {
+            func visit(deserializer: inout some JSONArrayDeserializer & ~Escapable) throws(DeserializationError) -> NumberType {
                 fatalError("Not testing sequences")
             }
             
-            func visitArbitraryPrecisionNumber(_ span: UTF8Span) throws(CodingError.Decoding) -> NumberType {
+            func visitArbitraryPrecisionNumber(_ span: UTF8Span) throws(DeserializationError) -> NumberType {
                 fatalError("Not testing arbitrary precision")
             }
             
-            func visitArbitraryPrecisionNumber(_ string: String) throws(CodingError.Decoding) -> NumberType {
+            func visitArbitraryPrecisionNumber(_ string: String) throws(DeserializationError) -> NumberType {
                 fatalError("Not testing arbitrary precision")
             }
             
-            func visitNone() throws(CodingError.Decoding) -> NumberType {
+            func visitNone() throws(DeserializationError) -> NumberType {
                 fatalError("Not testing null")
             }
         }
         
-        // Wrapper type to decode using the visitor
-        struct VisitorWrapper: JSONDecodable {
+        // Wrapper type to deserialize using the visitor
+        struct VisitorWrapper: JSONDeserializable {
             let result: NumberTypeVisitor.NumberType
             
-            static func decode<D: JSONDecoderProtocol & ~Escapable>(from decoder: inout D) throws(CodingError.Decoding) -> VisitorWrapper {
-                let result = try decoder.decodeAny(NumberTypeVisitor())
+            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> VisitorWrapper {
+                let result = try deserializer.deserializeAny(NumberTypeVisitor())
                 return VisitorWrapper(result: result)
             }
         }
         
-        let decoder = NewJSONDecoder()
+        let deserializer = JSONDeserializer()
         
         // Test positive integer
         let positiveInt = Data("42".utf8)
-        let positiveResult = try decoder.decode(VisitorWrapper.self, from: positiveInt)
+        let positiveResult = try deserializer.deserialize(VisitorWrapper.self, from: positiveInt)
         #expect(positiveResult.result == .uint64(42))
         
         // Test negative integer
         let negativeInt = Data("-42".utf8)
-        let negativeResult = try decoder.decode(VisitorWrapper.self, from: negativeInt)
+        let negativeResult = try deserializer.deserialize(VisitorWrapper.self, from: negativeInt)
         #expect(negativeResult.result == .int64(-42))
         
         // Test large positive integer
         let largePositive = Data("9223372036854775807".utf8) // Int64.max
-        let largePositiveResult = try decoder.decode(VisitorWrapper.self, from: largePositive)
+        let largePositiveResult = try deserializer.deserialize(VisitorWrapper.self, from: largePositive)
         #expect(largePositiveResult.result == .uint64(UInt64(Int64.max)))
         
         // Test large negative integer
         let largeNegative = Data("-9223372036854775808".utf8) // Int64.min
-        let largeNegativeResult = try decoder.decode(VisitorWrapper.self, from: largeNegative)
+        let largeNegativeResult = try deserializer.deserialize(VisitorWrapper.self, from: largeNegative)
         #expect(largeNegativeResult.result == .int64(Int64.min))
 
         // Test very large unsigned integer (UInt64)
         let veryLargeUnsigned = Data("18446744073709551615".utf8) // UInt64.max
-        let veryLargeResult = try decoder.decode(VisitorWrapper.self, from: veryLargeUnsigned)
+        let veryLargeResult = try deserializer.deserialize(VisitorWrapper.self, from: veryLargeUnsigned)
         #expect(veryLargeResult.result == .uint64(UInt64.max))
 
         
-        // TODO: Deal with EOF problem with floating parsing. Ideally need alternative not based on strtod, but may need to explicitly copy and pad when the top decoded value is a number, like classic JSONDecoder.
+        // TODO: Deal with EOF problem with floating parsing. Ideally need alternative not based on strtod, but may need to explicitly copy and pad when the top deserialized value is a number, like classic JSONDecoder.
         // Test floating point
         let floatingPoint = Data("3.14159 ".utf8)
-        let floatingPointResult = try decoder.decode(VisitorWrapper.self, from: floatingPoint)
+        let floatingPointResult = try deserializer.deserialize(VisitorWrapper.self, from: floatingPoint)
         if case .double(let value) = floatingPointResult.result {
             #expect(abs(value - 3.14159) < 0.00001)
         } else {
@@ -1277,12 +1279,12 @@ struct NewCodableTests {
         
         // Test zero
         let zero = Data("0".utf8)
-        let zeroResult = try decoder.decode(VisitorWrapper.self, from: zero)
+        let zeroResult = try deserializer.deserialize(VisitorWrapper.self, from: zero)
         #expect(zeroResult.result == .uint64(0))
         
         // Test scientific notation
         let scientific = Data("1.5e2 ".utf8)
-        let scientificResult = try decoder.decode(VisitorWrapper.self, from: scientific)
+        let scientificResult = try deserializer.deserialize(VisitorWrapper.self, from: scientific)
         if case .double(let value) = scientificResult.result {
             #expect(abs(value - 1.5e2) < 0.00001)
         } else {
@@ -1291,7 +1293,7 @@ struct NewCodableTests {
         
         // Test negative scientific notation
         let negativeScientific = Data("-2.5e-3 ".utf8)
-        let negativeScientificResult = try decoder.decode(VisitorWrapper.self, from: negativeScientific)
+        let negativeScientificResult = try deserializer.deserialize(VisitorWrapper.self, from: negativeScientific)
         if case .double(let value) = negativeScientificResult.result {
             #expect(abs(value - (-2.5e-3)) < 0.000001)
         } else {
@@ -1300,91 +1302,91 @@ struct NewCodableTests {
         
         // Test arbitrary precision number that exceeds all primitive types
         // This number is beyond UInt64.max and beyond Double's precision
-        struct ArbitraryPrecisionVisitor: JSONDecodingVisitor {
-            typealias DecodedValue = String
+        struct ArbitraryPrecisionVisitor: JSONDeserializationVisitor {
+            typealias DeserializedValue = String
             
             var prefersArbitraryPrecisionNumbers: Bool { true }
             
-            func visitArbitraryPrecisionNumber(_ span: UTF8Span) throws(CodingError.Decoding) -> String {
+            func visitArbitraryPrecisionNumber(_ span: UTF8Span) throws(DeserializationError) -> String {
                 String(copying: span)
             }
             
-            func visitArbitraryPrecisionNumber(_ string: String) throws(CodingError.Decoding) -> String {
+            func visitArbitraryPrecisionNumber(_ string: String) throws(DeserializationError) -> String {
                 string
             }
             
-            func visit(_ integer: Int64) throws(CodingError.Decoding) -> String {
+            func visit(_ integer: Int64) throws(DeserializationError) -> String {
                 fatalError("Should prefer arbitrary precision")
             }
             
-            func visit(_ integer: UInt64) throws(CodingError.Decoding) -> String {
+            func visit(_ integer: UInt64) throws(DeserializationError) -> String {
                 fatalError("Should prefer arbitrary precision")
             }
             
-            func visit(_ double: Double) throws(CodingError.Decoding) -> String {
+            func visit(_ double: Double) throws(DeserializationError) -> String {
                 fatalError("Should prefer arbitrary precision")
             }
             
-            func visit(_ bool: Bool) throws(CodingError.Decoding) -> String {
+            func visit(_ bool: Bool) throws(DeserializationError) -> String {
                 fatalError("Not testing booleans")
             }
             
-            func visitUTF8Bytes(_ span: UTF8Span) throws(CodingError.Decoding) -> String {
+            func visitUTF8Bytes(_ span: UTF8Span) throws(DeserializationError) -> String {
                 fatalError("Not testing strings")
             }
             
-            func visit(decoder: inout some JSONDictionaryDecoder & ~Escapable) throws(CodingError.Decoding) -> String {
+            func visit(deserializer: inout some JSONDictionaryDeserializer & ~Escapable) throws(DeserializationError) -> String {
                 fatalError("Not testing dictionaries")
             }
             
-            func visit(decoder: inout some JSONArrayDecoder & ~Escapable) throws(CodingError.Decoding) -> String {
+            func visit(deserializer: inout some JSONArrayDeserializer & ~Escapable) throws(DeserializationError) -> String {
                 fatalError("Not testing sequences")
             }
             
-            func visitNone() throws(CodingError.Decoding) -> String {
+            func visitNone() throws(DeserializationError) -> String {
                 fatalError("Not testing null")
             }
         }
         
-        struct ArbitraryWrapper: JSONDecodable {
+        struct ArbitraryWrapper: JSONDeserializable {
             let representation: String
             
-            static func decode<D: JSONDecoderProtocol & ~Escapable>(from decoder: inout D) throws(CodingError.Decoding) -> ArbitraryWrapper {
-                let representation = try decoder.decodeAny(ArbitraryPrecisionVisitor())
+            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> ArbitraryWrapper {
+                let representation = try deserializer.deserializeAny(ArbitraryPrecisionVisitor())
                 return ArbitraryWrapper(representation: representation)
             }
         }
         
         // Number far beyond UInt64.max with high precision
         let hugeNumber = Data("99999999999999999999999999999999999999999999999999.123456789123456789".utf8)
-        let hugeResult = try decoder.decode(ArbitraryWrapper.self, from: hugeNumber)
+        let hugeResult = try deserializer.deserialize(ArbitraryWrapper.self, from: hugeNumber)
         #expect(hugeResult.representation == "99999999999999999999999999999999999999999999999999.123456789123456789")
         
         // Number with massive exponent
         let massiveExponent = Data("1.23456789e308".utf8)
-        let massiveResult = try decoder.decode(ArbitraryWrapper.self, from: massiveExponent)
+        let massiveResult = try deserializer.deserialize(ArbitraryWrapper.self, from: massiveExponent)
         #expect(massiveResult.representation == "1.23456789e308")
     }
     
     @Test func testContext() throws {
-        struct Aggregate: JSONDecodable, Equatable {
+        struct Aggregate: JSONDeserializable, Equatable {
             let count: Int
             let suffixedStrings: [String]
             
-            static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable) throws(CodingError.Decoding) -> Aggregate {
-                try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable) throws(DeserializationError) -> Aggregate {
+                try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var count: Int?
                     var suffixedStrings: [String]?
                     
-                    try structDecoder.decodeEachKeyAndValue { key, valueDecoder throws(CodingError.Decoding) in
+                    try structDeserializer.deserializeEachKeyAndValue { key, valueDeserializer throws(DeserializationError) in
                         switch key {
                         case "integers":
                             var counter = CounterContext()
-                            _ = try valueDecoder.decode(IntArraySum.self, context: &counter)
+                            _ = try valueDeserializer.deserialize(IntArraySum.self, context: &counter)
                             count = counter.count
                         case "strings":
                             var suffixer = StringSuffixerContext(suffix: "-foo")
-                            let result = try valueDecoder.decode(SuffixedStringArray.self, context: &suffixer)
+                            let result = try valueDeserializer.deserialize(SuffixedStringArray.self, context: &suffixer)
                             suffixedStrings = result.strings
                         default:
                             return false // Keep going.
@@ -1392,7 +1394,7 @@ struct NewCodableTests {
                         return false
                     }
                     
-                    guard let count, let suffixedStrings else { throw CodingError.dataCorrupted(debugDescription: "Missing required fields") }
+                    guard let count, let suffixedStrings else { throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields") }
                     return .init(count: count, suffixedStrings: suffixedStrings)
                 }
             }
@@ -1402,13 +1404,13 @@ struct NewCodableTests {
             var count: Int = 0
         }
         
-        struct IntArraySum: JSONDecodableWithContext {
-            typealias JSONDecodingContext = CounterContext
+        struct IntArraySum: JSONDeserializableWithContext {
+            typealias JSONDeserializationContext = CounterContext
             
-            static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable, context: inout CounterContext) throws(CodingError.Decoding) -> IntArraySum {
-                try decoder.decodeArray { arrayDecoder throws(CodingError.Decoding) in
-                    try arrayDecoder.decodeEachElement { elementDecoder throws(CodingError.Decoding) in
-                        let next = try elementDecoder.decode(Int.self)
+            static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable, context: inout CounterContext) throws(DeserializationError) -> IntArraySum {
+                try deserializer.deserializeArray { arrayDeserializer throws(DeserializationError) in
+                    try arrayDeserializer.deserializeEachElement { elementDeserializer throws(DeserializationError) in
+                        let next = try elementDeserializer.deserialize(Int.self)
                         context.count += next
                     }
                 }
@@ -1420,16 +1422,16 @@ struct NewCodableTests {
             let suffix: String
         }
         
-        struct SuffixedStringArray: JSONDecodableWithContext {
-            typealias JSONDecodingContext = StringSuffixerContext
+        struct SuffixedStringArray: JSONDeserializableWithContext {
+            typealias JSONDeserializationContext = StringSuffixerContext
             
             let strings: [String]
             
-            static func decode(from decoder: inout some JSONDecoderProtocol & ~Escapable, context: inout StringSuffixerContext) throws(CodingError.Decoding) -> SuffixedStringArray {
+            static func deserialize(from deserializer: inout some JSONDeserializerProtocol & ~Escapable, context: inout StringSuffixerContext) throws(DeserializationError) -> SuffixedStringArray {
                 var strings: [String] = []
-                try decoder.decodeArray { arrayDecoder throws(CodingError.Decoding) in
-                    try arrayDecoder.decodeEachElement { elementDecoder throws(CodingError.Decoding) in
-                        let next = try elementDecoder.decode(String.self)
+                try deserializer.deserializeArray { arrayDeserializer throws(DeserializationError) in
+                    try arrayDeserializer.deserializeEachElement { elementDeserializer throws(DeserializationError) in
+                        let next = try elementDeserializer.deserialize(String.self)
                         strings.append(next + context.suffix)
                     }
                 }
@@ -1444,14 +1446,14 @@ struct NewCodableTests {
 }
 """.data(using: .utf8)!
         
-        let decoded = try NewJSONDecoder().decode(Aggregate.self, from: data)
+        let deserialized = try JSONDeserializer().deserialize(Aggregate.self, from: data)
         let expected = Aggregate(count: 15, suffixedStrings: ["a-foo", "b-foo", "c-foo", "d-foo"])
-        #expect(decoded == expected)
+        #expect(deserialized == expected)
     }
     
     @Test func jsonNonConformingFloat() throws {
         // TODO: Restore CommonE/D implementations.
-        struct Test: JSONEncodable, JSONDecodable, Equatable {
+        struct Test: JSONSerializable, JSONDeserializable, Equatable {
             struct OldCodable: Codable, Equatable {
                 let doubles: [Double]
 
@@ -1462,22 +1464,22 @@ struct NewCodableTests {
             let array: [Double]
             let old: OldCodable
             
-            func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
-                try encoder.encodeStructFields(count: 2) { structEncoder throws(CodingError.Encoding) in
-                    try structEncoder.encode(key: "array", value: array)
-                    try structEncoder.encode(key: "old", value: old)
+            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+                try serializer.serializeStructFields(count: 2) { structSerializer throws(SerializationError) in
+                    try structSerializer.serialize(key: "array", value: array)
+                    try structSerializer.serialize(key: "old", value: old)
                 }
             }
             
-            static func decode<D>(from decoder: inout D) throws(CodingError.Decoding) -> Test where D : JSONDecoderProtocol, D : ~Escapable {
-                try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            static func deserialize<D>(from deserializer: inout D) throws(DeserializationError) -> Test where D : JSONDeserializerProtocol, D : ~Escapable {
+                try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var array: [Double]?
                     var old: OldCodable?
-                    try structDecoder.decodeEachKeyAndValue { key, valueDecoder throws(CodingError.Decoding) in
+                    try structDeserializer.deserializeEachKeyAndValue { key, valueDeserializer throws(DeserializationError) in
                         switch key {
-                        case "array": array = try valueDecoder.decode([Double].self)
-                        case "old": old = try valueDecoder.decode(OldCodable.self)
-                        default: throw CodingError.unknownKey(key.utf8Span)
+                        case "array": array = try valueDeserializer.deserialize([Double].self)
+                        case "old": old = try valueDeserializer.deserialize(OldCodable.self)
+                        default: throw DeserializationError.unknownKey(key.utf8Span)
                         }
                     }
                     return .init(array: array!, old: old!)
@@ -1491,8 +1493,8 @@ struct NewCodableTests {
         
         let test = Test(array: [.infinity, -.infinity, .nan, 100], old: .init(doubles: [.infinity, -.infinity, .nan, 100]))
         
-        let encoder = NewJSONEncoder(options: .init(nonConformingFloatEncodingStrategy: .convertToString(positiveInfinity: "POSINF", negativeInfinity: "NEGINF", nan: "NANEINF")))
-        let data = try encoder.encode(test)
+        let serializer = JSONSerializer(options: .init(nonConformingFloatSerializationStrategy: .convertToString(positiveInfinity: "POSINF", negativeInfinity: "NEGINF", nan: "NANEINF")))
+        let data = try serializer.serialize(test)
 
         let expectedData = """
             {"array":["POSINF","NEGINF","NANEINF",100],"old":{"doubles":["POSINF","NEGINF","NANEINF",100]}}
@@ -1500,28 +1502,28 @@ struct NewCodableTests {
 
         #expect(data == expectedData)
         
-        let decoder = NewJSONDecoder(options: .init(nonConformingFloatDecodingStrategy: .convertFromString(positiveInfinity: "POSINF", negativeInfinity: "NEGINF", nan: "NANEINF")))
-        let decoded = try decoder.decode(Test.self, from: data)
+        let deserializer = JSONDeserializer(options: .init(nonConformingFloatDeserializationStrategy: .convertFromString(positiveInfinity: "POSINF", negativeInfinity: "NEGINF", nan: "NANEINF")))
+        let deserialized = try deserializer.deserialize(Test.self, from: data)
         
-        #expect(decoded == test)
+        #expect(deserialized == test)
         
-        #expect(throws: CodingError.Encoding.self) {
-            try NewJSONEncoder().encode(test)
+        #expect(throws: SerializationError.self) {
+            try JSONSerializer().serialize(test)
         }
         
-        #expect(throws: CodingError.Decoding.self) {
-            try NewJSONDecoder().decode(Test.self, from: data)
+        #expect(throws: DeserializationError.self) {
+            try JSONDeserializer().deserialize(Test.self, from: data)
         }
     }
     
-    @Test func testPrettyEncoding() throws {
+    @Test func testPrettySerialization() throws {
         // TODO: More extensive testing.
-        struct Test: JSONEncodable {
-            func encode(to encoder: inout JSONDirectEncoder) throws(CodingError.Encoding) {
-                try encoder.encodeStructFields(count: 2) { structEncoder throws(CodingError.Encoding) in
-                    try structEncoder.encode(key: "foo", value: "bar")
-                    try structEncoder.encode(key: "num", value: 42)
-                    try structEncoder.encode(key: "dict", value: ["A":"B"])
+        struct Test: JSONSerializable {
+            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+                try serializer.serializeStructFields(count: 2) { structSerializer throws(SerializationError) in
+                    try structSerializer.serialize(key: "foo", value: "bar")
+                    try structSerializer.serialize(key: "num", value: 42)
+                    try structSerializer.serialize(key: "dict", value: ["A":"B"])
                 }
             }
         }
@@ -1534,33 +1536,33 @@ struct NewCodableTests {
               }
             }
             """#
-        let encoder = NewJSONEncoder(options: .init(pretty: true))
-        let data = try encoder.encode(Test())
+        let serializer = JSONSerializer(options: .init(pretty: true))
+        let data = try serializer.serialize(Test())
         #expect(String(data: data, encoding: .utf8)! == expected)
     }
     
-    // TODO: Increased coverage of coding paths over all the variations of methods.
+    // TODO: Increased coverage of serialization paths over all the variations of methods.
     
-    @Test func testBasicCodingPaths() throws {
-        struct CodingPathCapture: JSONDecodable {
+    @Test func testBasicStructurePaths() throws {
+        struct StructurePathCapture: JSONDeserializable {
             let capturedPaths: [String]
             
-            static func decode<D: JSONDecoderProtocol & ~Escapable>(
-                from decoder: inout D
-            ) throws(CodingError.Decoding) -> CodingPathCapture {
+            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(
+                from deserializer: inout D
+            ) throws(DeserializationError) -> StructurePathCapture {
                 var paths: [String] = []
-                paths.append(decoder.codingPath.description)
+                paths.append(deserializer.structurePath.description)
                 
-                try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
-                    paths.append(structDecoder.codingPath.description)
+                try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
+                    paths.append(structDeserializer.structurePath.description)
                     
-                    try structDecoder.decodeEachKeyAndValue { key, valueDecoder throws(CodingError.Decoding) in
-                        paths.append("key(\(key)): \(valueDecoder.codingPath.description)")
+                    try structDeserializer.deserializeEachKeyAndValue { key, valueDeserializer throws(DeserializationError) in
+                        paths.append("key(\(key)): \(valueDeserializer.structurePath.description)")
                         return false
                     }
                 }
                 
-                return CodingPathCapture(capturedPaths: paths)
+                return StructurePathCapture(capturedPaths: paths)
             }
         }
         
@@ -1573,60 +1575,60 @@ struct NewCodableTests {
         
         let expectedPaths = [
             "",  // root path
-            "",  // struct decoder path  
+            "",  // struct deserializer path  
             "key(name): name",
             "key(age): age"
         ]
         
-        // Test JSONParserDecoder
+        // Test JSONParserDeserializer
         let jsonData = Data(json.utf8)
-        let parserDecoder = NewJSONDecoder()
-        let parserResult = try parserDecoder.decode(CodingPathCapture.self, from: jsonData)
+        let parserDeserializer = JSONDeserializer()
+        let parserResult = try parserDeserializer.deserialize(StructurePathCapture.self, from: jsonData)
         
         #expect(parserResult.capturedPaths == expectedPaths)
         
-        // Test JSONPrimitiveDecoder
-        let jsonValue = try parserDecoder.decode(JSONPrimitive.self, from: jsonData)
-        var valueDecoder = JSONPrimitiveDecoder(value: jsonValue)
-        let valueResult = try valueDecoder.decode(CodingPathCapture.self)
+        // Test JSONPrimitiveDeserializer
+        let jsonValue = try parserDeserializer.deserialize(JSONPrimitive.self, from: jsonData)
+        var valueDeserializer = JSONPrimitiveDeserializer(value: jsonValue)
+        let valueResult = try valueDeserializer.deserialize(StructurePathCapture.self)
         
         #expect(valueResult.capturedPaths == expectedPaths)
     }
     
-    @Test func testNestedStructCodingPaths() throws {
-        struct CodingPathCapture: JSONDecodable {
+    @Test func testNestedStructStructurePaths() throws {
+        struct StructurePathCapture: JSONDeserializable {
             let capturedPaths: [String]
             
-            static func decode<D: JSONDecoderProtocol & ~Escapable>(
-                from decoder: inout D
-            ) throws(CodingError.Decoding) -> CodingPathCapture {
+            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(
+                from deserializer: inout D
+            ) throws(DeserializationError) -> StructurePathCapture {
                 var paths: [String] = []
-                paths.append("root: \(decoder.codingPath.description)")
+                paths.append("root: \(deserializer.structurePath.description)")
                 
-                try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
-                    paths.append("struct: \(structDecoder.codingPath.description)")
+                try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
+                    paths.append("struct: \(structDeserializer.structurePath.description)")
                     
-                    try structDecoder.decodeEachKeyAndValue { key, valueDecoder throws(CodingError.Decoding) in
-                        paths.append("key(\(key)): \(valueDecoder.codingPath.description)")
+                    try structDeserializer.deserializeEachKeyAndValue { key, valueDeserializer throws(DeserializationError) in
+                        paths.append("key(\(key)): \(valueDeserializer.structurePath.description)")
                         
                         switch key {
                         case "person":
-                            try valueDecoder.decodeStruct { personDecoder throws(CodingError.Decoding) in
-                                paths.append("person struct: \(personDecoder.codingPath.description)")
+                            try valueDeserializer.deserializeStruct { personDeserializer throws(DeserializationError) in
+                                paths.append("person struct: \(personDeserializer.structurePath.description)")
                                 
-                                try personDecoder.decodeEachKeyAndValue { personKey, personValueDecoder throws(CodingError.Decoding) in
-                                    paths.append("person key(\(personKey)): \(personValueDecoder.codingPath.description)")
+                                try personDeserializer.deserializeEachKeyAndValue { personKey, personValueDeserializer throws(DeserializationError) in
+                                    paths.append("person key(\(personKey)): \(personValueDeserializer.structurePath.description)")
                                     
                                     switch personKey {
                                     case "name": 
-                                        _ = try personValueDecoder.decode(String.self)
+                                        _ = try personValueDeserializer.deserialize(String.self)
                                     case "address":
-                                        try personValueDecoder.decodeStruct { addressDecoder throws(CodingError.Decoding) in
-                                            paths.append("address struct: \(addressDecoder.codingPath.description)")
+                                        try personValueDeserializer.deserializeStruct { addressDeserializer throws(DeserializationError) in
+                                            paths.append("address struct: \(addressDeserializer.structurePath.description)")
                                             
-                                            try addressDecoder.decodeEachKeyAndValue { addressKey, addressValueDecoder throws(CodingError.Decoding) in
-                                                paths.append("address key(\(addressKey)): \(addressValueDecoder.codingPath.description)")
-                                                _ = try addressValueDecoder.decode(String.self)
+                                            try addressDeserializer.deserializeEachKeyAndValue { addressKey, addressValueDeserializer throws(DeserializationError) in
+                                                paths.append("address key(\(addressKey)): \(addressValueDeserializer.structurePath.description)")
+                                                _ = try addressValueDeserializer.deserialize(String.self)
                                                 return false
                                             }
                                         }
@@ -1643,7 +1645,7 @@ struct NewCodableTests {
                     }
                 }
                 
-                return CodingPathCapture(capturedPaths: paths)
+                return StructurePathCapture(capturedPaths: paths)
             }
         }
         
@@ -1671,51 +1673,51 @@ struct NewCodableTests {
             "address key(city): person.address.city"
         ]
         
-        // Test JSONParserDecoder
+        // Test JSONParserDeserializer
         let jsonData = Data(json.utf8)
-        let parserDecoder = NewJSONDecoder()
-        let parserResult = try parserDecoder.decode(CodingPathCapture.self, from: jsonData)
+        let parserDeserializer = JSONDeserializer()
+        let parserResult = try parserDeserializer.deserialize(StructurePathCapture.self, from: jsonData)
         
         #expect(parserResult.capturedPaths == expectedPaths)
         
-        // Test JSONPrimitiveDecoder
-        let jsonValue = try parserDecoder.decode(JSONPrimitive.self, from: jsonData)
-        var valueDecoder = JSONPrimitiveDecoder(value: jsonValue)
-        let valueResult = try valueDecoder.decode(CodingPathCapture.self)
+        // Test JSONPrimitiveDeserializer
+        let jsonValue = try parserDeserializer.deserialize(JSONPrimitive.self, from: jsonData)
+        var valueDeserializer = JSONPrimitiveDeserializer(value: jsonValue)
+        let valueResult = try valueDeserializer.deserialize(StructurePathCapture.self)
         
         #expect(valueResult.capturedPaths == expectedPaths)
     }
     
-    @Test func testArrayCodingPaths() throws {
-        struct CodingPathCapture: JSONDecodable {
+    @Test func testArrayStructurePaths() throws {
+        struct StructurePathCapture: JSONDeserializable {
             let capturedPaths: [String]
             
-            static func decode<D: JSONDecoderProtocol & ~Escapable>(
-                from decoder: inout D
-            ) throws(CodingError.Decoding) -> CodingPathCapture {
+            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(
+                from deserializer: inout D
+            ) throws(DeserializationError) -> StructurePathCapture {
                 var paths: [String] = []
-                paths.append("root: \(decoder.codingPath.description)")
+                paths.append("root: \(deserializer.structurePath.description)")
                 
-                try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
-                    paths.append("struct: \(structDecoder.codingPath.description)")
+                try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
+                    paths.append("struct: \(structDeserializer.structurePath.description)")
                     
-                    try structDecoder.decodeEachKeyAndValue { key, valueDecoder throws(CodingError.Decoding) in
-                        paths.append("key(\(key)): \(valueDecoder.codingPath.description)")
+                    try structDeserializer.deserializeEachKeyAndValue { key, valueDeserializer throws(DeserializationError) in
+                        paths.append("key(\(key)): \(valueDeserializer.structurePath.description)")
                         
                         switch key {
                         case "items":
-                            try valueDecoder.decodeArray { arrayDecoder throws(CodingError.Decoding) in
-                                paths.append("array: \(arrayDecoder.codingPath.description)")
+                            try valueDeserializer.deserializeArray { arrayDeserializer throws(DeserializationError) in
+                                paths.append("array: \(arrayDeserializer.structurePath.description)")
                                 
-                                try arrayDecoder.decodeEachElement { elementDecoder throws(CodingError.Decoding) in
-                                    paths.append("array element: \(elementDecoder.codingPath.description)")
+                                try arrayDeserializer.deserializeEachElement { elementDeserializer throws(DeserializationError) in
+                                    paths.append("array element: \(elementDeserializer.structurePath.description)")
                                     
-                                    try elementDecoder.decodeStruct { itemStructDecoder throws(CodingError.Decoding) in
-                                        paths.append("item struct: \(itemStructDecoder.codingPath.description)")
+                                    try elementDeserializer.deserializeStruct { itemStructDeserializer throws(DeserializationError) in
+                                        paths.append("item struct: \(itemStructDeserializer.structurePath.description)")
                                         
-                                        try itemStructDecoder.decodeEachKeyAndValue { itemKey, itemValueDecoder throws(CodingError.Decoding) in
-                                            paths.append("item key(\(itemKey)): \(itemValueDecoder.codingPath.description)")
-                                            _ = try itemValueDecoder.decode(String.self)
+                                        try itemStructDeserializer.deserializeEachKeyAndValue { itemKey, itemValueDeserializer throws(DeserializationError) in
+                                            paths.append("item key(\(itemKey)): \(itemValueDeserializer.structurePath.description)")
+                                            _ = try itemValueDeserializer.deserialize(String.self)
                                             return false
                                         }
                                     }
@@ -1728,7 +1730,7 @@ struct NewCodableTests {
                     }
                 }
                 
-                return CodingPathCapture(capturedPaths: paths)
+                return StructurePathCapture(capturedPaths: paths)
             }
         }
         
@@ -1756,61 +1758,61 @@ struct NewCodableTests {
             "item key(name): items[1].name"
         ]
         
-        // Test JSONParserDecoder
+        // Test JSONParserDeserializer
         let jsonData = Data(json.utf8)
-        let parserDecoder = NewJSONDecoder()
-        let parserResult = try parserDecoder.decode(CodingPathCapture.self, from: jsonData)
+        let parserDeserializer = JSONDeserializer()
+        let parserResult = try parserDeserializer.deserialize(StructurePathCapture.self, from: jsonData)
         
         #expect(parserResult.capturedPaths == expectedPaths)
         
-        // Test JSONPrimitiveDecoder
-        let jsonValue = try parserDecoder.decode(JSONPrimitive.self, from: jsonData)
-        var valueDecoder = JSONPrimitiveDecoder(value: jsonValue)
-        let valueResult = try valueDecoder.decode(CodingPathCapture.self)
+        // Test JSONPrimitiveDeserializer
+        let jsonValue = try parserDeserializer.deserialize(JSONPrimitive.self, from: jsonData)
+        var valueDeserializer = JSONPrimitiveDeserializer(value: jsonValue)
+        let valueResult = try valueDeserializer.deserialize(StructurePathCapture.self)
         
         #expect(valueResult.capturedPaths == expectedPaths)
     }
     
-    @Test func testMixedNestedCodingPaths() throws {
-        struct CodingPathCapture: JSONDecodable {
+    @Test func testMixedNestedStructurePaths() throws {
+        struct StructurePathCapture: JSONDeserializable {
             let capturedPaths: [String]
             
-            static func decode<D: JSONDecoderProtocol & ~Escapable>(
-                from decoder: inout D
-            ) throws(CodingError.Decoding) -> CodingPathCapture {
+            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(
+                from deserializer: inout D
+            ) throws(DeserializationError) -> StructurePathCapture {
                 var paths: [String] = []
-                paths.append("root: \(decoder.codingPath.description)")
+                paths.append("root: \(deserializer.structurePath.description)")
                 
-                try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
-                    try structDecoder.decodeEachKeyAndValue { key, valueDecoder throws(CodingError.Decoding) in
-                        paths.append("key(\(key)): \(valueDecoder.codingPath.description)")
+                try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
+                    try structDeserializer.deserializeEachKeyAndValue { key, valueDeserializer throws(DeserializationError) in
+                        paths.append("key(\(key)): \(valueDeserializer.structurePath.description)")
                         
                         switch key {
                         case "company":
-                            try valueDecoder.decodeStruct { companyDecoder throws(CodingError.Decoding) in
-                                try companyDecoder.decodeEachKeyAndValue { companyKey, companyValueDecoder throws(CodingError.Decoding) in
-                                    paths.append("company key(\(companyKey)): \(companyValueDecoder.codingPath.description)")
+                            try valueDeserializer.deserializeStruct { companyDeserializer throws(DeserializationError) in
+                                try companyDeserializer.deserializeEachKeyAndValue { companyKey, companyValueDeserializer throws(DeserializationError) in
+                                    paths.append("company key(\(companyKey)): \(companyValueDeserializer.structurePath.description)")
                                     
                                     switch companyKey {
                                     case "name":
-                                        _ = try companyValueDecoder.decode(String.self)
+                                        _ = try companyValueDeserializer.deserialize(String.self)
                                     case "employees":
-                                        try companyValueDecoder.decodeArray { employeesDecoder throws(CodingError.Decoding) in
-                                            try employeesDecoder.decodeEachElement { employeeDecoder throws(CodingError.Decoding) in
-                                                paths.append("employee: \(employeeDecoder.codingPath.description)")
+                                        try companyValueDeserializer.deserializeArray { employeesDeserializer throws(DeserializationError) in
+                                            try employeesDeserializer.deserializeEachElement { employeeDeserializer throws(DeserializationError) in
+                                                paths.append("employee: \(employeeDeserializer.structurePath.description)")
                                                 
-                                                try employeeDecoder.decodeStruct { employeeStructDecoder throws(CodingError.Decoding) in
-                                                    try employeeStructDecoder.decodeEachKeyAndValue { empKey, empValueDecoder throws(CodingError.Decoding) in
-                                                        paths.append("emp key(\(empKey)): \(empValueDecoder.codingPath.description)")
+                                                try employeeDeserializer.deserializeStruct { employeeStructDeserializer throws(DeserializationError) in
+                                                    try employeeStructDeserializer.deserializeEachKeyAndValue { empKey, empValueDeserializer throws(DeserializationError) in
+                                                        paths.append("emp key(\(empKey)): \(empValueDeserializer.structurePath.description)")
                                                         
                                                         switch empKey {
                                                         case "name":
-                                                            _ = try empValueDecoder.decode(String.self)
+                                                            _ = try empValueDeserializer.deserialize(String.self)
                                                         case "projects":
-                                                            try empValueDecoder.decodeArray { projectsDecoder throws(CodingError.Decoding) in
-                                                                try projectsDecoder.decodeEachElement { projectDecoder throws(CodingError.Decoding) in
-                                                                    paths.append("project: \(projectDecoder.codingPath.description)")
-                                                                    _ = try projectDecoder.decode(String.self)
+                                                            try empValueDeserializer.deserializeArray { projectsDeserializer throws(DeserializationError) in
+                                                                try projectsDeserializer.deserializeEachElement { projectDeserializer throws(DeserializationError) in
+                                                                    paths.append("project: \(projectDeserializer.structurePath.description)")
+                                                                    _ = try projectDeserializer.deserialize(String.self)
                                                                 }
                                                             }
                                                         default:
@@ -1834,7 +1836,7 @@ struct NewCodableTests {
                     }
                 }
                 
-                return CodingPathCapture(capturedPaths: paths)
+                return StructurePathCapture(capturedPaths: paths)
             }
         }
         
@@ -1872,42 +1874,42 @@ struct NewCodableTests {
             "project: company.employees[1].projects[0]"
         ]
         
-        // Test JSONParserDecoder
+        // Test JSONParserDeserializer
         let jsonData = Data(json.utf8)
-        let parserDecoder = NewJSONDecoder()
-        let parserResult = try parserDecoder.decode(CodingPathCapture.self, from: jsonData)
+        let parserDeserializer = JSONDeserializer()
+        let parserResult = try parserDeserializer.deserialize(StructurePathCapture.self, from: jsonData)
         
         #expect(parserResult.capturedPaths == expectedPaths)
         
-        // Test JSONPrimitiveDecoder
-        let jsonValue = try parserDecoder.decode(JSONPrimitive.self, from: jsonData)
-        var valueDecoder = JSONPrimitiveDecoder(value: jsonValue)
-        let valueResult = try valueDecoder.decode(CodingPathCapture.self)
+        // Test JSONPrimitiveDeserializer
+        let jsonValue = try parserDeserializer.deserialize(JSONPrimitive.self, from: jsonData)
+        var valueDeserializer = JSONPrimitiveDeserializer(value: jsonValue)
+        let valueResult = try valueDeserializer.deserialize(StructurePathCapture.self)
         
         #expect(valueResult.capturedPaths == expectedPaths)
     }
     
-    @Test func testCodingPathOfEmbeddedDecodable() throws {
-        struct ArrayContainer: CommonDecodable {
-            let items: [DecodableItem]
+    @Test func testStructurePathOfEmbeddedDeserializable() throws {
+        struct ArrayContainer: CommonDeserializable {
+            let items: [DeserializableItem]
             
-            static func decode(from decoder: inout some (CommonDecoder & ~Escapable)) throws(CodingError.Decoding) -> Self {
-                return try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
-                    var decodableItems: [DecodableItem] = []
+            static func deserialize(from deserializer: inout some (CommonDeserializer & ~Escapable)) throws(DeserializationError) -> Self {
+                return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
+                    var deserializableItems: [DeserializableItem] = []
                     
-                    try structDecoder.decodeEachKeyAndValue { key, valueDecoder throws(CodingError.Decoding) in
+                    try structDeserializer.deserializeEachKeyAndValue { key, valueDeserializer throws(DeserializationError) in
                         if key == "items" {
-                            decodableItems = try valueDecoder.decode([DecodableItem].self)
+                            deserializableItems = try valueDeserializer.deserialize([DeserializableItem].self)
                         }
                         return false
                     }
                     
-                    return ArrayContainer(items: decodableItems)
+                    return ArrayContainer(items: deserializableItems)
                 }
             }
         }
         
-        struct DecodableItem: Decodable {
+        struct DeserializableItem: Decodable {
             let id: Int
             let capturedCodingPath: [any CodingKey]
             
@@ -1933,12 +1935,12 @@ struct NewCodableTests {
         """
         
         let jsonData = jsonString.data(using: .utf8)!
-        let decoder = NewJSONDecoder()
-        let result = try decoder.decode(ArrayContainer.self, from: jsonData)
+        let deserializer = JSONDeserializer()
+        let result = try deserializer.deserialize(ArrayContainer.self, from: jsonData)
         
         #expect(result.items.count == 3)
         
-        // Verify each item has the correct coding path with array indices
+        // Verify each item has the correct serialization path with array indices
         #expect(result.items[0].capturedCodingPath.count == 2)
         #expect(result.items[0].capturedCodingPath[0].stringValue == "items")
         #expect(result.items[0].capturedCodingPath[1].intValue == 0)
@@ -1955,28 +1957,28 @@ struct NewCodableTests {
         #expect(result.items[2].id == 300)
     }
 
-    @Test func testDecodeEachElementEmptyArray() throws {
-        struct DoubleList: JSONDecodable, Equatable {
+    @Test func testDeserializeEachElementEmptyArray() throws {
+        struct DoubleList: JSONDeserializable, Equatable {
             var values: [Double]
 
-            static func decode(from decoder: inout some (JSONDecoderProtocol & ~Escapable)) throws(CodingError.Decoding) -> DoubleList {
-                try decoder.decodeArray { arrayDecoder throws(CodingError.Decoding) in
+            static func deserialize(from deserializer: inout some (JSONDeserializerProtocol & ~Escapable)) throws(DeserializationError) -> DoubleList {
+                try deserializer.deserializeArray { arrayDeserializer throws(DeserializationError) in
                     var values: [Double] = []
-                    try arrayDecoder.decodeEachElement { elementDecoder throws(CodingError.Decoding) in
-                        values.append(try elementDecoder.decode(Double.self))
+                    try arrayDeserializer.deserializeEachElement { elementDeserializer throws(DeserializationError) in
+                        values.append(try elementDeserializer.deserialize(Double.self))
                     }
                     return DoubleList(values: values)
                 }
             }
         }
 
-        let decoder = NewJSONDecoder()
+        let deserializer = JSONDeserializer()
 
         // Empty arrays must not dispatch the element closure.
-        let empty = try decoder.decode(DoubleList.self, from: Data("[]".utf8))
+        let empty = try deserializer.deserialize(DoubleList.self, from: Data("[]".utf8))
         #expect(empty.values.isEmpty)
 
-        let nonEmpty = try decoder.decode(DoubleList.self, from: Data("[1.5, 2.5]".utf8))
+        let nonEmpty = try deserializer.deserialize(DoubleList.self, from: Data("[1.5, 2.5]".utf8))
         #expect(nonEmpty.values == [1.5, 2.5])
     }
 }

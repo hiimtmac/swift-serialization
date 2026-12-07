@@ -14,21 +14,21 @@ import SwiftSyntaxMacros
 import SwiftSyntaxMacrosTestSupport
 import SwiftSyntaxMacrosGenericTestSupport
 import Testing
-import NewCodableMacros
+import SerializationMacros
 
 let commonTestMacros: [String: Macro.Type] = [
-    "CommonEncodable": CommonEncodableMacro.self,
-    "CodingKey": CodingKeyMacro.self,
-    "DecodableAlias": DecodableAliasMacro.self,
+    "CommonSerializable": CommonSerializableMacro.self,
+    "SerializedName": SerializedNameMacro.self,
+    "DeserializationAlias": DeserializationAliasMacro.self,
 ]
 
-@Suite("@CommonEncodable Macro")
-struct CommonEncodableMacroTests {
+@Suite("@CommonSerializable Macro")
+struct CommonSerializableMacroTests {
 
     @Test func basicStruct() {
         AssertMacroExpansion(
             """
-            @CommonEncodable
+            @CommonSerializable
             struct Person {
                 let name: String
                 let age: Int
@@ -41,7 +41,7 @@ struct CommonEncodableMacroTests {
             }
 
             extension Person {
-                enum CommonCodingFields: StaticStringEncodingField {
+                enum CommonFields: StaticStringSerializationField {
                     case name
                     case age
 
@@ -57,11 +57,11 @@ struct CommonEncodableMacroTests {
                 }
             }
 
-            extension Person: CommonEncodable {
-                func encode(to encoder: inout some CommonEncoder & ~Copyable & ~Escapable) throws(CodingError.Encoding) {
-                    try encoder.encodeStructFields(count: 2) { structEncoder throws(CodingError.Encoding) in
-                        try structEncoder.encode(field: CommonCodingFields.name, value: self.name)
-                        try structEncoder.encode(field: CommonCodingFields.age, value: self.age)
+            extension Person: CommonSerializable {
+                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                    try serializer.serializeStructFields(count: 2) { structSerializer throws(SerializationError) in
+                        try structSerializer.serialize(field: CommonFields.name, value: self.name)
+                        try structSerializer.serialize(field: CommonFields.age, value: self.age)
                     }
                 }
             }
@@ -70,12 +70,12 @@ struct CommonEncodableMacroTests {
         )
     }
 
-    @Test func customCodingKey() {
+    @Test func customSerializedName() {
         AssertMacroExpansion(
             """
-            @CommonEncodable
+            @CommonSerializable
             struct Post {
-                @CodingKey("date_published") let publishDate: String
+                @SerializedName("date_published") let publishDate: String
                 let title: String
             }
             """,
@@ -86,7 +86,7 @@ struct CommonEncodableMacroTests {
             }
 
             extension Post {
-                enum CommonCodingFields: StaticStringEncodingField {
+                enum CommonFields: StaticStringSerializationField {
                     case publishDate
                     case title
 
@@ -102,11 +102,11 @@ struct CommonEncodableMacroTests {
                 }
             }
 
-            extension Post: CommonEncodable {
-                func encode(to encoder: inout some CommonEncoder & ~Copyable & ~Escapable) throws(CodingError.Encoding) {
-                    try encoder.encodeStructFields(count: 2) { structEncoder throws(CodingError.Encoding) in
-                        try structEncoder.encode(field: CommonCodingFields.publishDate, value: self.publishDate)
-                        try structEncoder.encode(field: CommonCodingFields.title, value: self.title)
+            extension Post: CommonSerializable {
+                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                    try serializer.serializeStructFields(count: 2) { structSerializer throws(SerializationError) in
+                        try structSerializer.serialize(field: CommonFields.publishDate, value: self.publishDate)
+                        try structSerializer.serialize(field: CommonFields.title, value: self.title)
                     }
                 }
             }
@@ -118,7 +118,7 @@ struct CommonEncodableMacroTests {
     @Test func optionalProperty() {
         AssertMacroExpansion(
             """
-            @CommonEncodable
+            @CommonSerializable
             struct Item {
                 let name: String
                 let rating: Double?
@@ -131,7 +131,7 @@ struct CommonEncodableMacroTests {
             }
 
             extension Item {
-                enum CommonCodingFields: StaticStringEncodingField {
+                enum CommonFields: StaticStringSerializationField {
                     case name
                     case rating
 
@@ -147,11 +147,11 @@ struct CommonEncodableMacroTests {
                 }
             }
 
-            extension Item: CommonEncodable {
-                func encode(to encoder: inout some CommonEncoder & ~Copyable & ~Escapable) throws(CodingError.Encoding) {
-                    try encoder.encodeStructFields(count: 2) { structEncoder throws(CodingError.Encoding) in
-                        try structEncoder.encode(field: CommonCodingFields.name, value: self.name)
-                        try structEncoder.encode(field: CommonCodingFields.rating, value: self.rating)
+            extension Item: CommonSerializable {
+                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                    try serializer.serializeStructFields(count: 2) { structSerializer throws(SerializationError) in
+                        try structSerializer.serialize(field: CommonFields.name, value: self.name)
+                        try structSerializer.serialize(field: CommonFields.rating, value: self.rating)
                     }
                 }
             }
@@ -163,7 +163,7 @@ struct CommonEncodableMacroTests {
     @Test func computedPropertySkipped() {
         AssertMacroExpansion(
             """
-            @CommonEncodable
+            @CommonSerializable
             struct Thing {
                 let name: String
                 var displayName: String {
@@ -180,7 +180,7 @@ struct CommonEncodableMacroTests {
             }
 
             extension Thing {
-                enum CommonCodingFields: StaticStringEncodingField {
+                enum CommonFields: StaticStringSerializationField {
                     case name
 
                     @_transparent
@@ -193,10 +193,10 @@ struct CommonEncodableMacroTests {
                 }
             }
 
-            extension Thing: CommonEncodable {
-                func encode(to encoder: inout some CommonEncoder & ~Copyable & ~Escapable) throws(CodingError.Encoding) {
-                    try encoder.encodeStructFields(count: 1) { structEncoder throws(CodingError.Encoding) in
-                        try structEncoder.encode(field: CommonCodingFields.name, value: self.name)
+            extension Thing: CommonSerializable {
+                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                    try serializer.serializeStructFields(count: 1) { structSerializer throws(SerializationError) in
+                        try structSerializer.serialize(field: CommonFields.name, value: self.name)
                     }
                 }
             }
@@ -208,7 +208,7 @@ struct CommonEncodableMacroTests {
     @Test func staticPropertySkipped() {
         AssertMacroExpansion(
             """
-            @CommonEncodable
+            @CommonSerializable
             struct Config {
                 static let defaultName = "test"
                 let name: String
@@ -221,7 +221,7 @@ struct CommonEncodableMacroTests {
             }
 
             extension Config {
-                enum CommonCodingFields: StaticStringEncodingField {
+                enum CommonFields: StaticStringSerializationField {
                     case name
 
                     @_transparent
@@ -234,10 +234,10 @@ struct CommonEncodableMacroTests {
                 }
             }
 
-            extension Config: CommonEncodable {
-                func encode(to encoder: inout some CommonEncoder & ~Copyable & ~Escapable) throws(CodingError.Encoding) {
-                    try encoder.encodeStructFields(count: 1) { structEncoder throws(CodingError.Encoding) in
-                        try structEncoder.encode(field: CommonCodingFields.name, value: self.name)
+            extension Config: CommonSerializable {
+                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                    try serializer.serializeStructFields(count: 1) { structSerializer throws(SerializationError) in
+                        try structSerializer.serialize(field: CommonFields.name, value: self.name)
                     }
                 }
             }
@@ -249,7 +249,7 @@ struct CommonEncodableMacroTests {
     @Test func errorOnNonStruct() {
         AssertMacroExpansion(
             """
-            @CommonEncodable
+            @CommonSerializable
             class NotAStruct {
                 let name: String = ""
             }
@@ -260,7 +260,7 @@ struct CommonEncodableMacroTests {
             }
             """,
             diagnostics: [
-                DiagnosticSpec(message: "@CommonEncodable can only be applied to structs or enums", line: 1, column: 1)
+                DiagnosticSpec(message: "@CommonSerializable can only be applied to structs or enums", line: 1, column: 1)
             ],
             macros: commonTestMacros
         )
@@ -269,7 +269,7 @@ struct CommonEncodableMacroTests {
     @Test func emptyStruct() {
         AssertMacroExpansion(
             """
-            @CommonEncodable
+            @CommonSerializable
             struct Empty {
             }
             """,
@@ -277,9 +277,9 @@ struct CommonEncodableMacroTests {
             struct Empty {
             }
 
-            extension Empty: CommonEncodable {
-                func encode(to encoder: inout some CommonEncoder & ~Copyable & ~Escapable) throws(CodingError.Encoding) {
-                    try encoder.encodeStructFields(count: 0) { _ throws(CodingError.Encoding) in
+            extension Empty: CommonSerializable {
+                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                    try serializer.serializeStructFields(count: 0) { _ throws(SerializationError) in
                     }
                 }
             }
@@ -291,7 +291,7 @@ struct CommonEncodableMacroTests {
     @Test func lazyVarSkipped() {
         AssertMacroExpansion(
             """
-            @CommonEncodable
+            @CommonSerializable
             struct Cached {
                 let name: String
                 lazy var uppercasedName: String = name.uppercased()
@@ -304,7 +304,7 @@ struct CommonEncodableMacroTests {
             }
 
             extension Cached {
-                enum CommonCodingFields: StaticStringEncodingField {
+                enum CommonFields: StaticStringSerializationField {
                     case name
 
                     @_transparent
@@ -317,10 +317,10 @@ struct CommonEncodableMacroTests {
                 }
             }
 
-            extension Cached: CommonEncodable {
-                func encode(to encoder: inout some CommonEncoder & ~Copyable & ~Escapable) throws(CodingError.Encoding) {
-                    try encoder.encodeStructFields(count: 1) { structEncoder throws(CodingError.Encoding) in
-                        try structEncoder.encode(field: CommonCodingFields.name, value: self.name)
+            extension Cached: CommonSerializable {
+                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                    try serializer.serializeStructFields(count: 1) { structSerializer throws(SerializationError) in
+                        try structSerializer.serialize(field: CommonFields.name, value: self.name)
                     }
                 }
             }
@@ -332,7 +332,7 @@ struct CommonEncodableMacroTests {
     @Test func propertyWithDefaultValue() {
         AssertMacroExpansion(
             """
-            @CommonEncodable
+            @CommonSerializable
             struct WithDefault {
                 let name: String = "default"
                 let age: Int
@@ -345,7 +345,7 @@ struct CommonEncodableMacroTests {
             }
 
             extension WithDefault {
-                enum CommonCodingFields: StaticStringEncodingField {
+                enum CommonFields: StaticStringSerializationField {
                     case name
                     case age
 
@@ -361,11 +361,11 @@ struct CommonEncodableMacroTests {
                 }
             }
 
-            extension WithDefault: CommonEncodable {
-                func encode(to encoder: inout some CommonEncoder & ~Copyable & ~Escapable) throws(CodingError.Encoding) {
-                    try encoder.encodeStructFields(count: 2) { structEncoder throws(CodingError.Encoding) in
-                        try structEncoder.encode(field: CommonCodingFields.name, value: self.name)
-                        try structEncoder.encode(field: CommonCodingFields.age, value: self.age)
+            extension WithDefault: CommonSerializable {
+                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                    try serializer.serializeStructFields(count: 2) { structSerializer throws(SerializationError) in
+                        try structSerializer.serialize(field: CommonFields.name, value: self.name)
+                        try structSerializer.serialize(field: CommonFields.age, value: self.age)
                     }
                 }
             }
@@ -374,12 +374,12 @@ struct CommonEncodableMacroTests {
         )
     }
 
-    @Test func decodableAliasIgnoredForEncodingOnly() {
+    @Test func deserializableAliasIgnoredForSerializationOnly() {
         AssertMacroExpansion(
             """
-            @CommonEncodable
+            @CommonSerializable
             struct User {
-                @DecodableAlias("user_name", "username") let userName: String
+                @DeserializationAlias("user_name", "username") let userName: String
                 let age: Int
             }
             """,
@@ -390,7 +390,7 @@ struct CommonEncodableMacroTests {
             }
 
             extension User {
-                enum CommonCodingFields: StaticStringEncodingField {
+                enum CommonFields: StaticStringSerializationField {
                     case userName
                     case age
 
@@ -406,11 +406,11 @@ struct CommonEncodableMacroTests {
                 }
             }
 
-            extension User: CommonEncodable {
-                func encode(to encoder: inout some CommonEncoder & ~Copyable & ~Escapable) throws(CodingError.Encoding) {
-                    try encoder.encodeStructFields(count: 2) { structEncoder throws(CodingError.Encoding) in
-                        try structEncoder.encode(field: CommonCodingFields.userName, value: self.userName)
-                        try structEncoder.encode(field: CommonCodingFields.age, value: self.age)
+            extension User: CommonSerializable {
+                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                    try serializer.serializeStructFields(count: 2) { structSerializer throws(SerializationError) in
+                        try structSerializer.serialize(field: CommonFields.userName, value: self.userName)
+                        try structSerializer.serialize(field: CommonFields.age, value: self.age)
                     }
                 }
             }
@@ -422,7 +422,7 @@ struct CommonEncodableMacroTests {
     @Test func propertyWithObservers() {
         AssertMacroExpansion(
             """
-            @CommonEncodable
+            @CommonSerializable
             struct Observed {
                 var count: Int {
                     didSet { print(count) }
@@ -439,7 +439,7 @@ struct CommonEncodableMacroTests {
             }
 
             extension Observed {
-                enum CommonCodingFields: StaticStringEncodingField {
+                enum CommonFields: StaticStringSerializationField {
                     case count
                     case name
 
@@ -455,11 +455,11 @@ struct CommonEncodableMacroTests {
                 }
             }
 
-            extension Observed: CommonEncodable {
-                func encode(to encoder: inout some CommonEncoder & ~Copyable & ~Escapable) throws(CodingError.Encoding) {
-                    try encoder.encodeStructFields(count: 2) { structEncoder throws(CodingError.Encoding) in
-                        try structEncoder.encode(field: CommonCodingFields.count, value: self.count)
-                        try structEncoder.encode(field: CommonCodingFields.name, value: self.name)
+            extension Observed: CommonSerializable {
+                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                    try serializer.serializeStructFields(count: 2) { structSerializer throws(SerializationError) in
+                        try structSerializer.serialize(field: CommonFields.count, value: self.count)
+                        try structSerializer.serialize(field: CommonFields.name, value: self.name)
                     }
                 }
             }
@@ -471,7 +471,7 @@ struct CommonEncodableMacroTests {
     @Test func publicStructEmitsPublicMembers() {
         AssertMacroExpansion(
             """
-            @CommonEncodable
+            @CommonSerializable
             public struct Person {
                 public let name: String
             }
@@ -482,7 +482,7 @@ struct CommonEncodableMacroTests {
             }
 
             extension Person {
-                enum CommonCodingFields: StaticStringEncodingField {
+                enum CommonFields: StaticStringSerializationField {
                     case name
 
                     @_transparent
@@ -495,10 +495,10 @@ struct CommonEncodableMacroTests {
                 }
             }
 
-            extension Person: CommonEncodable {
-                public func encode(to encoder: inout some CommonEncoder & ~Copyable & ~Escapable) throws(CodingError.Encoding) {
-                    try encoder.encodeStructFields(count: 1) { structEncoder throws(CodingError.Encoding) in
-                        try structEncoder.encode(field: CommonCodingFields.name, value: self.name)
+            extension Person: CommonSerializable {
+                public func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+                    try serializer.serializeStructFields(count: 1) { structSerializer throws(SerializationError) in
+                        try structSerializer.serialize(field: CommonFields.name, value: self.name)
                     }
                 }
             }
@@ -512,7 +512,7 @@ struct CommonEncodableMacroTests {
     @Test func enumNoAssociatedValues() {
         AssertMacroExpansion(
             """
-            @CommonEncodable
+            @CommonSerializable
             enum Direction {
                 case north
                 case south
@@ -525,7 +525,7 @@ struct CommonEncodableMacroTests {
             }
 
             extension Direction {
-                enum CommonCodingFields: StaticStringEncodingField {
+                enum CommonFields: StaticStringSerializationField {
                     case north
                     case south
 
@@ -541,13 +541,13 @@ struct CommonEncodableMacroTests {
                 }
             }
 
-            extension Direction: CommonEncodable {
-                func encode(to encoder: inout some CommonEncoder & ~Copyable & ~Escapable) throws(CodingError.Encoding) {
+            extension Direction: CommonSerializable {
+                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     switch self {
                     case .north:
-                        try encoder.encodeEnumCase(CommonCodingFields.north)
+                        try serializer.serializeEnumCase(CommonFields.north)
                     case .south:
-                        try encoder.encodeEnumCase(CommonCodingFields.south)
+                        try serializer.serializeEnumCase(CommonFields.south)
                     }
                 }
             }
@@ -559,7 +559,7 @@ struct CommonEncodableMacroTests {
     @Test func enumWithAssociatedValues() {
         AssertMacroExpansion(
             """
-            @CommonEncodable
+            @CommonSerializable
             enum Shape {
                 case circle(radius: Double)
                 case point
@@ -572,7 +572,7 @@ struct CommonEncodableMacroTests {
             }
 
             extension Shape {
-                enum CommonCodingFields: StaticStringEncodingField {
+                enum CommonFields: StaticStringSerializationField {
                     case circle
                     case point
 
@@ -586,7 +586,7 @@ struct CommonEncodableMacroTests {
                         }
                     }
 
-                    enum CircleFields: StaticStringEncodingField {
+                    enum CircleFields: StaticStringSerializationField {
                         case radius
 
                         @_transparent
@@ -600,15 +600,15 @@ struct CommonEncodableMacroTests {
                 }
             }
 
-            extension Shape: CommonEncodable {
-                func encode(to encoder: inout some CommonEncoder & ~Copyable & ~Escapable) throws(CodingError.Encoding) {
+            extension Shape: CommonSerializable {
+                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     switch self {
                     case .circle(let radius):
-                        try encoder.encodeEnumCase(CommonCodingFields.circle, associatedValueCount: 1) { valueEncoder throws(CodingError.Encoding) in
-                            try valueEncoder.encode(field: CommonCodingFields.CircleFields.radius, value: radius)
+                        try serializer.serializeEnumCase(CommonFields.circle, associatedValueCount: 1) { valueSerializer throws(SerializationError) in
+                            try valueSerializer.serialize(field: CommonFields.CircleFields.radius, value: radius)
                         }
                     case .point:
-                        try encoder.encodeEnumCase(CommonCodingFields.point)
+                        try serializer.serializeEnumCase(CommonFields.point)
                     }
                 }
             }
@@ -620,7 +620,7 @@ struct CommonEncodableMacroTests {
     @Test func enumWithUnlabeledAssociatedValues() {
         AssertMacroExpansion(
             """
-            @CommonEncodable
+            @CommonSerializable
             enum Wrapper {
                 case single(Int)
                 case pair(String, Int)
@@ -633,7 +633,7 @@ struct CommonEncodableMacroTests {
             }
 
             extension Wrapper {
-                enum CommonCodingFields: StaticStringEncodingField {
+                enum CommonFields: StaticStringSerializationField {
                     case single
                     case pair
 
@@ -647,7 +647,7 @@ struct CommonEncodableMacroTests {
                         }
                     }
 
-                    enum SingleFields: StaticStringEncodingField {
+                    enum SingleFields: StaticStringSerializationField {
                         case _0
 
                         @_transparent
@@ -659,7 +659,7 @@ struct CommonEncodableMacroTests {
                         }
                     }
 
-                    enum PairFields: StaticStringEncodingField {
+                    enum PairFields: StaticStringSerializationField {
                         case _0
                         case _1
 
@@ -676,17 +676,17 @@ struct CommonEncodableMacroTests {
                 }
             }
 
-            extension Wrapper: CommonEncodable {
-                func encode(to encoder: inout some CommonEncoder & ~Copyable & ~Escapable) throws(CodingError.Encoding) {
+            extension Wrapper: CommonSerializable {
+                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     switch self {
                     case .single(let _0):
-                        try encoder.encodeEnumCase(CommonCodingFields.single, associatedValueCount: 1) { valueEncoder throws(CodingError.Encoding) in
-                            try valueEncoder.encode(field: CommonCodingFields.SingleFields._0, value: _0)
+                        try serializer.serializeEnumCase(CommonFields.single, associatedValueCount: 1) { valueSerializer throws(SerializationError) in
+                            try valueSerializer.serialize(field: CommonFields.SingleFields._0, value: _0)
                         }
                     case .pair(let _0, let _1):
-                        try encoder.encodeEnumCase(CommonCodingFields.pair, associatedValueCount: 2) { valueEncoder throws(CodingError.Encoding) in
-                            try valueEncoder.encode(field: CommonCodingFields.PairFields._0, value: _0)
-                            try valueEncoder.encode(field: CommonCodingFields.PairFields._1, value: _1)
+                        try serializer.serializeEnumCase(CommonFields.pair, associatedValueCount: 2) { valueSerializer throws(SerializationError) in
+                            try valueSerializer.serialize(field: CommonFields.PairFields._0, value: _0)
+                            try valueSerializer.serialize(field: CommonFields.PairFields._1, value: _1)
                         }
                     }
                 }
@@ -696,12 +696,12 @@ struct CommonEncodableMacroTests {
         )
     }
 
-    @Test func enumWithCustomCodingKey() {
+    @Test func enumWithCustomSerializedName() {
         AssertMacroExpansion(
             """
-            @CommonEncodable
+            @CommonSerializable
             enum Status {
-                @CodingKey("in_progress") case inProgress
+                @SerializedName("in_progress") case inProgress
                 case done
             }
             """,
@@ -712,7 +712,7 @@ struct CommonEncodableMacroTests {
             }
 
             extension Status {
-                enum CommonCodingFields: StaticStringEncodingField {
+                enum CommonFields: StaticStringSerializationField {
                     case inProgress
                     case done
 
@@ -728,13 +728,13 @@ struct CommonEncodableMacroTests {
                 }
             }
 
-            extension Status: CommonEncodable {
-                func encode(to encoder: inout some CommonEncoder & ~Copyable & ~Escapable) throws(CodingError.Encoding) {
+            extension Status: CommonSerializable {
+                func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
                     switch self {
                     case .inProgress:
-                        try encoder.encodeEnumCase(CommonCodingFields.inProgress)
+                        try serializer.serializeEnumCase(CommonFields.inProgress)
                     case .done:
-                        try encoder.encodeEnumCase(CommonCodingFields.done)
+                        try serializer.serializeEnumCase(CommonFields.done)
                     }
                 }
             }

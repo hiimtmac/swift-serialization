@@ -14,15 +14,15 @@ import SwiftSyntaxMacros
 import SwiftSyntaxMacrosTestSupport
 import SwiftSyntaxMacrosGenericTestSupport
 import Testing
-import NewCodableMacros
+import SerializationMacros
 
-@Suite("@CommonDecodable Macro")
-struct CommonDecodableMacroTests {
+@Suite("@CommonDeserializable Macro")
+struct CommonDeserializableMacroTests {
 
     @Test func basicStruct() {
         AssertMacroExpansion(
             """
-            @CommonDecodable
+            @CommonDeserializable
             struct Person {
                 let name: String
                 let age: Int
@@ -35,7 +35,7 @@ struct CommonDecodableMacroTests {
             }
 
             extension Person {
-                enum CommonCodingFields: StaticStringDecodingField {
+                enum CommonFields: StaticStringDeserializationField {
                     case name
                     case age
                     case unknown
@@ -52,7 +52,7 @@ struct CommonDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> CommonCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> CommonFields {
                         switch UTF8SpanComparator(key) {
                         case "name":
                             .name
@@ -65,43 +65,43 @@ struct CommonDecodableMacroTests {
                 }
             }
 
-            extension Person: CommonDecodable {
-                static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> Person {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension Person: CommonDeserializable {
+                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Person {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var name: String?
                         var age: Int?
-                        var _codingField: CommonCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(CommonCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: CommonFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .name:
-                                name = try valueDecoder.decode(String.self)
+                                name = try valueDeserializer.deserialize(String.self)
                             case .age:
-                                age = try valueDecoder.decode(Int.self)
+                                age = try valueDeserializer.deserialize(Int.self)
                             case .unknown:
                                 break
                             }
                         }
                         guard let name else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
                         }
                         guard let age else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'age'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'age'")
                         }
                         return Person(name: name, age: age)
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func optionalProperty() {
         AssertMacroExpansion(
             """
-            @CommonDecodable
+            @CommonDeserializable
             struct Item {
                 let name: String
                 let rating: Double?
@@ -114,7 +114,7 @@ struct CommonDecodableMacroTests {
             }
 
             extension Item {
-                enum CommonCodingFields: StaticStringDecodingField {
+                enum CommonFields: StaticStringDeserializationField {
                     case name
                     case rating
                     case unknown
@@ -131,7 +131,7 @@ struct CommonDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> CommonCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> CommonFields {
                         switch UTF8SpanComparator(key) {
                         case "name":
                             .name
@@ -144,40 +144,40 @@ struct CommonDecodableMacroTests {
                 }
             }
 
-            extension Item: CommonDecodable {
-                static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> Item {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension Item: CommonDeserializable {
+                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Item {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var name: String?
                         var rating: Double?
-                        var _codingField: CommonCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(CommonCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: CommonFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .name:
-                                name = try valueDecoder.decode(String.self)
+                                name = try valueDeserializer.deserialize(String.self)
                             case .rating:
-                                rating = try valueDecoder.decode(Double?.self)
+                                rating = try valueDeserializer.deserialize(Double?.self)
                             case .unknown:
                                 break
                             }
                         }
                         guard let name else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
                         }
                         return Item(name: name, rating: rating)
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func allOptionalProperties() {
         AssertMacroExpansion(
             """
-            @CommonDecodable
+            @CommonDeserializable
             struct Preferences {
                 let theme: String?
                 let fontSize: Int?
@@ -190,7 +190,7 @@ struct CommonDecodableMacroTests {
             }
 
             extension Preferences {
-                enum CommonCodingFields: StaticStringDecodingField {
+                enum CommonFields: StaticStringDeserializationField {
                     case theme
                     case fontSize
                     case unknown
@@ -207,7 +207,7 @@ struct CommonDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> CommonCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> CommonFields {
                         switch UTF8SpanComparator(key) {
                         case "theme":
                             .theme
@@ -220,20 +220,20 @@ struct CommonDecodableMacroTests {
                 }
             }
 
-            extension Preferences: CommonDecodable {
-                static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> Preferences {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension Preferences: CommonDeserializable {
+                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Preferences {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var theme: String?
                         var fontSize: Int?
-                        var _codingField: CommonCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(CommonCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: CommonFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .theme:
-                                theme = try valueDecoder.decode(String?.self)
+                                theme = try valueDeserializer.deserialize(String?.self)
                             case .fontSize:
-                                fontSize = try valueDecoder.decode(Int?.self)
+                                fontSize = try valueDeserializer.deserialize(Int?.self)
                             case .unknown:
                                 break
                             }
@@ -243,16 +243,16 @@ struct CommonDecodableMacroTests {
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
-    @Test func customCodingKey() {
+    @Test func customSerializedName() {
         AssertMacroExpansion(
             """
-            @CommonDecodable
+            @CommonDeserializable
             struct Post {
-                @CodingKey("date_published") let publishDate: String
+                @SerializedName("date_published") let publishDate: String
                 let title: String
             }
             """,
@@ -263,7 +263,7 @@ struct CommonDecodableMacroTests {
             }
 
             extension Post {
-                enum CommonCodingFields: StaticStringDecodingField {
+                enum CommonFields: StaticStringDeserializationField {
                     case publishDate
                     case title
                     case unknown
@@ -280,7 +280,7 @@ struct CommonDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> CommonCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> CommonFields {
                         switch UTF8SpanComparator(key) {
                         case "date_published":
                             .publishDate
@@ -293,43 +293,43 @@ struct CommonDecodableMacroTests {
                 }
             }
 
-            extension Post: CommonDecodable {
-                static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> Post {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension Post: CommonDeserializable {
+                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Post {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var publishDate: String?
                         var title: String?
-                        var _codingField: CommonCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(CommonCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: CommonFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .publishDate:
-                                publishDate = try valueDecoder.decode(String.self)
+                                publishDate = try valueDeserializer.deserialize(String.self)
                             case .title:
-                                title = try valueDecoder.decode(String.self)
+                                title = try valueDeserializer.deserialize(String.self)
                             case .unknown:
                                 break
                             }
                         }
                         guard let publishDate else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'date_published'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'date_published'")
                         }
                         guard let title else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'title'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'title'")
                         }
                         return Post(publishDate: publishDate, title: title)
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func computedPropertySkipped() {
         AssertMacroExpansion(
             """
-            @CommonDecodable
+            @CommonDeserializable
             struct Thing {
                 let name: String
                 var displayName: String {
@@ -346,7 +346,7 @@ struct CommonDecodableMacroTests {
             }
 
             extension Thing {
-                enum CommonCodingFields: StaticStringDecodingField {
+                enum CommonFields: StaticStringDeserializationField {
                     case name
                     case unknown
 
@@ -360,7 +360,7 @@ struct CommonDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> CommonCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> CommonFields {
                         switch UTF8SpanComparator(key) {
                         case "name":
                             .name
@@ -371,37 +371,37 @@ struct CommonDecodableMacroTests {
                 }
             }
 
-            extension Thing: CommonDecodable {
-                static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> Thing {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension Thing: CommonDeserializable {
+                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Thing {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var name: String?
-                        var _codingField: CommonCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(CommonCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: CommonFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .name:
-                                name = try valueDecoder.decode(String.self)
+                                name = try valueDeserializer.deserialize(String.self)
                             case .unknown:
                                 break
                             }
                         }
                         guard let name else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
                         }
                         return Thing(name: name)
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func staticPropertySkipped() {
         AssertMacroExpansion(
             """
-            @CommonDecodable
+            @CommonDeserializable
             struct Config {
                 static let defaultName = "test"
                 let name: String
@@ -414,7 +414,7 @@ struct CommonDecodableMacroTests {
             }
 
             extension Config {
-                enum CommonCodingFields: StaticStringDecodingField {
+                enum CommonFields: StaticStringDeserializationField {
                     case name
                     case unknown
 
@@ -428,7 +428,7 @@ struct CommonDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> CommonCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> CommonFields {
                         switch UTF8SpanComparator(key) {
                         case "name":
                             .name
@@ -439,37 +439,37 @@ struct CommonDecodableMacroTests {
                 }
             }
 
-            extension Config: CommonDecodable {
-                static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> Config {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension Config: CommonDeserializable {
+                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Config {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var name: String?
-                        var _codingField: CommonCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(CommonCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: CommonFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .name:
-                                name = try valueDecoder.decode(String.self)
+                                name = try valueDeserializer.deserialize(String.self)
                             case .unknown:
                                 break
                             }
                         }
                         guard let name else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
                         }
                         return Config(name: name)
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func lazyVarSkipped() {
         AssertMacroExpansion(
             """
-            @CommonDecodable
+            @CommonDeserializable
             struct Cached {
                 let name: String
                 lazy var uppercasedName: String = name.uppercased()
@@ -482,7 +482,7 @@ struct CommonDecodableMacroTests {
             }
             
             extension Cached {
-                enum CommonCodingFields: StaticStringDecodingField {
+                enum CommonFields: StaticStringDeserializationField {
                     case name
                     case unknown
 
@@ -496,7 +496,7 @@ struct CommonDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> CommonCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> CommonFields {
                         switch UTF8SpanComparator(key) {
                         case "name":
                             .name
@@ -507,37 +507,37 @@ struct CommonDecodableMacroTests {
                 }
             }
 
-            extension Cached: CommonDecodable {
-                static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> Cached {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension Cached: CommonDeserializable {
+                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Cached {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var name: String?
-                        var _codingField: CommonCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(CommonCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: CommonFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .name:
-                                name = try valueDecoder.decode(String.self)
+                                name = try valueDeserializer.deserialize(String.self)
                             case .unknown:
                                 break
                             }
                         }
                         guard let name else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
                         }
                         return Cached(name: name)
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func emptyStruct() {
         AssertMacroExpansion(
             """
-            @CommonDecodable
+            @CommonDeserializable
             struct Empty {
             }
             """,
@@ -545,22 +545,22 @@ struct CommonDecodableMacroTests {
             struct Empty {
             }
 
-            extension Empty: CommonDecodable {
-                static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> Empty {
-                    try decoder.decodeStruct { _ throws(CodingError.Decoding) in
+            extension Empty: CommonDeserializable {
+                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Empty {
+                    try deserializer.deserializeStruct { _ throws(DeserializationError) in
                         Empty()
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func errorOnNonStruct() {
         AssertMacroExpansion(
             """
-            @CommonDecodable
+            @CommonDeserializable
             class NotAStruct {
                 let name: String = ""
             }
@@ -571,16 +571,16 @@ struct CommonDecodableMacroTests {
             }
             """,
             diagnostics: [
-                DiagnosticSpec(message: "@CommonDecodable can only be applied to structs or enums", line: 1, column: 1)
+                DiagnosticSpec(message: "@CommonDeserializable can only be applied to structs or enums", line: 1, column: 1)
             ],
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func propertyWithoutTypeAnnotation() {
         AssertMacroExpansion(
             """
-            @CommonDecodable
+            @CommonDeserializable
             struct Bad {
                 let name = "default"
             }
@@ -591,20 +591,20 @@ struct CommonDecodableMacroTests {
             }
             """,
             diagnostics: [
-                DiagnosticSpec(message: "@CommonDecodable requires all stored properties to have explicit type annotations", line: 3, column: 9)
+                DiagnosticSpec(message: "@CommonDeserializable requires all stored properties to have explicit type annotations", line: 3, column: 9)
             ],
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func defaultValue() {
         AssertMacroExpansion(
             """
-            @CommonDecodable
+            @CommonDeserializable
             struct Config {
                 let name: String
-                @CodableDefault("en") let locale: String
-                @CodableDefault(0) let retryCount: Int
+                @DeserializationDefault("en") let locale: String
+                @DeserializationDefault(0) let retryCount: Int
             }
             """,
             expandedSource: """
@@ -615,7 +615,7 @@ struct CommonDecodableMacroTests {
             }
 
             extension Config {
-                enum CommonCodingFields: StaticStringDecodingField {
+                enum CommonFields: StaticStringDeserializationField {
                     case name
                     case locale
                     case retryCount
@@ -635,7 +635,7 @@ struct CommonDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> CommonCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> CommonFields {
                         switch UTF8SpanComparator(key) {
                         case "name":
                             .name
@@ -650,46 +650,46 @@ struct CommonDecodableMacroTests {
                 }
             }
 
-            extension Config: CommonDecodable {
-                static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> Config {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension Config: CommonDeserializable {
+                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Config {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var name: String?
                         var locale: String?
                         var retryCount: Int?
-                        var _codingField: CommonCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(CommonCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: CommonFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .name:
-                                name = try valueDecoder.decode(String.self)
+                                name = try valueDeserializer.deserialize(String.self)
                             case .locale:
-                                locale = try valueDecoder.decode(String.self)
+                                locale = try valueDeserializer.deserialize(String.self)
                             case .retryCount:
-                                retryCount = try valueDecoder.decode(Int.self)
+                                retryCount = try valueDeserializer.deserialize(Int.self)
                             case .unknown:
                                 break
                             }
                         }
                         guard let name else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
                         }
                         return Config(name: name, locale: locale ?? "en", retryCount: retryCount ?? 0)
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func allDefaultValues() {
         AssertMacroExpansion(
             """
-            @CommonDecodable
+            @CommonDeserializable
             struct Defaults {
-                @CodableDefault("hello") let greeting: String
-                @CodableDefault(false) let verbose: Bool
+                @DeserializationDefault("hello") let greeting: String
+                @DeserializationDefault(false) let verbose: Bool
             }
             """,
             expandedSource: """
@@ -699,7 +699,7 @@ struct CommonDecodableMacroTests {
             }
 
             extension Defaults {
-                enum CommonCodingFields: StaticStringDecodingField {
+                enum CommonFields: StaticStringDeserializationField {
                     case greeting
                     case verbose
                     case unknown
@@ -716,7 +716,7 @@ struct CommonDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> CommonCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> CommonFields {
                         switch UTF8SpanComparator(key) {
                         case "greeting":
                             .greeting
@@ -729,20 +729,20 @@ struct CommonDecodableMacroTests {
                 }
             }
 
-            extension Defaults: CommonDecodable {
-                static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> Defaults {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension Defaults: CommonDeserializable {
+                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Defaults {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var greeting: String?
                         var verbose: Bool?
-                        var _codingField: CommonCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(CommonCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: CommonFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .greeting:
-                                greeting = try valueDecoder.decode(String.self)
+                                greeting = try valueDeserializer.deserialize(String.self)
                             case .verbose:
-                                verbose = try valueDecoder.decode(Bool.self)
+                                verbose = try valueDeserializer.deserialize(Bool.self)
                             case .unknown:
                                 break
                             }
@@ -752,16 +752,16 @@ struct CommonDecodableMacroTests {
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
-    @Test func defaultWithCodingKey() {
+    @Test func defaultWithSerializedName() {
         AssertMacroExpansion(
             """
-            @CommonDecodable
+            @CommonDeserializable
             struct Setting {
-                @CodingKey("max_retries") @CodableDefault(3) let maxRetries: Int
+                @SerializedName("max_retries") @DeserializationDefault(3) let maxRetries: Int
             }
             """,
             expandedSource: """
@@ -770,7 +770,7 @@ struct CommonDecodableMacroTests {
             }
 
             extension Setting {
-                enum CommonCodingFields: StaticStringDecodingField {
+                enum CommonFields: StaticStringDeserializationField {
                     case maxRetries
                     case unknown
 
@@ -784,7 +784,7 @@ struct CommonDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> CommonCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> CommonFields {
                         switch UTF8SpanComparator(key) {
                         case "max_retries":
                             .maxRetries
@@ -795,17 +795,17 @@ struct CommonDecodableMacroTests {
                 }
             }
 
-            extension Setting: CommonDecodable {
-                static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> Setting {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension Setting: CommonDeserializable {
+                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Setting {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var maxRetries: Int?
-                        var _codingField: CommonCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(CommonCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: CommonFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .maxRetries:
-                                maxRetries = try valueDecoder.decode(Int.self)
+                                maxRetries = try valueDeserializer.deserialize(Int.self)
                             case .unknown:
                                 break
                             }
@@ -815,16 +815,16 @@ struct CommonDecodableMacroTests {
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func defaultOnOptionalProperty() {
         AssertMacroExpansion(
             """
-            @CommonDecodable
+            @CommonDeserializable
             struct Prefs {
-                @CodableDefault("en") let locale: String?
+                @DeserializationDefault("en") let locale: String?
             }
             """,
             expandedSource: """
@@ -833,7 +833,7 @@ struct CommonDecodableMacroTests {
             }
 
             extension Prefs {
-                enum CommonCodingFields: StaticStringDecodingField {
+                enum CommonFields: StaticStringDeserializationField {
                     case locale
                     case unknown
 
@@ -847,7 +847,7 @@ struct CommonDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> CommonCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> CommonFields {
                         switch UTF8SpanComparator(key) {
                         case "locale":
                             .locale
@@ -858,17 +858,17 @@ struct CommonDecodableMacroTests {
                 }
             }
 
-            extension Prefs: CommonDecodable {
-                static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> Prefs {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension Prefs: CommonDeserializable {
+                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Prefs {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var locale: String?
-                        var _codingField: CommonCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(CommonCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: CommonFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .locale:
-                                locale = try valueDecoder.decode(String?.self)
+                                locale = try valueDeserializer.deserialize(String?.self)
                             case .unknown:
                                 break
                             }
@@ -878,16 +878,16 @@ struct CommonDecodableMacroTests {
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func defaultWithArbitraryExpression() {
         AssertMacroExpansion(
             """
-            @CommonDecodable
+            @CommonDeserializable
             struct WithExpr {
-                @CodableDefault([]) let tags: [String]
+                @DeserializationDefault([]) let tags: [String]
             }
             """,
             expandedSource: """
@@ -896,7 +896,7 @@ struct CommonDecodableMacroTests {
             }
 
             extension WithExpr {
-                enum CommonCodingFields: StaticStringDecodingField {
+                enum CommonFields: StaticStringDeserializationField {
                     case tags
                     case unknown
 
@@ -910,7 +910,7 @@ struct CommonDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> CommonCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> CommonFields {
                         switch UTF8SpanComparator(key) {
                         case "tags":
                             .tags
@@ -921,17 +921,17 @@ struct CommonDecodableMacroTests {
                 }
             }
 
-            extension WithExpr: CommonDecodable {
-                static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> WithExpr {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension WithExpr: CommonDeserializable {
+                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> WithExpr {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var tags: [String]?
-                        var _codingField: CommonCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(CommonCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: CommonFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .tags:
-                                tags = try valueDecoder.decode([String].self)
+                                tags = try valueDeserializer.deserialize([String].self)
                             case .unknown:
                                 break
                             }
@@ -941,16 +941,16 @@ struct CommonDecodableMacroTests {
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func aliasBasic() {
         AssertMacroExpansion(
             """
-            @CommonDecodable
+            @CommonDeserializable
             struct User {
-                @DecodableAlias("user_name") let userName: String
+                @DeserializationAlias("user_name") let userName: String
                 let age: Int
             }
             """,
@@ -961,7 +961,7 @@ struct CommonDecodableMacroTests {
             }
 
             extension User {
-                enum CommonCodingFields: StaticStringDecodingField {
+                enum CommonFields: StaticStringDeserializationField {
                     case userName
                     case age
                     case unknown
@@ -978,7 +978,7 @@ struct CommonDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> CommonCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> CommonFields {
                         switch UTF8SpanComparator(key) {
                         case "userName":
                             .userName
@@ -993,45 +993,45 @@ struct CommonDecodableMacroTests {
                 }
             }
 
-            extension User: CommonDecodable {
-                static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> User {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension User: CommonDeserializable {
+                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> User {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var userName: String?
                         var age: Int?
-                        var _codingField: CommonCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(CommonCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: CommonFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .userName:
-                                userName = try valueDecoder.decode(String.self)
+                                userName = try valueDeserializer.deserialize(String.self)
                             case .age:
-                                age = try valueDecoder.decode(Int.self)
+                                age = try valueDeserializer.deserialize(Int.self)
                             case .unknown:
                                 break
                             }
                         }
                         guard let userName else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'userName'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'userName'")
                         }
                         guard let age else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'age'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'age'")
                         }
                         return User(userName: userName, age: age)
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
-    @Test func aliasCombinedWithCodingKey() {
+    @Test func aliasCombinedWithSerializedName() {
         AssertMacroExpansion(
             """
-            @CommonDecodable
+            @CommonDeserializable
             struct User {
-                @CodingKey("user_name") @DecodableAlias("username") let userName: String
+                @SerializedName("user_name") @DeserializationAlias("username") let userName: String
             }
             """,
             expandedSource: """
@@ -1040,7 +1040,7 @@ struct CommonDecodableMacroTests {
             }
 
             extension User {
-                enum CommonCodingFields: StaticStringDecodingField {
+                enum CommonFields: StaticStringDeserializationField {
                     case userName
                     case unknown
 
@@ -1054,7 +1054,7 @@ struct CommonDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> CommonCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> CommonFields {
                         switch UTF8SpanComparator(key) {
                         case "user_name":
                             .userName
@@ -1067,39 +1067,39 @@ struct CommonDecodableMacroTests {
                 }
             }
 
-            extension User: CommonDecodable {
-                static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> User {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension User: CommonDeserializable {
+                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> User {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var userName: String?
-                        var _codingField: CommonCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(CommonCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: CommonFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .userName:
-                                userName = try valueDecoder.decode(String.self)
+                                userName = try valueDeserializer.deserialize(String.self)
                             case .unknown:
                                 break
                             }
                         }
                         guard let userName else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'user_name'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'user_name'")
                         }
                         return User(userName: userName)
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func aliasMultiple() {
         AssertMacroExpansion(
             """
-            @CommonDecodable
+            @CommonDeserializable
             struct User {
-                @DecodableAlias("a", "b", "c") let name: String
+                @DeserializationAlias("a", "b", "c") let name: String
             }
             """,
             expandedSource: """
@@ -1108,7 +1108,7 @@ struct CommonDecodableMacroTests {
             }
 
             extension User {
-                enum CommonCodingFields: StaticStringDecodingField {
+                enum CommonFields: StaticStringDeserializationField {
                     case name
                     case unknown
 
@@ -1122,7 +1122,7 @@ struct CommonDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> CommonCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> CommonFields {
                         switch UTF8SpanComparator(key) {
                         case "name":
                             .name
@@ -1139,37 +1139,37 @@ struct CommonDecodableMacroTests {
                 }
             }
 
-            extension User: CommonDecodable {
-                static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> User {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension User: CommonDeserializable {
+                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> User {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var name: String?
-                        var _codingField: CommonCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(CommonCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: CommonFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .name:
-                                name = try valueDecoder.decode(String.self)
+                                name = try valueDeserializer.deserialize(String.self)
                             case .unknown:
                                 break
                             }
                         }
                         guard let name else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
                         }
                         return User(name: name)
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func publicStructEmitsPublicMembers() {
         AssertMacroExpansion(
             """
-            @CommonDecodable
+            @CommonDeserializable
             public struct Person {
                 public let name: String
             }
@@ -1180,7 +1180,7 @@ struct CommonDecodableMacroTests {
             }
 
             extension Person {
-                enum CommonCodingFields: StaticStringDecodingField {
+                enum CommonFields: StaticStringDeserializationField {
                     case name
                     case unknown
 
@@ -1194,7 +1194,7 @@ struct CommonDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> CommonCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> CommonFields {
                         switch UTF8SpanComparator(key) {
                         case "name":
                             .name
@@ -1205,30 +1205,30 @@ struct CommonDecodableMacroTests {
                 }
             }
 
-            extension Person: CommonDecodable {
-                public static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> Person {
-                    try decoder.decodeStruct { structDecoder throws(CodingError.Decoding) in
+            extension Person: CommonDeserializable {
+                public static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Person {
+                    try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                         var name: String?
-                        var _codingField: CommonCodingFields?
-                        try structDecoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                            _codingField = try fieldDecoder.decode(CommonCodingFields.self)
-                        } andValue: { valueDecoder throws(CodingError.Decoding) in
-                            switch _codingField! {
+                        var _serializationField: CommonFields?
+                        try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                            _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
+                        } andValue: { valueDeserializer throws(DeserializationError) in
+                            switch _serializationField! {
                             case .name:
-                                name = try valueDecoder.decode(String.self)
+                                name = try valueDeserializer.deserialize(String.self)
                             case .unknown:
                                 break
                             }
                         }
                         guard let name else {
-                            throw CodingError.dataCorrupted(debugDescription: "Missing required field 'name'")
+                            throw DeserializationError.dataCorrupted(debugDescription: "Missing required field 'name'")
                         }
                         return Person(name: name)
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
@@ -1237,7 +1237,7 @@ struct CommonDecodableMacroTests {
     @Test func enumNoAssociatedValues() {
         AssertMacroExpansion(
             """
-            @CommonDecodable
+            @CommonDeserializable
             enum Direction {
                 case north
                 case south
@@ -1250,7 +1250,7 @@ struct CommonDecodableMacroTests {
             }
 
             extension Direction {
-                enum CommonCodingFields: StaticStringDecodingField {
+                enum CommonFields: StaticStringDeserializationField {
                     case north
                     case south
 
@@ -1264,26 +1264,26 @@ struct CommonDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> CommonCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> CommonFields {
                         switch UTF8SpanComparator(key) {
                         case "north":
                             .north
                         case "south":
                             .south
                         default:
-                            throw CodingError.unknownKey(key)
+                            throw DeserializationError.unknownKey(key)
                         }
                     }
                 }
             }
 
-            extension Direction: CommonDecodable {
-                static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> Direction {
-                    var _codingField: CommonCodingFields?
-                    return try decoder.decodeEnumCase { fieldDecoder throws(CodingError.Decoding) in
-                        _codingField = try fieldDecoder.decode(CommonCodingFields.self)
-                    } associatedValues: { valuesDecoder throws(CodingError.Decoding) in
-                        return switch _codingField! {
+            extension Direction: CommonDeserializable {
+                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Direction {
+                    var _serializationField: CommonFields?
+                    return try deserializer.deserializeEnumCase { fieldDeserializer throws(DeserializationError) in
+                        _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
+                    } associatedValues: { valuesDeserializer throws(DeserializationError) in
+                        return switch _serializationField! {
                         case .north:
                             .north
                         case .south:
@@ -1293,14 +1293,14 @@ struct CommonDecodableMacroTests {
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func enumWithAssociatedValues() {
         AssertMacroExpansion(
             """
-            @CommonDecodable
+            @CommonDeserializable
             enum Shape {
                 case circle(radius: Double)
                 case point
@@ -1313,7 +1313,7 @@ struct CommonDecodableMacroTests {
             }
 
             extension Shape {
-                enum CommonCodingFields: StaticStringDecodingField {
+                enum CommonFields: StaticStringDeserializationField {
                     case circle
                     case point
 
@@ -1327,18 +1327,18 @@ struct CommonDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> CommonCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> CommonFields {
                         switch UTF8SpanComparator(key) {
                         case "circle":
                             .circle
                         case "point":
                             .point
                         default:
-                            throw CodingError.unknownKey(key)
+                            throw DeserializationError.unknownKey(key)
                         }
                     }
 
-                    enum CircleFields: StaticStringDecodingField {
+                    enum CircleFields: StaticStringDeserializationField {
                         case radius
 
                         @_transparent
@@ -1349,28 +1349,28 @@ struct CommonDecodableMacroTests {
                             }
                         }
 
-                        static func field(for key: UTF8Span) throws(CodingError.Decoding) -> CircleFields {
+                        static func field(for key: UTF8Span) throws(DeserializationError) -> CircleFields {
                             switch UTF8SpanComparator(key) {
                             case "radius":
                                 .radius
                             default:
-                                throw CodingError.unknownKey(key)
+                                throw DeserializationError.unknownKey(key)
                             }
                         }
 
-                        static func decode(from decoder: inout some CommonStructDecoder & ~Escapable) throws(CodingError.Decoding) -> Shape {
+                        static func deserialize(from deserializer: inout some CommonStructDeserializer & ~Escapable) throws(DeserializationError) -> Shape {
                             var radius: Double?
                             var _field: CircleFields?
-                            try decoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                                _field = try fieldDecoder.decode(CircleFields.self)
-                            } andValue: { valueDecoder throws(CodingError.Decoding) in
+                            try deserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                                _field = try fieldDeserializer.deserialize(CircleFields.self)
+                            } andValue: { valueDeserializer throws(DeserializationError) in
                                 switch _field! {
                                 case .radius:
-                                    radius = try valueDecoder.decode(Double.self)
+                                    radius = try valueDeserializer.deserialize(Double.self)
                                 }
                             }
                             guard let radius else {
-                                throw CodingError.dataCorrupted(debugDescription: "Missing required fields")
+                                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
                             }
                             return .circle(radius: radius)
                         }
@@ -1378,15 +1378,15 @@ struct CommonDecodableMacroTests {
                 }
             }
 
-            extension Shape: CommonDecodable {
-                static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> Shape {
-                    var _codingField: CommonCodingFields?
-                    return try decoder.decodeEnumCase { fieldDecoder throws(CodingError.Decoding) in
-                        _codingField = try fieldDecoder.decode(CommonCodingFields.self)
-                    } associatedValues: { valuesDecoder throws(CodingError.Decoding) in
-                        return switch _codingField! {
+            extension Shape: CommonDeserializable {
+                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Shape {
+                    var _serializationField: CommonFields?
+                    return try deserializer.deserializeEnumCase { fieldDeserializer throws(DeserializationError) in
+                        _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
+                    } associatedValues: { valuesDeserializer throws(DeserializationError) in
+                        return switch _serializationField! {
                         case .circle:
-                            try CommonCodingFields.CircleFields.decode(from: &valuesDecoder)
+                            try CommonFields.CircleFields.deserialize(from: &valuesDeserializer)
                         case .point:
                             .point
                         }
@@ -1394,14 +1394,14 @@ struct CommonDecodableMacroTests {
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
     @Test func enumWithUnlabeledAssociatedValues() {
         AssertMacroExpansion(
             """
-            @CommonDecodable
+            @CommonDeserializable
             enum Wrapper {
                 case single(Int)
                 case pair(String, Int)
@@ -1414,7 +1414,7 @@ struct CommonDecodableMacroTests {
             }
 
             extension Wrapper {
-                enum CommonCodingFields: StaticStringDecodingField {
+                enum CommonFields: StaticStringDeserializationField {
                     case single
                     case pair
 
@@ -1428,18 +1428,18 @@ struct CommonDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> CommonCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> CommonFields {
                         switch UTF8SpanComparator(key) {
                         case "single":
                             .single
                         case "pair":
                             .pair
                         default:
-                            throw CodingError.unknownKey(key)
+                            throw DeserializationError.unknownKey(key)
                         }
                     }
 
-                    enum SingleFields: StaticStringDecodingField {
+                    enum SingleFields: StaticStringDeserializationField {
                         case _0
 
                         @_transparent
@@ -1450,34 +1450,34 @@ struct CommonDecodableMacroTests {
                             }
                         }
 
-                        static func field(for key: UTF8Span) throws(CodingError.Decoding) -> SingleFields {
+                        static func field(for key: UTF8Span) throws(DeserializationError) -> SingleFields {
                             switch UTF8SpanComparator(key) {
                             case "_0":
                                 ._0
                             default:
-                                throw CodingError.unknownKey(key)
+                                throw DeserializationError.unknownKey(key)
                             }
                         }
 
-                        static func decode(from decoder: inout some CommonStructDecoder & ~Escapable) throws(CodingError.Decoding) -> Wrapper {
+                        static func deserialize(from deserializer: inout some CommonStructDeserializer & ~Escapable) throws(DeserializationError) -> Wrapper {
                             var _0: Int?
                             var _field: SingleFields?
-                            try decoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                                _field = try fieldDecoder.decode(SingleFields.self)
-                            } andValue: { valueDecoder throws(CodingError.Decoding) in
+                            try deserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                                _field = try fieldDeserializer.deserialize(SingleFields.self)
+                            } andValue: { valueDeserializer throws(DeserializationError) in
                                 switch _field! {
                                 case ._0:
-                                    _0 = try valueDecoder.decode(Int.self)
+                                    _0 = try valueDeserializer.deserialize(Int.self)
                                 }
                             }
                             guard let _0 else {
-                                throw CodingError.dataCorrupted(debugDescription: "Missing required fields")
+                                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
                             }
                             return .single(_0)
                         }
                     }
 
-                    enum PairFields: StaticStringDecodingField {
+                    enum PairFields: StaticStringDeserializationField {
                         case _0
                         case _1
 
@@ -1491,33 +1491,33 @@ struct CommonDecodableMacroTests {
                             }
                         }
 
-                        static func field(for key: UTF8Span) throws(CodingError.Decoding) -> PairFields {
+                        static func field(for key: UTF8Span) throws(DeserializationError) -> PairFields {
                             switch UTF8SpanComparator(key) {
                             case "_0":
                                 ._0
                             case "_1":
                                 ._1
                             default:
-                                throw CodingError.unknownKey(key)
+                                throw DeserializationError.unknownKey(key)
                             }
                         }
 
-                        static func decode(from decoder: inout some CommonStructDecoder & ~Escapable) throws(CodingError.Decoding) -> Wrapper {
+                        static func deserialize(from deserializer: inout some CommonStructDeserializer & ~Escapable) throws(DeserializationError) -> Wrapper {
                             var _0: String?
                             var _1: Int?
                             var _field: PairFields?
-                            try decoder.decodeEachField { fieldDecoder throws(CodingError.Decoding) in
-                                _field = try fieldDecoder.decode(PairFields.self)
-                            } andValue: { valueDecoder throws(CodingError.Decoding) in
+                            try deserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
+                                _field = try fieldDeserializer.deserialize(PairFields.self)
+                            } andValue: { valueDeserializer throws(DeserializationError) in
                                 switch _field! {
                                 case ._0:
-                                    _0 = try valueDecoder.decode(String.self)
+                                    _0 = try valueDeserializer.deserialize(String.self)
                                 case ._1:
-                                    _1 = try valueDecoder.decode(Int.self)
+                                    _1 = try valueDeserializer.deserialize(Int.self)
                                 }
                             }
                             guard let _0, let _1 else {
-                                throw CodingError.dataCorrupted(debugDescription: "Missing required fields")
+                                throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
                             }
                             return .pair(_0, _1)
                         }
@@ -1525,32 +1525,32 @@ struct CommonDecodableMacroTests {
                 }
             }
 
-            extension Wrapper: CommonDecodable {
-                static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> Wrapper {
-                    var _codingField: CommonCodingFields?
-                    return try decoder.decodeEnumCase { fieldDecoder throws(CodingError.Decoding) in
-                        _codingField = try fieldDecoder.decode(CommonCodingFields.self)
-                    } associatedValues: { valuesDecoder throws(CodingError.Decoding) in
-                        return switch _codingField! {
+            extension Wrapper: CommonDeserializable {
+                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Wrapper {
+                    var _serializationField: CommonFields?
+                    return try deserializer.deserializeEnumCase { fieldDeserializer throws(DeserializationError) in
+                        _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
+                    } associatedValues: { valuesDeserializer throws(DeserializationError) in
+                        return switch _serializationField! {
                         case .single:
-                            try CommonCodingFields.SingleFields.decode(from: &valuesDecoder)
+                            try CommonFields.SingleFields.deserialize(from: &valuesDeserializer)
                         case .pair:
-                            try CommonCodingFields.PairFields.decode(from: &valuesDecoder)
+                            try CommonFields.PairFields.deserialize(from: &valuesDeserializer)
                         }
                     }
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
-    @Test func enumWithCustomCodingKey() {
+    @Test func enumWithCustomSerializedName() {
         AssertMacroExpansion(
             """
-            @CommonDecodable
+            @CommonDeserializable
             enum Status {
-                @CodingKey("in_progress") case inProgress
+                @SerializedName("in_progress") case inProgress
                 case done
             }
             """,
@@ -1561,7 +1561,7 @@ struct CommonDecodableMacroTests {
             }
 
             extension Status {
-                enum CommonCodingFields: StaticStringDecodingField {
+                enum CommonFields: StaticStringDeserializationField {
                     case inProgress
                     case done
 
@@ -1575,26 +1575,26 @@ struct CommonDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> CommonCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> CommonFields {
                         switch UTF8SpanComparator(key) {
                         case "in_progress":
                             .inProgress
                         case "done":
                             .done
                         default:
-                            throw CodingError.unknownKey(key)
+                            throw DeserializationError.unknownKey(key)
                         }
                     }
                 }
             }
 
-            extension Status: CommonDecodable {
-                static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> Status {
-                    var _codingField: CommonCodingFields?
-                    return try decoder.decodeEnumCase { fieldDecoder throws(CodingError.Decoding) in
-                        _codingField = try fieldDecoder.decode(CommonCodingFields.self)
-                    } associatedValues: { valuesDecoder throws(CodingError.Decoding) in
-                        return switch _codingField! {
+            extension Status: CommonDeserializable {
+                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Status {
+                    var _serializationField: CommonFields?
+                    return try deserializer.deserializeEnumCase { fieldDeserializer throws(DeserializationError) in
+                        _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
+                    } associatedValues: { valuesDeserializer throws(DeserializationError) in
+                        return switch _serializationField! {
                         case .inProgress:
                             .inProgress
                         case .done:
@@ -1604,16 +1604,16 @@ struct CommonDecodableMacroTests {
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 
-    @Test func enumWithDecodableAlias() {
+    @Test func enumWithDeserializableAlias() {
         AssertMacroExpansion(
             """
-            @CommonDecodable
+            @CommonDeserializable
             enum Status {
-                @DecodableAlias("in-progress") @CodingKey("in_progress") case inProgress
+                @DeserializationAlias("in-progress") @SerializedName("in_progress") case inProgress
                 case done
             }
             """,
@@ -1624,7 +1624,7 @@ struct CommonDecodableMacroTests {
             }
 
             extension Status {
-                enum CommonCodingFields: StaticStringDecodingField {
+                enum CommonFields: StaticStringDeserializationField {
                     case inProgress
                     case done
 
@@ -1638,7 +1638,7 @@ struct CommonDecodableMacroTests {
                         }
                     }
 
-                    static func field(for key: UTF8Span) throws(CodingError.Decoding) -> CommonCodingFields {
+                    static func field(for key: UTF8Span) throws(DeserializationError) -> CommonFields {
                         switch UTF8SpanComparator(key) {
                         case "in_progress":
                             .inProgress
@@ -1647,19 +1647,19 @@ struct CommonDecodableMacroTests {
                         case "done":
                             .done
                         default:
-                            throw CodingError.unknownKey(key)
+                            throw DeserializationError.unknownKey(key)
                         }
                     }
                 }
             }
 
-            extension Status: CommonDecodable {
-                static func decode(from decoder: inout some CommonDecoder & ~Escapable) throws(CodingError.Decoding) -> Status {
-                    var _codingField: CommonCodingFields?
-                    return try decoder.decodeEnumCase { fieldDecoder throws(CodingError.Decoding) in
-                        _codingField = try fieldDecoder.decode(CommonCodingFields.self)
-                    } associatedValues: { valuesDecoder throws(CodingError.Decoding) in
-                        return switch _codingField! {
+            extension Status: CommonDeserializable {
+                static func deserialize(from deserializer: inout some CommonDeserializer & ~Escapable) throws(DeserializationError) -> Status {
+                    var _serializationField: CommonFields?
+                    return try deserializer.deserializeEnumCase { fieldDeserializer throws(DeserializationError) in
+                        _serializationField = try fieldDeserializer.deserialize(CommonFields.self)
+                    } associatedValues: { valuesDeserializer throws(DeserializationError) in
+                        return switch _serializationField! {
                         case .inProgress:
                             .inProgress
                         case .done:
@@ -1669,14 +1669,14 @@ struct CommonDecodableMacroTests {
                 }
             }
             """,
-            macros: decodableTestMacros
+            macros: deserializableTestMacros
         )
     }
 }
 
-private let decodableTestMacros: [String: Macro.Type] = [
-    "CommonDecodable": CommonDecodableMacro.self,
-    "CodingKey": CodingKeyMacro.self,
-    "CodableDefault": CodableDefaultMacro.self,
-    "DecodableAlias": DecodableAliasMacro.self,
+private let deserializableTestMacros: [String: Macro.Type] = [
+    "CommonDeserializable": CommonDeserializableMacro.self,
+    "SerializedName": SerializedNameMacro.self,
+    "DeserializationDefault": DeserializationDefaultMacro.self,
+    "DeserializationAlias": DeserializationAliasMacro.self,
 ]
