@@ -188,10 +188,6 @@ public struct JSONPrimitiveDeserializer: JSONDeserializerProtocol {
         public func matches(_ field: some DeserializationField) -> Bool {
             return field.matches(self.string)
         }
-        
-        public func matches(_ key: StaticString) -> Bool {
-            return key.description == self.string
-        }
 
     }
     

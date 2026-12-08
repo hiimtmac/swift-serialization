@@ -43,9 +43,6 @@ public protocol CommonFieldDeserializer: ~Escapable {
     
     @inlinable
     func matches(_ field: some DeserializationField) -> Bool
-    
-    @inlinable
-    func matches(_ key: StaticString) -> Bool
 }
 
 public protocol CommonDeserializationVisitor: DeserializationBoolVisitor, DeserializationNumberVisitor, DeserializationStringVisitor, DeserializationBytesVisitor, ~Copyable, ~Escapable {

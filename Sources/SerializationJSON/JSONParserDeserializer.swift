@@ -372,22 +372,6 @@ public struct JSONParserDeserializer: JSONDeserializerProtocol, ~Copyable, ~Esca
                 field.matches(string)
             }
         }
-        
-        // TODO: Only testing this because the above don't appear to inline like I want.
-        @_alwaysEmitIntoClient
-        public func matches(_ key: StaticString) -> Bool {
-            switch string {
-            case .span(let span):
-                return span.span.withUnsafeBufferPointer { buff in
-                    guard key.utf8CodeUnitCount == buff.count else {
-                        return false
-                    }
-                    return memcmp(key.utf8Start, buff.baseAddress!, key.utf8CodeUnitCount) == 0
-                }
-            case .string(let string, _):
-                return key.description == string
-            }
-        }
     }
     
     public struct ArrayDeserializer: JSONArrayDeserializer, ~Copyable, ~Escapable {
