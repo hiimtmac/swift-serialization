@@ -79,7 +79,7 @@ struct StringVisitorTests {
     /// Deserializes a string by handing it to a visitor of type `V`.
     struct Probe<V: ProbeVisitor>: CommonDeserializable where V.DeserializedValue: Copyable & Escapable {
         var value: V.DeserializedValue
-        static func deserialize(from deserializer: inout some (CommonDeserializer & ~Escapable)) throws(DeserializationError) -> Self {
+        static func deserialize(from deserializer: consuming some (CommonDeserializer & ~Copyable & ~Escapable)) throws(DeserializationError) -> Self {
             Self(value: try deserializer.deserializeString(V()))
         }
     }

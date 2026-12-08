@@ -495,7 +495,7 @@ struct RoundTripByBase64Type: Equatable {
 struct JSONNumberDeserializationStrategy: JSONDeserializationStrategy {
     typealias Value = JSONPrimitive.Number
 
-    func deserialize(from deserializer: inout some (JSONDeserializerProtocol & ~Escapable)) throws(DeserializationError) -> JSONPrimitive.Number {
+    func deserialize(from deserializer: consuming some (JSONDeserializerProtocol & ~Copyable & ~Escapable)) throws(DeserializationError) -> JSONPrimitive.Number {
         return try deserializer.deserializeNumber()
     }
 }

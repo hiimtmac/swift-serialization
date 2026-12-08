@@ -58,8 +58,8 @@ struct StructurePathKeyRepresentationTests {
         var keys: [String] = []
         var pathKeys: [String] = []
 
-        static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(
-            from deserializer: inout D
+        static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(
+            from deserializer: consuming D
         ) throws(DeserializationError) -> Self {
             var result = Self()
             try deserializer.deserializeStruct { object throws(DeserializationError) in
@@ -99,8 +99,8 @@ struct StructurePathKeyRepresentationTests {
         struct FieldCapture: JSONDeserializable {
             let path: [PathComponent]
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(
-                from deserializer: inout D
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(
+                from deserializer: consuming D
             ) throws(DeserializationError) -> Self {
                 var path: [PathComponent] = []
                 try deserializer.deserializeStruct { object throws(DeserializationError) in
@@ -126,8 +126,8 @@ struct StructurePathKeyRepresentationTests {
         struct EnumCapture: JSONDeserializable {
             let path: [PathComponent]
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(
-                from deserializer: inout D
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(
+                from deserializer: consuming D
             ) throws(DeserializationError) -> Self {
                 var path: [PathComponent] = []
                 try deserializer.deserializeEnumCase { fieldDeserializer throws(DeserializationError) in
@@ -148,8 +148,8 @@ struct StructurePathKeyRepresentationTests {
     @Test
     func nestedObjectArrayErrorReportsSemanticPathComponents() throws {
         struct NestedFailure: JSONDeserializable {
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(
-                from deserializer: inout D
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(
+                from deserializer: consuming D
             ) throws(DeserializationError) -> Self {
                 try deserializer.deserializeStruct { root throws(DeserializationError) in
                     try root.deserializeEachKeyAndValue { _, valueDeserializer throws(DeserializationError) in
@@ -208,14 +208,13 @@ struct StructurePathKeyRepresentationTests {
                 }
             }
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(
-                from deserializer: inout D
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(
+                from deserializer: consuming D
             ) throws(DeserializationError) -> Self {
                 var path: [PathComponent] = []
                 try deserializer.deserializeStruct { object throws(DeserializationError) in
                     var inOrder = true
-                    try object.deserializeExpectedOrderField(Field.name, inOrder: &inOrder) {
-                        valueDeserializer throws(DeserializationError) in
+                    if let valueDeserializer = try object.expectField(Field.name, inOrder: &inOrder) {
                         path = StructurePathKeyRepresentationTests.pathComponents(of: valueDeserializer.structurePath)
                         _ = try valueDeserializer.deserialize(Int.self)
                     }

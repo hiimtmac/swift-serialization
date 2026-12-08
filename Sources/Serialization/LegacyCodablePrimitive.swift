@@ -104,26 +104,22 @@ internal struct CommonPrimitiveVisitor: CommonDeserializationVisitor {
         return .bytes(span.withUnsafeBytes { [UInt8]($0) })
     }
     
-    func visit(deserializer: inout some CommonStructDeserializer & ~Escapable) throws(DeserializationError) -> LegacyCodablePrimitive {
+    func visit(deserializer: inout some CommonDictionaryDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> LegacyCodablePrimitive {
         var result: [(key: String, value: LegacyCodablePrimitive)] = []
         
-        try deserializer.deserializeEachKeyAndValue { key, valueDeserializer throws(DeserializationError) in
-            let elementVisitor = CommonPrimitiveVisitor()
-            let element = try valueDeserializer.deserializeAny(elementVisitor)
+        while let key = try deserializer.nextKey() {
+            let element = try deserializer.nextValue().deserializeAny(CommonPrimitiveVisitor())
             result.append((key: key, value: element))
-            return false
         }
         
         return .dictionary(result)
     }
     
-    func visit(deserializer: inout some CommonArrayDeserializer & ~Escapable) throws(DeserializationError) -> LegacyCodablePrimitive {
+    func visit(deserializer: inout some CommonArrayDeserializer & ~Copyable & ~Escapable) throws(DeserializationError) -> LegacyCodablePrimitive {
         var result: [LegacyCodablePrimitive] = []
         
-        try deserializer.deserializeEachElement { elementDeserializer throws(DeserializationError) in
-            let elementVisitor = CommonPrimitiveVisitor()
-            let element = try elementDeserializer.deserializeAny(elementVisitor)
-            result.append(element)
+        while let elementDeserializer = try deserializer.nextElement() {
+            result.append(try elementDeserializer.deserializeAny(CommonPrimitiveVisitor()))
         }
         
         return .array(result)

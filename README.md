@@ -102,7 +102,7 @@ struct RGBColor {
 }
 
 extension RGBColor: CommonSerializable {
-    func serialize(to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         func hex(_ value: UInt8) -> String {
             let digits = String(value, radix: 16, uppercase: true)
             return digits.count == 1 ? "0" + digits : digits
@@ -112,7 +112,7 @@ extension RGBColor: CommonSerializable {
 }
 
 extension RGBColor: CommonDeserializable {
-    static func deserialize(from deserializer: inout some (CommonDeserializer & ~Escapable)) throws(DeserializationError) -> RGBColor {
+    static func deserialize(from deserializer: consuming some (CommonDeserializer & ~Copyable & ~Escapable)) throws(DeserializationError) -> RGBColor {
         let string = try deserializer.deserialize(String.self)
         guard string.utf8.count == 7, string.first == "#", let value = UInt32(string.dropFirst(), radix: 16) else {
             throw DeserializationError.dataCorrupted(debugDescription: "Expected a color in #RRGGBB format, found \(string)")
@@ -130,12 +130,12 @@ Swift Serialization includes strategies such as `.losslessStringConversion`, whi
 
 ```swift
 struct SecondsStrategy: CommonSerializationStrategy, CommonDeserializationStrategy {
-    func serialize(_ value: borrowing Duration, to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    func serialize(_ value: borrowing Duration, to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         let parts = value.components
         try serializer.serialize(Double(parts.seconds) + Double(parts.attoseconds) / 1e18)
     }
 
-    func deserialize(from deserializer: inout some (CommonDeserializer & ~Escapable)) throws(DeserializationError) -> Duration {
+    func deserialize(from deserializer: consuming some (CommonDeserializer & ~Copyable & ~Escapable)) throws(DeserializationError) -> Duration {
         .seconds(try deserializer.deserialize(Double.self))
     }
 }

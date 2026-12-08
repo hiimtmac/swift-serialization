@@ -25,7 +25,7 @@ extension JSONPass {
     struct Test1: Codable, JSONSerializable, JSONDeserializable, Equatable {
         let glossary: Glossary
 
-        static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+        static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
             return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                 var glossary: Glossary?
 
@@ -47,7 +47,7 @@ extension JSONPass {
             }
         }
 
-        func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+        func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
             try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                 try objectSerializer.serialize(key: "glossary", value: glossary)
             }
@@ -62,7 +62,7 @@ extension JSONPass {
                 case glossDiv = "GlossDiv"
             }
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var title: String?
                     var glossDiv: GlossDiv?
@@ -90,7 +90,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: CodingKeys.title.stringValue, value: title)
                     try objectSerializer.serialize(key: CodingKeys.glossDiv.stringValue, value: glossDiv)
@@ -107,7 +107,7 @@ extension JSONPass {
                 case glossList = "GlossList"
             }
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var title: String?
                     var glossList: GlossList?
@@ -135,7 +135,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: CodingKeys.title.stringValue, value: title)
                     try objectSerializer.serialize(key: CodingKeys.glossList.stringValue, value: glossList)
@@ -150,7 +150,7 @@ extension JSONPass {
                 case glossEntry = "GlossEntry"
             }
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var glossEntry: GlossEntry?
 
@@ -172,7 +172,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: CodingKeys.glossEntry.stringValue, value: glossEntry)
                 }
@@ -195,7 +195,7 @@ extension JSONPass {
                 case glossSee = "GlossSee"
             }
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var id: String?
                     var sortAs: String?
@@ -239,7 +239,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: CodingKeys.id.stringValue, value: id)
                     try objectSerializer.serialize(key: CodingKeys.sortAs.stringValue, value: sortAs)
@@ -261,7 +261,7 @@ extension JSONPass {
                 case glossSeeAlso = "GlossSeeAlso"
             }
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var para: String?
                     var glossSeeAlso: [String]?
@@ -289,7 +289,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: CodingKeys.para.stringValue, value: para)
                     try objectSerializer.serialize(key: CodingKeys.glossSeeAlso.stringValue, value: glossSeeAlso)
@@ -303,7 +303,7 @@ extension JSONPass {
     struct Test2: Codable, JSONSerializable, JSONDeserializable, Equatable {
         let menu: Menu
 
-        static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+        static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
             return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                 var menu: Menu?
 
@@ -325,7 +325,7 @@ extension JSONPass {
             }
         }
 
-        func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+        func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
             try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                 try objectSerializer.serialize(key: "menu", value: menu)
             }
@@ -335,7 +335,7 @@ extension JSONPass {
             let id, value: String
             let popup: Popup
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var id: String?
                     var value: String?
@@ -369,7 +369,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: "id", value: id)
                     try objectSerializer.serialize(key: "value", value: value)
@@ -381,7 +381,7 @@ extension JSONPass {
         struct Popup: Codable, JSONSerializable, JSONDeserializable, Equatable {
             let menuitem: [Menuitem]
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var menuitem: [Menuitem]?
 
@@ -403,7 +403,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: "menuitem", value: menuitem)
                 }
@@ -413,7 +413,7 @@ extension JSONPass {
         struct Menuitem: Codable, JSONSerializable, JSONDeserializable, Equatable {
             let value, onclick: String
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var value: String?
                     var onclick: String?
@@ -441,7 +441,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: "value", value: value)
                     try objectSerializer.serialize(key: "onclick", value: onclick)
@@ -455,7 +455,7 @@ extension JSONPass {
     struct Test3: Codable, JSONSerializable, JSONDeserializable, Equatable {
         let widget: Widget
 
-        static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+        static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
             return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                 var widget: Widget?
 
@@ -477,7 +477,7 @@ extension JSONPass {
             }
         }
 
-        func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+        func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
             try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                 try objectSerializer.serialize(key: "widget", value: widget)
             }
@@ -489,7 +489,7 @@ extension JSONPass {
             let image: Image
             let text: Text
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var debug: String?
                     var window: Window?
@@ -521,7 +521,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: "debug", value: debug)
                     try objectSerializer.serialize(key: "window", value: window)
@@ -536,7 +536,7 @@ extension JSONPass {
             let hOffset, vOffset: Int
             let alignment: String
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var src: String?
                     var name: String?
@@ -572,7 +572,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: "src", value: src)
                     try objectSerializer.serialize(key: "name", value: name)
@@ -590,7 +590,7 @@ extension JSONPass {
             let hOffset, vOffset: Int
             let alignment, onMouseUp: String
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var data: String?
                     var size: Int?
@@ -638,7 +638,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: "data", value: data)
                     try objectSerializer.serialize(key: "size", value: size)
@@ -656,7 +656,7 @@ extension JSONPass {
             let title, name: String
             let width, height: Int
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var title: String?
                     var name: String?
@@ -688,7 +688,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: "title", value: title)
                     try objectSerializer.serialize(key: "name", value: name)
@@ -708,7 +708,7 @@ extension JSONPass {
             case webApp = "web-app"
         }
 
-        static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+        static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
             return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                 var webApp: WebApp?
 
@@ -730,7 +730,7 @@ extension JSONPass {
             }
         }
 
-        func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+        func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
             try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                 try objectSerializer.serialize(key: CodingKeys.webApp.stringValue, value: webApp)
             }
@@ -747,7 +747,7 @@ extension JSONPass {
                 case taglib
             }
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var servlet: [Servlet]?
                     var servletMapping: ServletMapping?
@@ -775,7 +775,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: CodingKeys.servlet.stringValue, value: servlet)
                     try objectSerializer.serialize(key: CodingKeys.servletMapping.stringValue, value: servletMapping)
@@ -794,7 +794,7 @@ extension JSONPass {
                 case initParam = "init-param"
             }
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var servletName: String?
                     var servletClass: String?
@@ -821,7 +821,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: CodingKeys.servletName.stringValue, value: servletName)
                     try objectSerializer.serialize(key: CodingKeys.servletClass.stringValue, value: servletClass)
@@ -873,7 +873,7 @@ extension JSONPass {
                 case mailHost, mailHostOverride, log, logLocation, logMaxSize, dataLog, dataLogLocation, dataLogMaxSize, removePageCache, removeTemplateCache, fileTransferFolder, lookInContext, adminGroupID, betaServer
             }
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var configGlossaryInstallationAt: String?
                     var configGlossaryAdminEmail: String?
@@ -1113,7 +1113,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     if let configGlossaryInstallationAt = configGlossaryInstallationAt {
                         try objectSerializer.serialize(key: "configGlossaryInstallationAt", value: configGlossaryInstallationAt)
@@ -1291,7 +1291,7 @@ extension JSONPass {
             let cofaxCDS, cofaxEmail, cofaxAdmin, fileServlet: String
             let cofaxTools: String
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var cofaxCDS: String?
                     var cofaxEmail: String?
@@ -1327,7 +1327,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: "cofaxCDS", value: cofaxCDS)
                     try objectSerializer.serialize(key: "cofaxEmail", value: cofaxEmail)
@@ -1346,7 +1346,7 @@ extension JSONPass {
                 case taglibLocation = "taglib-location"
             }
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var taglibURI: String?
                     var taglibLocation: String?
@@ -1370,7 +1370,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: CodingKeys.taglibURI.stringValue, value: taglibURI)
                     try objectSerializer.serialize(key: CodingKeys.taglibLocation.stringValue, value: taglibLocation)
@@ -1388,7 +1388,7 @@ extension JSONPass {
             case image = "Image"
         }
 
-        static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+        static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
             return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                 var image: Image?
 
@@ -1410,7 +1410,7 @@ extension JSONPass {
             }
         }
 
-        func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+        func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
             try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                 try objectSerializer.serialize(key: CodingKeys.image.stringValue, value: image)
             }
@@ -1430,7 +1430,7 @@ extension JSONPass {
                 case ids = "IDs"
             }
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var width: Int?
                     var height: Int?
@@ -1466,7 +1466,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: CodingKeys.width.stringValue, value: width)
                     try objectSerializer.serialize(key: CodingKeys.height.stringValue, value: height)
@@ -1488,7 +1488,7 @@ extension JSONPass {
                 case width = "Width"
             }
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var url: String?
                     var height: Int?
@@ -1516,7 +1516,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: CodingKeys.url.stringValue, value: url)
                     try objectSerializer.serialize(key: CodingKeys.height.stringValue, value: height)
@@ -1547,7 +1547,7 @@ extension JSONPass {
             case country = "Country"
         }
 
-        static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+        static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
             return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                 var precision: String?
                 var latitude: Double?
@@ -1595,7 +1595,7 @@ extension JSONPass {
             }
         }
 
-        func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+        func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
             try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                 try objectSerializer.serialize(key: CodingKeys.precision.stringValue, value: precision)
                 try objectSerializer.serialize(key: CodingKeys.latitude.stringValue, value: latitude)
@@ -1627,7 +1627,7 @@ extension JSONPass {
     struct Test7: Codable, JSONSerializable, JSONDeserializable, Equatable {
         let menu: Menu
 
-        static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+        static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
             return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                 var menu: Menu?
 
@@ -1649,7 +1649,7 @@ extension JSONPass {
             }
         }
 
-        func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+        func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
             try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                 try objectSerializer.serialize(key: "menu", value: menu)
             }
@@ -1659,7 +1659,7 @@ extension JSONPass {
             let header: String
             let items: [Item]
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var header: String?
                     var items: [Item]?
@@ -1683,7 +1683,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: "header", value: header)
                     try objectSerializer.serialize(key: "items", value: items)
@@ -1695,7 +1695,7 @@ extension JSONPass {
             let id: String
             let label: String?
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var id: String?
                     var label: String?
@@ -1718,7 +1718,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: "id", value: id)
                     if let label = label {
@@ -1797,7 +1797,7 @@ extension JSONPass {
             try container.encode(objects[19] as! String)
         }
 
-        static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+        static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
             return try deserializer.deserializeArray { arrayDeserializer throws(DeserializationError) in
                 var deserializedObjects = [AnyHashable]()
 
@@ -1809,7 +1809,7 @@ extension JSONPass {
                 deserializedObjects.append(try arrayDeserializer.deserializeRequiredNext(Bool.self))
                 deserializedObjects.append(try arrayDeserializer.deserializeRequiredNext(Bool.self))
                 
-                try arrayDeserializer.deserializeRequiredNext { elementDeserializer throws(DeserializationError) in
+                try arrayDeserializer.deserializeRequiredNext { (elementDeserializer: consuming _) throws(DeserializationError) in
                     if try elementDeserializer.deserializeNil() {
                         deserializedObjects.append("<null>")
                     }
@@ -1833,7 +1833,7 @@ extension JSONPass {
             }
         }
 
-        func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+        func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
             try serializer.serializeArray { sequenceSerializer throws(SerializationError) in
                 try sequenceSerializer.serialize(objects[ 0] as! String)
                 try sequenceSerializer.serialize(objects[ 1] as! [String:[String]])
@@ -1927,7 +1927,7 @@ extension JSONPass {
                 case escapedKey = "/\\\"\u{CAFE}\u{BABE}\u{AB98}\u{FCDE}\u{bcda}\u{ef4A}\u{08}\u{0C}\n\r\t`1~!@#$%^&*()_+-=[]{}|;:',./<>?"
             }
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var integer: UInt64?
                     var real: Double?
@@ -2103,7 +2103,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: CodingKeys.integer.stringValue, value: integer)
                     try objectSerializer.serialize(key: CodingKeys.real.stringValue, value: real)
@@ -2152,7 +2152,7 @@ extension JSONPass {
     struct Test12: Codable, JSONSerializable, JSONDeserializable, Equatable {
         let query: Query
 
-        static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+        static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
             return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                 var query: Query?
 
@@ -2174,7 +2174,7 @@ extension JSONPass {
             }
         }
 
-        func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+        func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
             try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                 try objectSerializer.serialize(key: "query", value: query)
             }
@@ -2183,7 +2183,7 @@ extension JSONPass {
         struct Query: Codable, JSONSerializable, JSONDeserializable, Equatable {
             let pages: Pages
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var pages: Pages?
 
@@ -2205,7 +2205,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: "pages", value: pages)
                 }
@@ -2219,7 +2219,7 @@ extension JSONPass {
                 case the80348 = "80348"
             }
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var the80348: The80348?
 
@@ -2241,7 +2241,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: CodingKeys.the80348.stringValue, value: the80348)
                 }
@@ -2253,7 +2253,7 @@ extension JSONPass {
             let title: String
             let langlinks: [Langlink]
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var pageid: Int?
                     var ns: Int?
@@ -2285,7 +2285,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: "pageid", value: pageid)
                     try objectSerializer.serialize(key: "ns", value: ns)
@@ -2303,7 +2303,7 @@ extension JSONPass {
                 case asterisk = "*"
             }
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var lang: String?
                     var asterisk: String?
@@ -2327,7 +2327,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: CodingKeys.lang.stringValue, value: lang)
                     try objectSerializer.serialize(key: CodingKeys.asterisk.stringValue, value: asterisk)
@@ -2361,7 +2361,7 @@ extension JSONPass {
             case errors, gid, id, mpid, name, properties, state, type, version
         }
 
-        static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+        static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
             return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                 var attached: Bool?
                 var klass: String?
@@ -2421,7 +2421,7 @@ extension JSONPass {
             }
         }
 
-        func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+        func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
             try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                 try objectSerializer.serialize(key: CodingKeys.attached.stringValue, value: attached)
                 try objectSerializer.serialize(key: CodingKeys.klass.stringValue, value: klass)
@@ -2450,7 +2450,7 @@ extension JSONPass {
                 case inc, machine, new, time, timeSecond
             }
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var klass: String?
                     var inc: Int?
@@ -2490,7 +2490,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: CodingKeys.klass.stringValue, value: klass)
                     try objectSerializer.serialize(key: CodingKeys.inc.stringValue, value: inc)
@@ -2524,7 +2524,7 @@ extension JSONPass {
                 self.eventData = eventData
             }
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var mpid: String?
                     var type: String?
@@ -2570,7 +2570,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: "mpid", value: mpid)
                     try objectSerializer.serialize(key: "type", value: type)
@@ -2614,7 +2614,7 @@ extension JSONPass {
                 case gid, mpid, name, type, version
             }
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var id: ID?
                     var gid: Int?
@@ -2654,7 +2654,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: CodingKeys.id.stringValue, value: id)
                     try objectSerializer.serialize(key: CodingKeys.gid.stringValue, value: gid)
@@ -2686,7 +2686,7 @@ extension JSONPass {
                 case errors, eventData, gatewayTimestamp, gid, id, mpid, properties, type, version
             }
 
-            static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+            static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
                 return try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
                     var apiTimestamp: String?
                     var attached: Bool?
@@ -2749,7 +2749,7 @@ extension JSONPass {
                 }
             }
 
-            func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+            func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
                 try serializer.serializeDictionary { objectSerializer throws(SerializationError) in
                     try objectSerializer.serialize(key: CodingKeys.apiTimestamp.stringValue, value: apiTimestamp)
                     try objectSerializer.serialize(key: CodingKeys.attached.stringValue, value: attached)

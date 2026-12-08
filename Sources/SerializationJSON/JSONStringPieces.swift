@@ -85,9 +85,9 @@ extension JSONParserDeserializer {
 
         /// `state` must be at the first backslash of a string whose content began at `start`.
         @_lifetime(copy incomingState)
-        init(state incomingState: ParserState, start: Int) {
+        init(state incomingState: consuming ParserState, start: Int) {
             state = incomingState
-            let firstEscape = incomingState.reader.readOffset
+            let firstEscape = state.reader.readOffset
             pendingRun = firstEscape > start ? start ..< firstEscape : nil
         }
 

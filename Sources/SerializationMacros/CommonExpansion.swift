@@ -27,8 +27,8 @@ struct CommonSerializationExpansion: SerializationExpansion {
     let deserializableFieldProtocolName = "StaticStringDeserializationField"
     let combinedFieldProtocolName = "StaticStringSerializationField, StaticStringDeserializationField"
 
-    let deserializerType = "some CommonDeserializer & ~Escapable"
-    let structDeserializerType = "some CommonStructDeserializer & ~Escapable"
+    let deserializerType = "some CommonDeserializer & ~Copyable & ~Escapable"
+    let structDeserializerType = "some CommonStructDeserializer & ~Copyable & ~Escapable"
 
     let serializerType = "some CommonSerializer & ~Copyable & ~Escapable"
 

@@ -15,7 +15,7 @@
 extension String: CommonDeserializable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    public static func deserialize<D: CommonDeserializer & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    public static func deserialize<D: CommonDeserializer & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         return try deserializer.deserialize(Self.self)
     }
 }
@@ -23,7 +23,7 @@ extension String: CommonDeserializable {
 extension Int: CommonDeserializable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    public static func deserialize<D: CommonDeserializer & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    public static func deserialize<D: CommonDeserializer & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         return try deserializer.deserialize(Self.self)
     }
 }
@@ -31,7 +31,7 @@ extension Int: CommonDeserializable {
 extension Int8: CommonDeserializable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    public static func deserialize<D: CommonDeserializer & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    public static func deserialize<D: CommonDeserializer & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         return try deserializer.deserialize(Self.self)
     }
 }
@@ -39,7 +39,7 @@ extension Int8: CommonDeserializable {
 extension Int16: CommonDeserializable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    public static func deserialize<D: CommonDeserializer & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    public static func deserialize<D: CommonDeserializer & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         return try deserializer.deserialize(Self.self)
     }
 }
@@ -47,7 +47,7 @@ extension Int16: CommonDeserializable {
 extension Int32: CommonDeserializable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    public static func deserialize<D: CommonDeserializer & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    public static func deserialize<D: CommonDeserializer & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         return try deserializer.deserialize(Self.self)
     }
 }
@@ -55,7 +55,7 @@ extension Int32: CommonDeserializable {
 extension Int64: CommonDeserializable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    public static func deserialize<D: CommonDeserializer & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    public static func deserialize<D: CommonDeserializer & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         return try deserializer.deserialize(Self.self)
     }
 }
@@ -63,7 +63,7 @@ extension Int64: CommonDeserializable {
 extension Int128: CommonDeserializable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    public static func deserialize<D: CommonDeserializer & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    public static func deserialize<D: CommonDeserializer & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         return try deserializer.deserialize(Self.self)
     }
 }
@@ -71,7 +71,7 @@ extension Int128: CommonDeserializable {
 extension UInt: CommonDeserializable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    public static func deserialize<D: CommonDeserializer & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    public static func deserialize<D: CommonDeserializer & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         return try deserializer.deserialize(Self.self)
     }
 }
@@ -79,7 +79,7 @@ extension UInt: CommonDeserializable {
 extension UInt8: CommonDeserializable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    public static func deserialize<D: CommonDeserializer & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    public static func deserialize<D: CommonDeserializer & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         return try deserializer.deserialize(Self.self)
     }
 }
@@ -87,7 +87,7 @@ extension UInt8: CommonDeserializable {
 extension UInt16: CommonDeserializable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    public static func deserialize<D: CommonDeserializer & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    public static func deserialize<D: CommonDeserializer & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         return try deserializer.deserialize(Self.self)
     }
 }
@@ -95,7 +95,7 @@ extension UInt16: CommonDeserializable {
 extension UInt32: CommonDeserializable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    public static func deserialize<D: CommonDeserializer & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    public static func deserialize<D: CommonDeserializer & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         return try deserializer.deserialize(Self.self)
     }
 }
@@ -103,7 +103,7 @@ extension UInt32: CommonDeserializable {
 extension UInt64: CommonDeserializable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    public static func deserialize<D: CommonDeserializer & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    public static func deserialize<D: CommonDeserializer & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         return try deserializer.deserialize(Self.self)
     }
 }
@@ -111,7 +111,7 @@ extension UInt64: CommonDeserializable {
 extension UInt128: CommonDeserializable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    public static func deserialize<D: CommonDeserializer & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    public static func deserialize<D: CommonDeserializer & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         return try deserializer.deserialize(Self.self)
     }
 }
@@ -119,7 +119,7 @@ extension UInt128: CommonDeserializable {
 extension Float: CommonDeserializable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    public static func deserialize<D: CommonDeserializer & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    public static func deserialize<D: CommonDeserializer & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         return try deserializer.deserialize(Self.self)
     }
 }
@@ -128,7 +128,7 @@ extension Float: CommonDeserializable {
 extension Float16: CommonDeserializable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    public static func deserialize<D: CommonDeserializer & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    public static func deserialize<D: CommonDeserializer & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         return try deserializer.deserialize(Self.self)
     }
 }
@@ -137,7 +137,7 @@ extension Float16: CommonDeserializable {
 extension Double: CommonDeserializable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    public static func deserialize<D: CommonDeserializer & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    public static func deserialize<D: CommonDeserializer & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         return try deserializer.deserialize(Self.self)
     }
 }
@@ -145,7 +145,7 @@ extension Double: CommonDeserializable {
 extension Bool: CommonDeserializable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    public static func deserialize<D: CommonDeserializer & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    public static func deserialize<D: CommonDeserializer & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         return try deserializer.deserialize(Self.self)
     }
 }
@@ -153,49 +153,45 @@ extension Bool: CommonDeserializable {
 extension Optional: CommonDeserializable where Wrapped: CommonDeserializable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    public static func deserialize<D: CommonDeserializer & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
-        var result: Self = nil
-        try deserializer.deserializeOptional { valueDeserializer throws(DeserializationError) in
-            result = try valueDeserializer.deserialize(Wrapped.self)
-        }
-        return result
+    public static func deserialize<D: CommonDeserializer & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
+        var deserializer = deserializer
+        if try deserializer.deserializeNil() { return nil }
+        return try deserializer.deserialize(Wrapped.self)
     }
 }
 
 extension Array: CommonDeserializable where Element: CommonDeserializable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    public static func deserialize(from deserializer: inout some (CommonDeserializer & ~Escapable)) throws(DeserializationError) -> Self {
-        try deserializer.deserializeArray { arrayDeserializer throws(DeserializationError) in
-            var result = [Element]()
-            if let hint = arrayDeserializer.capacityHint {
-                result.reserveCapacity(hint)
-            }
-            try arrayDeserializer.deserializeEachElement { elementDeserializer throws(DeserializationError) in
-                result.append(try elementDeserializer.deserialize(Element.self))
-            }
-            return result
+    public static func deserialize(from deserializer: consuming some (CommonDeserializer & ~Copyable & ~Escapable)) throws(DeserializationError) -> Self {
+        var arrayDeserializer = try deserializer.beginArray()
+        var result = [Element]()
+        if let hint = arrayDeserializer.capacityHint {
+            result.reserveCapacity(hint)
         }
+        while let elementDeserializer = try arrayDeserializer.nextElement() {
+            result.append(try elementDeserializer.deserialize(Element.self))
+        }
+        try arrayDeserializer.finish()
+        return result
     }
 }
 
 extension Dictionary: CommonDeserializable where Key: StructureKeyRepresentable, Value: CommonDeserializable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    public static func deserialize(from deserializer: inout some (CommonDeserializer & ~Escapable)) throws(DeserializationError) -> Self {
-        try deserializer.deserializeDictionary { dictDeserializer throws(DeserializationError) in
-            var result = [Key: Value]()
-            if let hint = dictDeserializer.capacityHint {
-                result.reserveCapacity(hint)
-            }
-            var key: Key? = nil
-            try dictDeserializer.deserializeEachKey { keyDeserializer throws(DeserializationError) in
-                key = try keyDeserializer.deserializeString(Key.serializationStringKeyVisitor)
-            } andValue: { valueDeserializer throws(DeserializationError) in
-                result[key!] = try valueDeserializer.deserialize(Value.self)
-            }
-            return result
+    public static func deserialize(from deserializer: consuming some (CommonDeserializer & ~Copyable & ~Escapable)) throws(DeserializationError) -> Self {
+        var dictDeserializer = try deserializer.beginDictionary()
+        var result = [Key: Value]()
+        if let hint = dictDeserializer.capacityHint {
+            result.reserveCapacity(hint)
         }
+        while let keyDeserializer = try dictDeserializer.nextKeyDeserializer() {
+            let key = try keyDeserializer.deserializeString(Key.serializationStringKeyVisitor)
+            result[key] = try dictDeserializer.nextValue().deserialize(Value.self)
+        }
+        try dictDeserializer.finish()
+        return result
     }
 }
 
@@ -204,7 +200,7 @@ extension Dictionary: CommonDeserializable where Key: StructureKeyRepresentable,
 extension RawRepresentable where Self: CommonDeserializable, RawValue: CommonDeserializable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    public static func deserialize<D: CommonDeserializer & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    public static func deserialize<D: CommonDeserializer & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         let rawValue = try deserializer.deserialize(RawValue.self)
         guard let result = Self(rawValue: rawValue) else {
             throw DeserializationError.dataCorrupted(debugDescription: "Invalid raw value \(rawValue) for type \(Self.self)")
@@ -218,49 +214,50 @@ extension RawRepresentable where Self: CommonDeserializable, RawValue: CommonDes
 extension InlineArray: CommonDeserializable where Element: CommonDeserializable & ~Copyable {
     @inline(__always)
     @_alwaysEmitIntoClient
-    public static func deserialize(from deserializer: inout some (CommonDeserializer & ~Escapable)) throws(DeserializationError) -> InlineArray<count, Element> {
-        try .init(initializingWith: { outputSpan throws(DeserializationError) in
-            try deserializer.deserializeArray { arrayDeserializer throws(DeserializationError) in
-                var total = 0
-                try arrayDeserializer.deserializeEachElement { elementDeserializer throws(DeserializationError) in
-                    total &+= 1
-                    // TODO: Error.
-                    guard total <= Self.count else { throw DeserializationError.dataCorrupted() }
-                    let element = try elementDeserializer.deserialize(Element.self)
-                    outputSpan.append(element)
-                }
+    public static func deserialize(from deserializer: consuming some (CommonDeserializer & ~Copyable & ~Escapable)) throws(DeserializationError) -> InlineArray<count, Element> {
+        var arrayDeserializer = try deserializer.beginArray()
+        let result = try InlineArray<count, Element>(initializingWith: { outputSpan throws(DeserializationError) in
+            var total = 0
+            while let elementDeserializer = try arrayDeserializer.nextElement() {
+                total &+= 1
                 // TODO: Error.
-                guard total == Self.count else {
-                    throw DeserializationError.dataCorrupted()
-                }
+                guard total <= Self.count else { throw DeserializationError.dataCorrupted() }
+                let element = try elementDeserializer.deserialize(Element.self)
+                outputSpan.append(element)
+            }
+            guard total == Self.count else {
+                // TODO: Error.
+                throw DeserializationError.dataCorrupted()
             }
         })
+        try arrayDeserializer.finish()
+        return result
     }
 }
 
 extension Range: CommonDeserializable where Bound: CommonDeserializable {
-    public static func deserialize(from deserializer: inout some (CommonDeserializer & ~Escapable)) throws(DeserializationError) -> Range {
-        try deserializer.deserializeArray { arrayDeserializer throws(DeserializationError) in
-            // TODO: Deal with nils
-            let lowerBound = try arrayDeserializer.deserializeNext(Bound.self)!
-            let upperBound = try arrayDeserializer.deserializeNext(Bound.self)!
-            
-            guard lowerBound <= upperBound else {
-                throw DeserializationError.dataCorrupted(
-                  debugDescription: "Cannot initialize \(Range.self) with a lowerBound (\(lowerBound)) greater than upperBound (\(upperBound))"
-                )
-            }
-            return self.init(uncheckedBounds: (lower: lowerBound, upper: upperBound))
+    public static func deserialize(from deserializer: consuming some (CommonDeserializer & ~Copyable & ~Escapable)) throws(DeserializationError) -> Range {
+        var arrayDeserializer = try deserializer.beginArray()
+        // TODO: Deal with nils
+        let lowerBound = try arrayDeserializer.deserializeNext(Bound.self)!
+        let upperBound = try arrayDeserializer.deserializeNext(Bound.self)!
+        try arrayDeserializer.finish()
+        
+        guard lowerBound <= upperBound else {
+            throw DeserializationError.dataCorrupted(
+              debugDescription: "Cannot initialize \(Range.self) with a lowerBound (\(lowerBound)) greater than upperBound (\(upperBound))"
+            )
         }
+        return self.init(uncheckedBounds: (lower: lowerBound, upper: upperBound))
     }
 }
 
 extension PartialRangeUpTo: CommonDeserializable where Bound: CommonDeserializable {
-    public static func deserialize(from deserializer: inout some (CommonDeserializer & ~Escapable)) throws(DeserializationError) -> PartialRangeUpTo {
-        try deserializer.deserializeArray { arrayDeserializer throws(DeserializationError) in
-            // TODO: Deal with nils
-            let upperBound = try arrayDeserializer.deserializeNext(Bound.self)!
-            return .init(upperBound)
-        }
+    public static func deserialize(from deserializer: consuming some (CommonDeserializer & ~Copyable & ~Escapable)) throws(DeserializationError) -> PartialRangeUpTo {
+        var arrayDeserializer = try deserializer.beginArray()
+        // TODO: Deal with nils
+        let upperBound = try arrayDeserializer.deserializeNext(Bound.self)!
+        try arrayDeserializer.finish()
+        return .init(upperBound)
     }
 }

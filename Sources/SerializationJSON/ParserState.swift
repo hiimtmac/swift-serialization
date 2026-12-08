@@ -34,34 +34,66 @@ internal import BasicContainers
 
 extension JSONParserDeserializer {
     
+    /// How far a deserialize has got: the read position, the container depth and the innermost container's path node.
+    ///
+    /// The top-level deserialize call owns the only one, and every `ParserState` copy points to it, so a consumed deserializer
+    /// needs no write-back. Despite where it appears in the code, this is not just a position in the input.
     @usableFromInline
-    internal struct ParserState: ~Escapable {
+    internal struct ParserProgress {
+        var readOffset: Int
+        var depth: Int
+        var currentTopStructurePathNode: UnsafeMutablePointer<StructurePathNode>
+        // These don't change while deserialization. They live here to keep the copies of the reader small.
+        var utf8Validated: Bool
+        var options: JSONDeserializer.Options
+    }
+    
+    @usableFromInline
+    internal struct ParserState: ~Copyable, ~Escapable {
         @usableFromInline
         var reader: DocumentReader
 
         @usableFromInline
-        var depth: Int = 0
+        var depth: Int {
+            get { reader.progress.value.depth }
+            set { reader.progress.value.depth = newValue }
+        }
         
         @usableFromInline
-        let options: _Borrow<JSONDeserializer.Options>
+        var options: JSONDeserializer.Options {
+            reader.progress.value.options
+        }
         
         @usableFromInline
-        var currentTopStructurePathNode: UnsafeMutablePointer<StructurePathNode>
-        
-        @inlinable
-        @_lifetime(copy span, copy options)
-        init(unvalidatedUTF8Span span: RawSpan, options: _Borrow<JSONDeserializer.Options>, topStructurePathNode: UnsafeMutablePointer<StructurePathNode>) {
-            self.reader = .init(bytes: span)
-            self.options = options
-            self.currentTopStructurePathNode = topStructurePathNode
+        var currentTopStructurePathNode: UnsafeMutablePointer<StructurePathNode> {
+            get { reader.progress.value.currentTopStructurePathNode }
+            set { reader.progress.value.currentTopStructurePathNode = newValue }
         }
         
         @inlinable
-        @_lifetime(copy utf8, copy options)
-        init(utf8: UTF8Span, options: _Borrow<JSONDeserializer.Options>, topStructurePathNode: UnsafeMutablePointer<StructurePathNode>) {
-            self.reader = .init(utf8: utf8)
-            self.options = options
-            self.currentTopStructurePathNode = topStructurePathNode
+        @_lifetime(copy span, copy progress)
+        init(unvalidatedUTF8Span span: RawSpan, progress: consuming MutableRef<ParserProgress>) {
+            self.reader = .init(bytes: span, progress: progress)
+        }
+        
+        @inlinable
+        @_lifetime(copy utf8, copy progress)
+        init(utf8: UTF8Span, progress: consuming MutableRef<ParserProgress>) {
+            self.reader = .init(utf8: utf8, progress: progress)
+        }
+        
+        /// A state that continues from `other`, which can't be used until this one is gone.
+        @inlinable
+        @_lifetime(&other)
+        init(reborrowing other: inout ParserState) {
+            self.reader = .init(reborrowing: &other.reader)
+        }
+        
+        /// A state that continues from this one, which can't be used until the new one is gone.
+        @inlinable
+        @_lifetime(&self)
+        mutating func reborrowed() -> ParserState {
+            ParserState(reborrowing: &self)
         }
         
         @usableFromInline
@@ -69,15 +101,6 @@ extension JSONParserDeserializer {
             self.currentTopStructurePathNode.pointee.path
         }
 
-        @usableFromInline
-        @inline(__always)
-        @_lifetime(self: copy self)
-        mutating func copyRelevantState(from state: ParserState) {
-            self.reader.readOffset = state.reader.readOffset
-            self.currentTopStructurePathNode = state.currentTopStructurePathNode
-            self.depth = state.depth
-        }
-        
         @inlinable
         @_lifetime(self: copy self)
         mutating func skipString() throws(JSONError) {
@@ -143,11 +166,8 @@ extension JSONParserDeserializer {
                 
                 switch char {
                 case ._quote:
-                    let policy = self.options[].nonConformingFloatDeserializationStrategy
-                    var deserializer = JSONParserDeserializer(state: self)
-                    let result = try deserializer.deserializeString(FloatingPointNonConformingStringValueVisitor<T>(policy: policy)) ^^ .deserializationError
-                    self.copyRelevantState(from: deserializer.state)
-                    return result
+                    let policy = self.options.nonConformingFloatDeserializationStrategy
+                    return try JSONParserDeserializer(state: self.reborrowed()).deserializeString(FloatingPointNonConformingStringValueVisitor<T>(policy: policy)) ^^ .deserializationError
                 case ._minus, _asciiNumbers:
                     return try reader.parseFloatingPoint(as: t) ^^ .jsonError
                 default:
@@ -258,41 +278,13 @@ extension JSONParserDeserializer {
                 case ._quote:
                     try skipString() ^^ .jsonError
                 case ._openbrace:
-                    var dictionaryNode: InlineArray = [
-                        JSONParserDeserializer.StructurePathNode.newDictionaryNode(withParent: self.currentTopStructurePathNode)
-                    ]
-                    var nodeSpan = dictionaryNode.mutableSpan
-                    self.currentTopStructurePathNode = nodeSpan.withUnsafeMutableBufferPointer {
-                        $0.baseAddress!
-                    }
-                    defer {
-                        withExtendedLifetime(nodeSpan) {
-                            self.currentTopStructurePathNode.unwindToParent()
-                        }
-                    }
-                    var deserializer: JSONParserDeserializer.StructDeserializer
-                    do throws(JSONError) { deserializer = try JSONParserDeserializer.StructDeserializer(parserState: self, midContainer: false) } catch { throw .json(error) }
+                    var deserializer = try JSONParserDeserializer.StructDeserializer(parserState: self.reborrowed(), midContainer: false) ^^ .jsonError
                     _ = try BlackHoleVisitor().visit(deserializer: &deserializer) ^^ .deserializationError
-                    try deserializer._finish() ^^ .deserializationError
-                    self = deserializer.parserState
+                    try deserializer.finishAndLiftError()
                 case ._openbracket:
-                    var arrayNode: InlineArray = [
-                        JSONParserDeserializer.StructurePathNode.newArrayNode(withParent: self.currentTopStructurePathNode)
-                    ]
-                    var nodeSpan = arrayNode.mutableSpan
-                    self.currentTopStructurePathNode = nodeSpan.withUnsafeMutableBufferPointer {
-                        $0.baseAddress!
-                    }
-                    defer {
-                        withExtendedLifetime(nodeSpan) {
-                            self.currentTopStructurePathNode.unwindToParent()
-                        }
-                    }
-                    var deserializer: JSONParserDeserializer.ArrayDeserializer
-                    do throws(JSONError) { deserializer = try JSONParserDeserializer.ArrayDeserializer(parserState: self, midContainer: false) } catch { throw .json(error) }
+                    var deserializer = try JSONParserDeserializer.ArrayDeserializer(parserState: self.reborrowed(), midContainer: false) ^^ .jsonError
                     _ = try BlackHoleVisitor().visit(deserializer: &deserializer) ^^ .deserializationError
-                    try deserializer._finish() ^^ .deserializationError
-                    self = deserializer.innerParser.state
+                    try deserializer.finishAndLiftError()
                 case UInt8(ascii: "f"), UInt8(ascii: "t"):
                     _ = try reader.readBool() ^^ .jsonError
                 case UInt8(ascii: "n"):
@@ -315,16 +307,24 @@ extension JSONParserDeserializer {
         }
 
         @frozen
-        public struct DocumentReader: ~Escapable {
+        public struct DocumentReader: ~Copyable, ~Escapable {
 
             @usableFromInline
             let bytes: RawSpan
             
             @usableFromInline
-            let utf8Validated: Bool
+            var utf8Validated: Bool {
+                @inline(__always) get { progress.value.utf8Validated }
+            }
 
             @usableFromInline
-            internal var readOffset : Int
+            var progress: MutableRef<ParserProgress>
+            
+            @usableFromInline
+            internal var readOffset : Int {
+                @inline(__always) get { progress.value.readOffset }
+                @inline(__always) set { progress.value.readOffset = newValue }
+            }
 
             @inlinable
             var endOffset: Int {
@@ -362,19 +362,37 @@ extension JSONParserDeserializer {
             }
 
             @inlinable
-            @_lifetime(copy bytes)
-            init(bytes: RawSpan) {
+            @_lifetime(copy bytes, copy progress)
+            init(bytes: RawSpan, progress: consuming MutableRef<ParserProgress>) {
                 self.bytes = bytes
-                self.readOffset = 0
-                self.utf8Validated = false
+                self.progress = progress
             }
             
             @inlinable
-            @_lifetime(copy utf8)
-            init(utf8: UTF8Span) {
+            @_lifetime(copy utf8, copy progress)
+            init(utf8: UTF8Span, progress: consuming MutableRef<ParserProgress>) {
                 self.bytes = utf8.span.bytes
-                self.readOffset = 0
-                self.utf8Validated = true
+                self.progress = progress
+            }
+            
+            @inlinable
+            @_lifetime(&other)
+            init(reborrowing other: inout DocumentReader) {
+                self.bytes = other.bytes
+                self.progress = MutableRef(&other.progress.value)
+            }
+
+            /// Calls `body` with a reader over `bytes` that has its own `ParserProgress`, and returns the result.
+            ///
+            /// Use this to parse a value outside of a deserialize, where there is no shared `ParserProgress`.
+            @inline(__always)
+            static func withStandalone<T, E: Error>(bytes: RawSpan, _ body: (inout DocumentReader) throws(E) -> T) throws(E) -> T {
+                var node = StructurePathNode.root
+                return try withUnsafeMutablePointer(to: &node) { (node: UnsafeMutablePointer<StructurePathNode>) throws(E) -> T in
+                    var progress = ParserProgress(readOffset: 0, depth: 0, currentTopStructurePathNode: node, utf8Validated: false, options: JSONDeserializer.Options())
+                    var reader = DocumentReader(bytes: bytes, progress: MutableRef(&progress))
+                    return try body(&reader)
+                }
             }
 
             @inlinable
@@ -932,11 +950,12 @@ extension JSONParserDeserializer {
                 case string(String, UTF8Span)
                 case span(UTF8Span)
                 
-                var buffer: UnsafeRawBufferPointer {
-                    switch self {
-                    case .string(_, let span), .span(let span):
-                        span.span.bytes.withUnsafeBytes {
-                            $0
+                var bytes: RawSpan {
+                    @_lifetime(copy self)
+                    get {
+                        switch self {
+                        case .string(_, let span), .span(let span):
+                            span.span.bytes
                         }
                     }
                 }
@@ -1731,13 +1750,25 @@ extension JSONParserDeserializer.ParserState {
     }
     
     @usableFromInline
-    func deserializationError(expectedTypeDescription: String) -> DeserializationError {
-        var deserializer = JSONParserDeserializer(state: self)
+    mutating func deserializationError(expectedTypeDescription: String) -> DeserializationError {
+        // Look at the value without moving the shared reader.
+        let savedOffset = reader.readOffset
+        defer { reader.readOffset = savedOffset }
         do {
-            let primitive = try deserializer.deserializeJSONPrimitive()
+            let primitive = try JSONParserDeserializer(state: self.reborrowed()).deserializeJSONPrimitive()
             return DeserializationError.typeMismatch(expectedTypeDescription: expectedTypeDescription, actualValueDescription: typeDescription(primitive: primitive), at: self.structurePath)
         } catch {
             return error
         }
+    }
+}
+
+extension RawSpan {
+    /// The bytes as a plain buffer with no lifetime tracking.
+    ///
+    /// The caller must keep the storage the span views alive for as long as the buffer is used.
+    @inline(__always)
+    var unsafeBuffer: UnsafeRawBufferPointer {
+        withUnsafeBytes { $0 }
     }
 }

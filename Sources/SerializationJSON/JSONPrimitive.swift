@@ -34,24 +34,24 @@ public enum JSONPrimitive {
             get throws(JSONError) {
                 // TODO: We probably need to convert these errors to something else because it will present information like SourceLocation. What even is the type of the error?
                 let span = string.utf8Span.span.bytes
-                var reader = JSONParserDeserializer.ParserState.DocumentReader(bytes: span)
-                
-                // TODO: Copied from ParserState. Creating one requires faking more than we really need to.
-                // TODO: TEST NEGATIVE FLOATS HERE. I think `parseInteger` consumes the `-` and doesn't restore it on returning .retryAsFloatingPoint
-                switch try reader.parseInteger(as: T.self) {
-                case .pureInteger(let integer):
-                    return integer
-                case .retryAsFloatingPoint:
-                    // TODO: Slowpath? Lots of inlined code here.
-                    let double = try reader.parseFloatingPoint(as: Double.self)
-                    guard let integer = T(exactly: double) else {
+                return try JSONParserDeserializer.ParserState.DocumentReader.withStandalone(bytes: span) { (reader: inout JSONParserDeserializer.ParserState.DocumentReader) throws(JSONError) -> T in
+                    // TODO: Copied from ParserState. Creating one requires faking more than we really need to.
+                    // TODO: TEST NEGATIVE FLOATS HERE. I think `parseInteger` consumes the `-` and doesn't restore it on returning .retryAsFloatingPoint
+                    switch try reader.parseInteger(as: T.self) {
+                    case .pureInteger(let integer):
+                        return integer
+                    case .retryAsFloatingPoint:
+                        // TODO: Slowpath? Lots of inlined code here.
+                        let double = try reader.parseFloatingPoint(as: Double.self)
+                        guard let integer = T(exactly: double) else {
+                            fatalError("TODO: Throw error")
+                        }
+
+                        // TODO: Classic JSONDecoder would retry Decimal -> integer parsing
+                        return integer
+                    case .notANumber:
                         fatalError("TODO: Throw error")
                     }
-
-                    // TODO: Classic JSONDecoder would retry Decimal -> integer parsing
-                    return integer
-                case .notANumber:
-                    fatalError("TODO: Throw error")
                 }
             }
         }
@@ -70,22 +70,28 @@ public enum JSONPrimitive {
 
             // TODO: We probably need to convert these errors to something else because it will present information like SourceLocation. What even is the type of the error?
             let span = string.utf8Span.span.bytes
-            var reader = JSONParserDeserializer.ParserState.DocumentReader(bytes: span)
-            
-            // TODO: Copied from ParserState. Creating one requires faking more than we really need to.
-            // TODO: TEST NEGATIVE FLOATS HERE. I think `parseInteger` consumes the `-` and doesn't restore it on returning .retryAsFloatingPoint
-            if self.isNegative {
-                if case let .pureInteger(integer) = try reader.parseInteger(as: Int64.self) ^^ .jsonError {
-                    return try visitor.visit(integer) ^^ .visitorError
+            let isNegative = self.isNegative
+            // The visitor's `DeserializedValue` can't be returned from the scoped reader, so only the parsed number is.
+            let parsed = try JSONParserDeserializer.ParserState.DocumentReader.withStandalone(bytes: span) { (reader: inout JSONParserDeserializer.ParserState.DocumentReader) throws(JSONError) -> ParsedNumber in
+                // TODO: Copied from ParserState. Creating one requires faking more than we really need to.
+                // TODO: TEST NEGATIVE FLOATS HERE. I think `parseInteger` consumes the `-` and doesn't restore it on returning .retryAsFloatingPoint
+                if isNegative {
+                    if case let .pureInteger(integer) = try reader.parseInteger(as: Int64.self) {
+                        return .signed(integer)
+                    }
+                    // fall through to Double
+                } else {
+                    if case let .pureInteger(integer) = try reader.parseInteger(as: UInt64.self) {
+                        return .unsigned(integer)
+                    }
                 }
-                // fall through to Double
-            } else {
-                if case let .pureInteger(integer) = try reader.parseInteger(as: UInt64.self) ^^ .jsonError {
-                    return try visitor.visit(integer) ^^ .visitorError
-                }
+                return .double(try reader.parseFloatingPoint(as: Double.self))
+            } ^^ .jsonError
+            switch parsed {
+            case .signed(let integer): return try visitor.visit(integer) ^^ .visitorError
+            case .unsigned(let integer): return try visitor.visit(integer) ^^ .visitorError
+            case .double(let double): return try visitor.visit(double) ^^ .visitorError
             }
-            let double = try reader.parseFloatingPoint(as: Double.self) ^^ .jsonError
-            return try visitor.visit(double) ^^ .visitorError
         }
 
         // TODO: Name: `full(Available)PrecisionRepresentation` ? 
@@ -102,16 +108,18 @@ public enum JSONPrimitive {
     }
 }
 
+private enum ParsedNumber { case signed(Int64), unsigned(UInt64), double(Double) }
+
 extension JSONPrimitive: JSONDeserializable {
     @_alwaysEmitIntoClient
     @inline(__always)
-    public static func deserialize<D: JSONDeserializerProtocol & ~Escapable>(from deserializer: inout D) throws(DeserializationError) -> Self {
+    public static func deserialize<D: JSONDeserializerProtocol & ~Copyable & ~Escapable>(from deserializer: consuming D) throws(DeserializationError) -> Self {
         try deserializer.deserializeJSONPrimitive()
     }
 }
 
 extension JSONPrimitive: JSONSerializable {
-    public func serialize(to serializer: inout JSONDirectSerializer) throws(SerializationError) {
+    public func serialize(to serializer: consuming JSONDirectSerializer) throws(SerializationError) {
         switch self {
         case .null:
             try serializer.serializeNil()
@@ -124,17 +132,17 @@ extension JSONPrimitive: JSONSerializable {
             // TODO: watchOS/32-bit
             try serializer.serialize(arbitraryPrecisionNumber: number.extendedPrecisionRepresentation.utf8Span)
         case .array(let array):
-            try serializer.serializeArray { arraySerializer throws(SerializationError) in
-                for element in array {
-                    try arraySerializer.serialize(element)
-                }
+            var arraySerializer = try serializer.beginArray()
+            for element in array {
+                try arraySerializer.serialize(element)
             }
+            try arraySerializer.finish()
         case .dictionary(let dict):
-            try serializer.serializeDictionary { dictSerializer throws(SerializationError) in
-                for (key, value) in dict {
-                    try dictSerializer.serialize(key: key) { elementSerializer throws(SerializationError) in try elementSerializer.serialize(value) }
-                }
+            var dictSerializer = try serializer.beginDictionary()
+            for (key, value) in dict {
+                try dictSerializer.serialize(key: key, value: value)
             }
+            try dictSerializer.finish()
         }
     }
 }

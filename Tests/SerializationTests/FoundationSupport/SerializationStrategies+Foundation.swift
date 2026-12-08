@@ -47,12 +47,12 @@ public struct StringFormattedSerializationStrategy<F: SerializationParseableForm
         self.formatStyle = formatStyle
     }
     
-    public func serialize(_ value: borrowing F.FormatInput, to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    public func serialize(_ value: borrowing F.FormatInput, to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         let string = formatStyle.format(value)
         try serializer.serialize(string)
     }
     
-    public func deserialize(from deserializer: inout some (CommonDeserializer & ~Escapable)) throws(DeserializationError) -> F.FormatInput {
+    public func deserialize(from deserializer: consuming some (CommonDeserializer & ~Copyable & ~Escapable)) throws(DeserializationError) -> F.FormatInput {
         let string = try deserializer.deserialize(String.self)
         do {
             return try formatStyle.parseStrategy.parse(string)
@@ -242,12 +242,12 @@ public struct StringBase64DataSerializationStrategy: CommonSerializationStrategy
         self.decodingOptions = decodingOptions
     }
 
-    public func serialize(_ value: borrowing Value, to serializer: inout some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+    public func serialize(_ value: borrowing Value, to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
         let string = value.base64EncodedString(options: encodingOptions)
         try serializer.serialize(string)
     }
     
-    public func deserialize(from deserializer: inout some (CommonDeserializer & ~Escapable)) throws(DeserializationError) -> Value {
+    public func deserialize(from deserializer: consuming some (CommonDeserializer & ~Copyable & ~Escapable)) throws(DeserializationError) -> Value {
         let string = try deserializer.deserialize(String.self)
         guard let data = Data(base64Encoded: string, options: decodingOptions) else {
             throw DeserializationError.dataCorrupted(debugDescription: "Expected base64-serialized string")

@@ -104,13 +104,13 @@ protocol SerializationExpansion: Equatable {
     /// Whether the generated field enum should include an "unknown" case
     func fieldTypeIncludesUnknownCase(withExpansionTypeOverride: SerializationExpansionType?) -> Bool
 
-    /// The deserializer parameter type in the deserialize function signature (without `inout`)
+    /// The deserializer parameter type in the deserialize function signature (without `consuming`)
     var deserializerType: String { get }
 
     /// The struct deserializer type for per-case deserialize methods (e.g. "some JSONDictionaryDeserializer & ~Escapable")
     var structDeserializerType: String { get }
 
-    /// The serializer parameter type in the serialize function signature (without `inout`)
+    /// The serializer parameter type in the serialize function signature (without `consuming`)
     var serializerType: String { get }
 
     /// The same expansion, with a different direction.
@@ -894,7 +894,7 @@ func makeSerializableExtension(
     if properties.isEmpty {
         extensionDecl = """
         extension \(typeName): \(raw: expansion.serializableProtocolName) {
-            \(raw: accessLevelPrefix)func serialize(to serializer: inout \(raw: expansion.serializerType)) throws(SerializationError) {
+            \(raw: accessLevelPrefix)func serialize(to serializer: consuming \(raw: expansion.serializerType)) throws(SerializationError) {
                 try serializer.serializeStruct(fieldCount: 0) { _ throws(SerializationError) in
                 }
             }
@@ -929,7 +929,7 @@ func makeSerializableExtension(
 
         extensionDecl = """
         extension \(typeName): \(raw: expansion.serializableProtocolName) {
-            \(raw: accessLevelPrefix)func serialize(to serializer: inout \(raw: expansion.serializerType)) throws(SerializationError) {
+            \(raw: accessLevelPrefix)func serialize(to serializer: consuming \(raw: expansion.serializerType)) throws(SerializationError) {
                 try serializer.serializeStruct(fieldCount: \(raw: fieldCount)) { structSerializer throws(SerializationError) in
                     \(raw: serializeStatements)
                 }
@@ -954,10 +954,10 @@ func makeDeserializableExtension(
     if properties.isEmpty {
         decl = """
         extension \(typeName): \(raw: expansion.deserializableProtocolName) {
-            \(raw: accessLevelPrefix)static func deserialize(from deserializer: inout \(raw: expansion.deserializerType)) throws(DeserializationError) -> \(typeName) {
-                try deserializer.deserializeStruct { _ throws(DeserializationError) in
-                    \(typeName)()
-                }
+            \(raw: accessLevelPrefix)static func deserialize(from deserializer: consuming \(raw: expansion.deserializerType)) throws(DeserializationError) -> \(typeName) {
+                let structDeserializer = try deserializer.beginStruct()
+                try structDeserializer.finish()
+                return \(typeName)()
             }
         }
         """
@@ -969,11 +969,11 @@ func makeDeserializableExtension(
         let switchCases = properties.map { prop in
             let valueProducer: String
             if let strat = prop.deserializationStrategy {
-                valueProducer = "valueDeserializer.deserialize(using: \(strat.strategy))"
+                valueProducer = "structDeserializer.nextValue().deserialize(using: \(strat.strategy))"
             } else if prop.isOptional {
-                valueProducer = "valueDeserializer.deserialize(\(prop.typeName)?.self)"
+                valueProducer = "structDeserializer.nextValue().deserialize(\(prop.typeName)?.self)"
             } else {
-                valueProducer = "valueDeserializer.deserialize(\(prop.typeName).self)"
+                valueProducer = "structDeserializer.nextValue().deserialize(\(prop.typeName).self)"
             }
             return "case .\(prop.name): \(prop.name) = try \(valueProducer)"
         }.joined(separator: "\n")
@@ -1002,24 +1002,21 @@ func makeDeserializableExtension(
             guardAndReturn = requiredFieldGuards + "\nreturn \(typeName)(\(args))"
         }
 
-        let switchExpr = peerInfo.multiFormat ? "_serializationField!.base" : "_serializationField!"
+        let switchExpr = peerInfo.multiFormat ? "_field.base" : "_field"
 
         decl = """
         extension \(typeName): \(raw: expansion.deserializableProtocolName) {
-            \(raw: accessLevelPrefix)static func deserialize(from deserializer: inout \(raw: expansion.deserializerType)) throws(DeserializationError) -> \(typeName) {
-                try deserializer.deserializeStruct { structDeserializer throws(DeserializationError) in
-                    \(raw: varDeclarations)
-                    var _serializationField: \(raw: expansion.fieldTypeName)?
-                    try structDeserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                        _serializationField = try fieldDeserializer.deserialize(\(raw: expansion.fieldTypeName).self)
-                    } andValue: { valueDeserializer throws(DeserializationError) in
-                        switch \(raw: switchExpr) {
-                        \(raw: switchCases)
-                        case .unknown: break
-                        }
+            \(raw: accessLevelPrefix)static func deserialize(from deserializer: consuming \(raw: expansion.deserializerType)) throws(DeserializationError) -> \(typeName) {
+                var structDeserializer = try deserializer.beginStruct()
+                \(raw: varDeclarations)
+                while let _field = try structDeserializer.nextField(\(raw: expansion.fieldTypeName).self) {
+                    switch \(raw: switchExpr) {
+                    \(raw: switchCases)
+                    case .unknown: try structDeserializer.nextValue().skip()
                     }
-                    \(raw: guardAndReturn)
                 }
+                try structDeserializer.finish()
+                \(raw: guardAndReturn)
             }
         }
         """
@@ -1324,7 +1321,7 @@ private func generatePerCaseFieldEnums(
             }.joined(separator: "\n        ")
 
             let deserializeSwitchCases = enumCase.associatedValues.map {
-                "case .\($0.serializedName): \($0.serializedName) = try valueDeserializer.deserialize(\($0.typeName).self)"
+                "case .\($0.serializedName): \($0.serializedName) = try deserializer.nextValue().deserialize(\($0.typeName).self)"
             }.joined(separator: "\n            ")
 
             let guardLetNames = enumCase.associatedValues.map { "let \($0.serializedName)" }.joined(separator: ", ")
@@ -1340,16 +1337,14 @@ private func generatePerCaseFieldEnums(
             deserializeSection = """
 
 
-                static func deserialize(from deserializer: inout \(expansion.structDeserializerType)) throws(DeserializationError) -> \(typeName) {
+                static func deserialize(from deserializer: consuming \(expansion.structDeserializerType)) throws(DeserializationError) -> \(typeName) {
                     \(varDeclarations)
-                    var _field: \(fieldsEnumName)?
-                    try deserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                        _field = try fieldDeserializer.deserialize(\(fieldsEnumName).self)
-                    } andValue: { valueDeserializer throws(DeserializationError) in
-                        switch _field! {
+                    while let _field = try deserializer.nextField(\(fieldsEnumName).self) {
+                        switch _field {
                         \(deserializeSwitchCases)
                         }
                     }
+                    try deserializer.finish()
                     guard \(guardLetNames) else {
                         throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
                     }
@@ -1426,7 +1421,7 @@ private func generatePerCaseFieldWrapperStructs(
             }.joined(separator: "\n        ")
 
             let deserializeSwitchCases = enumCase.associatedValues.map {
-                "case .\($0.serializedName): \($0.serializedName) = try valueDeserializer.deserialize(\($0.typeName).self)"
+                "case .\($0.serializedName): \($0.serializedName) = try deserializer.nextValue().deserialize(\($0.typeName).self)"
             }.joined(separator: "\n            ")
 
             let guardLetNames = enumCase.associatedValues.map { "let \($0.serializedName)" }.joined(separator: ", ")
@@ -1442,16 +1437,14 @@ private func generatePerCaseFieldWrapperStructs(
             deserializeSection = """
 
 
-                static func deserialize(from deserializer: inout \(expansion.structDeserializerType)) throws(DeserializationError) -> \(typeName) {
+                static func deserialize(from deserializer: consuming \(expansion.structDeserializerType)) throws(DeserializationError) -> \(typeName) {
                     \(varDeclarations)
-                    var _field: \(fieldsEnumName)?
-                    try deserializer.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                        _field = try fieldDeserializer.deserialize(\(fieldsEnumName).self)
-                    } andValue: { valueDeserializer throws(DeserializationError) in
-                        switch _field!.base {
+                    while let _field = try deserializer.nextField(\(fieldsEnumName).self) {
+                        switch _field.base {
                         \(deserializeSwitchCases)
                         }
                     }
+                    try deserializer.finish()
                     guard \(guardLetNames) else {
                         throw DeserializationError.dataCorrupted(debugDescription: "Missing required fields")
                     }
@@ -1534,13 +1527,13 @@ func makeEnumSerializableExtension(
                     } else {
                         return "try valueSerializer.serialize(field: \(fieldsEnumName).\($0.serializedName), value: \($0.serializedName))"
                     }
-                }.joined(separator: "\n        ")
+                }.joined(separator: "\n    ")
 
                 return """
                 case .\(enumCase.name)(\(bindings)):
-                    try serializer.serializeEnumCase(\(fieldRef), associatedValueCount: \(enumCase.associatedValues.count)) { valueSerializer throws(SerializationError) in
-                        \(serializeStatements)
-                    }
+                    var valueSerializer = try serializer.beginEnumCase(\(fieldRef), associatedValueCount: \(enumCase.associatedValues.count))
+                    \(serializeStatements)
+                    try valueSerializer.finish()
                 """
             }
         }.joined(separator: "\n")
@@ -1560,13 +1553,19 @@ func makeEnumSerializableExtension(
     let accessLevelPrefix = expansion.accessLevel.inlineDeclPrefix
     let extensionDecl: DeclSyntax = """
     extension \(typeName): \(raw: expansion.serializableProtocolName) {
-        \(raw: accessLevelPrefix)func serialize(to serializer: inout \(raw: expansion.serializerType)) throws(SerializationError) {
+        \(raw: accessLevelPrefix)func serialize(to serializer: consuming \(raw: expansion.serializerType)) throws(SerializationError) {
             \(raw: body)
         }
     }
     """
 
     return extensionDecl.as(ExtensionDeclSyntax.self)
+}
+
+/// Indents every line after the first by `width` spaces. `\(raw:)` interpolation inserts text verbatim, so a
+/// multi-line `case` placed inside a `switch` needs its own lines indented to match where it lands.
+private func indentingContinuationLines(of text: String, by width: Int) -> String {
+    text.split(separator: "\n", omittingEmptySubsequences: false).joined(separator: "\n" + String(repeating: " ", count: width))
 }
 
 // MARK: - Enum Deserializable Extension Generation
@@ -1583,36 +1582,43 @@ func makeEnumDeserializableExtension(
     if cases.isEmpty {
         mainDecl = """
         extension \(typeName): \(raw: expansion.deserializableProtocolName) {
-            \(raw: accessLevelPrefix)static func deserialize(from deserializer: inout \(raw: expansion.deserializerType)) throws(DeserializationError) -> \(typeName) {
+            \(raw: accessLevelPrefix)static func deserialize(from deserializer: consuming \(raw: expansion.deserializerType)) throws(DeserializationError) -> \(typeName) {
                 throw DeserializationError.dataCorrupted(debugDescription: "Cannot deserialize empty enum")
             }
         }
         """
     } else {
-        let switchExpr = peerInfo.multiFormat ? "_serializationField!.base" : "_serializationField!"
+        let switchExpr = peerInfo.multiFormat ? "enumCase.field.base" : "enumCase.field"
 
         // Cases with associated values delegate to per-case deserialize methods on nested field enums.
         // Cases without associated values just return the case directly.
         let caseDeserializeStatements = cases.map { enumCase -> String in
             if enumCase.hasAssociatedValues {
                 let fieldsEnumName = "\(expansion.fieldTypeName).\(capitalizedCaseName(enumCase.name))Fields"
-                return "case .\(enumCase.name): try \(fieldsEnumName).deserialize(from: &valuesDeserializer)"
+                return """
+                case .\(enumCase.name):
+                    result = try \(fieldsEnumName).deserialize(from: enumCase.associatedValues())
+                """
             } else {
-                return "case .\(enumCase.name): .\(enumCase.name)"
+                return """
+                case .\(enumCase.name):
+                    try enumCase.associatedValues().finish()
+                    result = .\(enumCase.name)
+                """
             }
         }.joined(separator: "\n")
+        let indentedCaseDeserializeStatements = indentingContinuationLines(of: caseDeserializeStatements, by: 8)
 
         mainDecl = """
         extension \(typeName): \(raw: expansion.deserializableProtocolName) {
-            \(raw: accessLevelPrefix)static func deserialize(from deserializer: inout \(raw: expansion.deserializerType)) throws(DeserializationError) -> \(typeName) {
-                var _serializationField: \(raw: expansion.fieldTypeName)?
-                return try deserializer.deserializeEnumCase { fieldDeserializer throws(DeserializationError) in
-                    _serializationField = try fieldDeserializer.deserialize(\(raw: expansion.fieldTypeName).self)
-                } associatedValues: { valuesDeserializer throws(DeserializationError) in
-                    return switch \(raw: switchExpr) {
-                    \(raw: caseDeserializeStatements)
-                    }
+            \(raw: accessLevelPrefix)static func deserialize(from deserializer: consuming \(raw: expansion.deserializerType)) throws(DeserializationError) -> \(typeName) {
+                var enumCase = try deserializer.beginEnumCase(\(raw: expansion.fieldTypeName).self)
+                let result: \(typeName)
+                switch \(raw: switchExpr) {
+                \(raw: indentedCaseDeserializeStatements)
                 }
+                try enumCase.finish()
+                return result
             }
         }
         """
