@@ -1104,6 +1104,8 @@ extension JSONParserDeserializer: CommonDeserializer {
         return try self._deserializeAsJSON(type)
     }
     
+    @inline(__always)
+    @_alwaysEmitIntoClient
     public consuming func deserialize<T: CommonDeserializable>(_ t: T.Type) throws(DeserializationError) -> T where T: Copyable {
         try T.deserialize(from: self)
     }
