@@ -42,9 +42,6 @@ public protocol JSONFieldDeserializer: CommonFieldDeserializer & ~Escapable {
     
     @inlinable
     func matches(_ field: some DeserializationField) -> Bool
-    
-    @_alwaysEmitIntoClient
-    func matches(_ key: StaticString) -> Bool
 }
 
 public protocol JSONDictionaryDeserializer: CommonStructDeserializer, CommonDictionaryDeserializer, ~Copyable, ~Escapable where

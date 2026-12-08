@@ -54,6 +54,19 @@ struct StructurePathKeyRepresentationTests {
         }
     }
 
+    /// A field that records its unescaped key, so tests can assert on the name the deserializer reports.
+    struct KeyCapture: DeserializationField {
+        let key: String
+
+        static func field(for key: UTF8Span) throws(DeserializationError) -> Self {
+            Self(key: String(copying: key))
+        }
+
+        func withUTF8Span<T: ~Copyable, E>(_ closure: (UTF8Span) throws(E) -> T) throws(E) -> T {
+            try closure(key.utf8Span)
+        }
+    }
+
     struct Capture: JSONDeserializable {
         var keys: [String] = []
         var pathKeys: [String] = []
@@ -105,8 +118,8 @@ struct StructurePathKeyRepresentationTests {
                 var path: [PathComponent] = []
                 try deserializer.deserializeStruct { object throws(DeserializationError) in
                     try object.deserializeEachField { fieldDeserializer throws(DeserializationError) in
-                        let matches = fieldDeserializer.matches("slash/\u{08}\u{0C}\n\r\t")
-                        #expect(matches)
+                        let field = try fieldDeserializer.deserialize(KeyCapture.self)
+                        #expect(field.key == "slash/\u{08}\u{0C}\n\r\t")
                     } andValue: { valueDeserializer throws(DeserializationError) in
                         path = StructurePathKeyRepresentationTests.pathComponents(of: valueDeserializer.structurePath)
                         _ = try valueDeserializer.deserialize(Int.self)
@@ -131,8 +144,8 @@ struct StructurePathKeyRepresentationTests {
             ) throws(DeserializationError) -> Self {
                 var path: [PathComponent] = []
                 try deserializer.deserializeEnumCase { fieldDeserializer throws(DeserializationError) in
-                    let matches = fieldDeserializer.matches("slash/\u{08}\u{0C}\n\r\t")
-                    #expect(matches)
+                    let field = try fieldDeserializer.deserialize(KeyCapture.self)
+                    #expect(field.key == "slash/\u{08}\u{0C}\n\r\t")
                 } associatedValues: { valuesDeserializer throws(DeserializationError) in
                     path = StructurePathKeyRepresentationTests.pathComponents(of: valuesDeserializer.structurePath)
                 }
