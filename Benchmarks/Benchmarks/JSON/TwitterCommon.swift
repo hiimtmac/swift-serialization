@@ -34,6 +34,20 @@ extension LanguageCode: CommonDeserializable {
     }
 }
 
+extension LanguageCode: CommonSerializable {
+    func serialize(to serializer: consuming some CommonSerializer & ~Copyable & ~Escapable) throws(SerializationError) {
+        let str = switch self {
+        case .zh_cn: "zh-cn"
+        case .en: "en"
+        case .es: "es"
+        case .it: "it"
+        case .ja: "ja"
+        case .zh: "zh"
+        }
+        try serializer.serialize(str)
+    }
+}
+
 extension IntString: CommonDeserializable {
     struct CommonVisitor: DeserializationStringVisitor {
         typealias DeserializedValue = IntString
