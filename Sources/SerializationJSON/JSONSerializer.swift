@@ -107,11 +107,22 @@ public struct JSONSerializer {
         return state.takeBytes()
     }
     
+    // Inlinable so the client specializes the value's `serialize(to:)` for `JSONDirectSerializer`:
+    // `CommonSerializable`'s requirement is generic over the serializer, and a call through the witness runs
+    // its unspecialized body. The root setup stays out of line in `_serializeWithRootSerializer`.
     @_disfavoredOverload
+    @inlinable
     public func serialize(_ value: borrowing some CommonSerializable & ~Copyable) throws(SerializationError) -> GrowableSerializationBytes {
+        try _serializeWithRootSerializer { serializer throws(SerializationError) in
+            try value.serialize(to: serializer)
+        }
+    }
+
+    @usableFromInline
+    internal func _serializeWithRootSerializer(_ body: (consuming JSONDirectSerializer) throws(SerializationError) -> Void) throws(SerializationError) -> GrowableSerializationBytes {
         var rootNode = JSONDirectSerializer.StructurePathNode.root
         var state = JSONDirectSerializer.State(options: self.options)
-        try value.serialize(to: JSONDirectSerializer(stateRef: MutableRef(&state), node: MutableRef(&rootNode)))
+        try body(JSONDirectSerializer(stateRef: MutableRef(&state), node: MutableRef(&rootNode)))
         state.fillEmptySlot(since: 0)
         return state.takeBytes()
     }
@@ -129,6 +140,7 @@ public struct JSONSerializer {
         return try asJSON(value)
     }
     
+    @inlinable
     public func serialize<T: ~Copyable>(_ value: borrowing some CommonSerializable & ~Copyable, _ resultSpanClosure: (RawSpan) throws(SerializationError) -> T) throws(SerializationError) -> T {
         let bytes: GrowableSerializationBytes = try self.serialize(value)
         return try resultSpanClosure(bytes.span.bytes)
@@ -433,7 +445,7 @@ public struct JSONDirectSerializer: CommonSerializer, ~Copyable, ~Escapable {
         return DictionarySerializer(wrappingSerializer: self, closesEnumCase: true)
     }
     
-    // TODO: inlinable?
+    @inlinable
     public consuming func serialize<Key: StructureKeyRepresentable, Value: JSONSerializable>(_ dictionary: [Key:Value]) throws(SerializationError) -> Void {
         var dictSerializer = try beginDictionary()
         for (key, value) in dictionary {
@@ -444,6 +456,7 @@ public struct JSONDirectSerializer: CommonSerializer, ~Copyable, ~Escapable {
         try dictSerializer.finish()
     }
     
+    @inlinable
     public consuming func serialize<Key: StructureKeyRepresentable, Value: JSONSerializable & CommonSerializable>(_ dictionary: [Key:Value]) throws(SerializationError) -> Void {
         var dictSerializer = try beginDictionary()
         for (key, value) in dictionary {
