@@ -56,9 +56,16 @@ extension Benchmark.Configuration {
     /// Standard configuration for throughput-style benchmarks that process `bytes` per iteration.
     static var standard: Benchmark.Configuration {
         Benchmark.Configuration(
-            metrics: [.wallClock, .cpuTotal, .mallocCountTotal, .throughput],
+            metrics: [.wallClock, .cpuTotal, .instructions, .mallocCountTotal, .throughput],
             scalingFactor: .one,
-            maxDuration: .seconds(3)
+            maxDuration: .seconds(3),
+            // Tolerances for `thresholds check` against Thresholds/. Instruction counts vary by up to about 3% from
+            // one process to the next, even with deterministic hashing, and output growth can shift a small
+            // allocation count by one.
+            thresholds: [
+                .instructions: .init(relative: [.p90: 5.0]),
+                .mallocCountTotal: .init(absolute: [.p90: 1]),
+            ]
         )
     }
 }
