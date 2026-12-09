@@ -42,7 +42,7 @@ let macroSwiftSettings: [SwiftSetting] = [
 
 let package = Package(
     name: "swift-serialization",
-    platforms: [.macOS("27"), .iOS("27"), .tvOS("27"), .watchOS("27"), .visionOS("27")],
+    platforms: [.macOS("26"), .iOS("26"), .tvOS("26"), .watchOS("26"), .visionOS("26")],
     products: [
         .library(name: "Serialization", targets: ["Serialization"]),
         .library(name: "SerializationJSON", targets: ["SerializationJSON"]),
