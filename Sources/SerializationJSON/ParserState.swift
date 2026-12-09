@@ -809,9 +809,12 @@ extension JSONParserDeserializer {
                     } else if _fastPath(digit >= _a && digit < lowercaseUpperBound) {
                         digitValue = Result(truncatingIfNeeded: digit &- _a &+ 10)
                     } else {
-                        // TODO: Meh `!`
+                        // The first non-hex byte may end in the middle of a UTF-8 scalar,
+                        // even when the complete input is valid UTF-8. Reporting malformed
+                        // syntax must not trap while constructing its diagnostic.
                         let hexString = String._tryFromUTF8(self.bytes.extracting(unchecked: startOffset ..< self.readOffset))
-                        throw .invalidHexDigitSequence(hexString!, location: .countingLinesAndColumns(upTo: startOffset, in: self.bytes))
+                            ?? "<invalid UTF-8 fragment>"
+                        throw .invalidHexDigitSequence(hexString, location: .countingLinesAndColumns(upTo: startOffset, in: self.bytes))
                     }
 
                     let overflow1: Bool
