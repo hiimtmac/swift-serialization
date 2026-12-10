@@ -28,7 +28,7 @@ if let useLocalDepsEnv = Context.environment["SWIFTCI_USE_LOCAL_DEPS"], !useLoca
 } else {
     dependencies += [
         .package(url: "https://github.com/apple/swift-collections", .upToNextMinor(from: "1.7.0")),
-        .package(url: "https://github.com/swiftlang/swift-syntax", "604.0.0"..<"700.0.0"),
+        .package(url: "https://github.com/swiftlang/swift-syntax", "603.0.0"..<"700.0.0"),
     ]
 }
 
