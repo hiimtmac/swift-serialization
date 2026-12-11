@@ -809,9 +809,11 @@ extension JSONParserDeserializer {
                     } else if _fastPath(digit >= _a && digit < lowercaseUpperBound) {
                         digitValue = Result(truncatingIfNeeded: digit &- _a &+ 10)
                     } else {
-                        // TODO: Meh `!`
-                        let hexString = String._tryFromUTF8(self.bytes.extracting(unchecked: startOffset ..< self.readOffset))
-                        throw .invalidHexDigitSequence(hexString!, location: .countingLinesAndColumns(upTo: startOffset, in: self.bytes))
+                        // The bytes read so far end with the offending byte, which may be the
+                        // first byte of a multi-byte UTF-8 scalar even when the input is valid
+                        // UTF-8, so decode them with replacement instead of failing.
+                        let hexString = self._hexDigitSequenceDescription(from: startOffset)
+                        throw .invalidHexDigitSequence(hexString, location: .countingLinesAndColumns(upTo: startOffset, in: self.bytes))
                     }
 
                     let overflow1: Bool
@@ -821,15 +823,21 @@ extension JSONParserDeserializer {
                     ? result.subtractingReportingOverflow(digitValue)
                     : result.addingReportingOverflow(digitValue)
                     guard _fastPath(!overflow1 && !overflow2) else {
-                        // TODO: Meh `!`
-                        let hexString = String._tryFromUTF8(self.bytes.extracting(unchecked: startOffset ..< self.readOffset))
-                        throw .invalidHexDigitSequence(hexString!, location: .countingLinesAndColumns(upTo: startOffset, in: self.bytes))
+                        let hexString = self._hexDigitSequenceDescription(from: startOffset)
+                        throw .invalidHexDigitSequence(hexString, location: .countingLinesAndColumns(upTo: startOffset, in: self.bytes))
                     }
                 }
                 if remainingDigits > 0 {
                     throw .unexpectedEndOfFile
                 }
                 return result
+            }
+
+            @usableFromInline
+            internal func _hexDigitSequenceDescription(from startOffset: Int) -> String {
+                self.bytes.extracting(unchecked: startOffset ..< self.readOffset).withUnsafeBytes {
+                    String(decoding: $0, as: UTF8.self)
+                }
             }
 
             @inlinable
