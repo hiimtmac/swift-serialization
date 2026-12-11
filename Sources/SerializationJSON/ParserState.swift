@@ -1131,7 +1131,9 @@ extension JSONParserDeserializer {
                         fallthrough
                     case _0 ..< numericalUpperBound, ._dot, ._plus, ._minus:
                         moveReaderIndex(forwardBy: 1)
-                    default: break
+                    default:
+                        // Leave the delimiter for the surrounding container parser.
+                        return hasExponent
                     }
                 }
                 return hasExponent
@@ -1200,6 +1202,9 @@ extension JSONParserDeserializer {
 
                         // We overflowed, but if this is actually a floating point number, then with negative exponents, it could still be represented as this integer type. Scan forward for possible periods in this number.
                         if _scanRestOfNumberFindingExponent() {
+                            // Retry from the first digit, like the non-overflow paths.
+                            // parseInteger restores a consumed minus sign separately.
+                            self.readOffset = startOffset
                             return .retryAsFloatingPoint
                         }
 
